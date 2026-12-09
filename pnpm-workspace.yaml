@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Dependency install scripts are blocked unless listed here.
+# esbuild (via tsx/vite) works from its prebuilt platform package without its postinstall check.
+allowBuilds:
+  esbuild: false
+
+# One Vite version for the app and for Vitest. 8.4.2 was less than a day old when the
+# project was created (pnpm's minimum-release-age check); raise this when updating.
+overrides:
+  vite: 8.4.1

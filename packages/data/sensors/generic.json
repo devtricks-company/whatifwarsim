@@ -1,0 +1,24 @@
+[
+  {
+    "id": "generic-vehicle-optics",
+    "name": "Generic vehicle day/thermal sight",
+    "kind": "eo-ir",
+    "rangeKm": { "value": 4, "confidence": "unverified" },
+    "detects": ["infantry", "soft-vehicle", "light-armor", "heavy-armor", "structure", "rotary-wing"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-visual",
+    "name": "Generic unaided observation",
+    "kind": "visual",
+    "rangeKm": { "value": 2, "confidence": "unverified" },
+    "detects": ["infantry", "soft-vehicle", "light-armor", "heavy-armor", "structure", "rotary-wing"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  }
+]

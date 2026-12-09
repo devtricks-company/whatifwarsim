@@ -1,0 +1,63 @@
+# WhatIfSim
+
+A web platform for real-world military **what-if** scenarios. Pick a region on a real-world globe, choose attacker and defender countries, assign forces from their real equipment, plan the operation, and watch it play out as a visual simulation. Then run the same plan many times to see the **odds**.
+
+> Results are model outputs under stated assumptions, not predictions. Real outcomes depend on things public sources cannot show (readiness, training, electronic warfare, intelligence, politics).
+
+## Principles
+
+- **Odds, not prophecy.** Every plan can be run many times with different random seeds; reports show success rates and ranges.
+- **Visible assumptions.** Every number the model uses is shown with its source and confidence, and can be changed per scenario.
+- **Neutral.** Any country can attack or defend. No side is the "good guys".
+- **Own data, cited.** Equipment records are written from public sources with citations; copyrighted datasets are not copied.
+
+## How it works
+
+1. **Editor:** draw the target area, adjust the wider theater, choose sides, allocate forces (with arrival times), set objectives.
+2. **Planner:** give orders and arrange them into phases.
+3. **Run:** watch at sped-up time; pause at any moment to change orders. A computer opponent plays the other side.
+4. **Report:** losses, area control over time, and odds across many runs.
+
+## Project layout
+
+```
+apps/web/        Vite + React + CesiumJS app (globe, editor, planner, run, report)
+packages/sim/    deterministic simulation engine – pure TypeScript, runs in workers and on Node
+packages/data/   equipment database (JSON) + zod schemas + validation
+packages/geo/    theater baking: real terrain, water, land cover and roads → simulation grid
+```
+
+Each package has its own README.
+
+## Getting started
+
+Requirements: Node 22+ and pnpm 11.
+
+```
+pnpm install
+pnpm dev            # http://localhost:5173
+```
+
+Optional, for world terrain and satellite imagery: create a free token at https://ion.cesium.com/tokens, copy `apps/web/.env.example` to `apps/web/.env.local` and paste it there. Without a token the app uses bundled low-resolution imagery and flat terrain.
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | start the web app |
+| `pnpm build` | production build to `apps/web/dist` |
+| `pnpm test` | run all package tests (Vitest) |
+| `pnpm typecheck` | TypeScript check of every package |
+| `pnpm validate:data` | check the equipment database (schemas, ids, references, provenance) |
+
+## Roadmap
+
+0. **Scaffold** – monorepo, globe, engine core, data schemas, geo maths. ✅
+1. **Foundation** – draw target area + theater, theater baking, engine wired to a Web Worker with play/pause/speed.
+2. **Land & air** – movement, sensors and fog of war, direct/indirect fire, air strikes, air patrols, SAMs, ground combat, supply, orders, basic defender AI.
+3. **Sea & amphibious** – ships, anti-ship and SAM missiles with interception, coastal missiles, fast attack craft, mines, landings, air assault.
+4. **Full editor & AI** – inventories, availability and arrival times, bases, objectives, phases timeline, attacker and defender doctrine AI.
+5. **Odds & report** – many-runs odds, after-action report, assumptions panel, save/load, more countries.
+6. **Later** – accounts and share links, online 2-player, community data corrections, 3D models, historical calibration.
+
+## Data attribution
+
+Map and terrain data come from Cesium ion (with a token), Natural Earth (offline fallback), AWS Open Data Terrain Tiles and OpenStreetMap/OpenFreeMap (theater baking). Attribution is shown in the app.

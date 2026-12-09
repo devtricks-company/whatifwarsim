@@ -1,0 +1,201 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c1015;
+  --panel: #141a21;
+  --panel-raised: #1b232c;
+  --border: #29333e;
+  --text: #e4e9ee;
+  --muted: #8d99a6;
+  --accent: #d4a72c;
+  --accent-soft: rgba(212, 167, 44, 0.14);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app {
+  display: grid;
+  height: 100%;
+  grid-template-columns: 320px 1fr;
+  grid-template-rows: 48px 1fr 28px;
+  grid-template-areas:
+    "top top"
+    "panel globe"
+    "status status";
+}
+
+/* Top bar ---------------------------------------------------------------- */
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.brand-name {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.brand-tag {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stages {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+
+.stage-tab {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  padding: 4px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.stage-tab:hover {
+  color: var(--text);
+  background: var(--panel-raised);
+}
+
+.stage-tab[aria-current="page"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: rgba(212, 167, 44, 0.35);
+}
+
+.stage-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Side panel --------------------------------------------------------------- */
+
+.panel {
+  grid-area: panel;
+  padding: 20px 16px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.panel h1 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+
+.panel p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+/* Globe -------------------------------------------------------------------- */
+
+.globe {
+  grid-area: globe;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.globe-container {
+  position: absolute;
+  inset: 0;
+}
+
+/* Status bar --------------------------------------------------------------- */
+
+.statusbar {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 16px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.mono {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  min-width: 190px;
+}
+
+.disclaimer {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Narrow screens ------------------------------------------------------------ */
+
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr 28px;
+    grid-template-areas:
+      "top"
+      "panel"
+      "globe"
+      "status";
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 8px 16px;
+  }
+
+  .brand-tag,
+  .disclaimer {
+    display: none;
+  }
+
+  .panel {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    max-height: 30vh;
+  }
+}

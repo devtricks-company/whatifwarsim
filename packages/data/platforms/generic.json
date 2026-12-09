@@ -1,0 +1,58 @@
+[
+  {
+    "id": "generic-mbt",
+    "name": "Generic main battle tank",
+    "domain": "land",
+    "category": "tank",
+    "targetClass": "heavy-armor",
+    "signature": "high",
+    "maxSpeedKph": { "value": 60, "confidence": "unverified" },
+    "rangeKm": { "value": 450, "confidence": "unverified" },
+    "crew": 4,
+    "weapons": [
+      { "weaponId": "generic-tank-gun", "count": 1 },
+      { "weaponId": "generic-machine-gun", "count": 1 }
+    ],
+    "sensors": ["generic-vehicle-optics"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-ifv",
+    "name": "Generic infantry fighting vehicle",
+    "domain": "land",
+    "category": "ifv",
+    "targetClass": "light-armor",
+    "signature": "medium",
+    "maxSpeedKph": { "value": 65, "confidence": "unverified" },
+    "rangeKm": { "value": 500, "confidence": "unverified" },
+    "crew": 3,
+    "weapons": [
+      { "weaponId": "generic-autocannon", "count": 1 },
+      { "weaponId": "generic-atgm", "count": 1 }
+    ],
+    "sensors": ["generic-vehicle-optics"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-infantry-squad",
+    "name": "Generic infantry squad (9 soldiers)",
+    "domain": "land",
+    "category": "infantry",
+    "targetClass": "infantry",
+    "signature": "low",
+    "maxSpeedKph": { "value": 5, "confidence": "unverified" },
+    "crew": 9,
+    "weapons": [{ "weaponId": "generic-small-arms", "count": 1 }],
+    "sensors": ["generic-visual"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  }
+]

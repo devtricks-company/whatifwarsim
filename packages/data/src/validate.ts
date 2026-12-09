@@ -1,0 +1,144 @@
+import type { z } from "zod";
+import { CountryInventory, Platform, Sensor, UnitTemplate, Weapon } from "./schema";
+
+export const COLLECTION_SCHEMAS = {
+  platforms: Platform,
+  weapons: Weapon,
+  sensors: Sensor,
+  unitTemplates: UnitTemplate,
+  countries: CountryInventory,
+} as const;
+
+export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
+
+/** Folder name of each collection inside the data package. */
+export const COLLECTION_DIRS: Record<CollectionName, string> = {
+  platforms: "platforms",
+  weapons: "weapons",
+  sensors: "sensors",
+  unitTemplates: "unit-templates",
+  countries: "countries",
+};
+
+export interface RawFile {
+  /** Path or name used in error messages. */
+  file: string;
+  /** Parsed JSON content; must be an array of records. */
+  data: unknown;
+}
+
+export type RawDatabase = Record<CollectionName, RawFile[]>;
+
+export interface Database {
+  platforms: Platform[];
+  weapons: Weapon[];
+  sensors: Sensor[];
+  unitTemplates: UnitTemplate[];
+  countries: CountryInventory[];
+}
+
+export interface ValidationIssue {
+  file: string;
+  record?: string;
+  message: string;
+}
+
+export interface ValidationResult {
+  db: Database;
+  issues: ValidationIssue[];
+}
+
+interface Located<T> {
+  file: string;
+  record: T;
+}
+
+/** Check schemas, unique ids and cross-references. Browser-safe (no file access). */
+export function validateDatabase(raw: RawDatabase): ValidationResult {
+  const issues: ValidationIssue[] = [];
+
+  const platforms = parseFiles(raw.platforms, Platform, issues);
+  const weapons = parseFiles(raw.weapons, Weapon, issues);
+  const sensors = parseFiles(raw.sensors, Sensor, issues);
+  const unitTemplates = parseFiles(raw.unitTemplates, UnitTemplate, issues);
+  const countries = parseFiles(raw.countries, CountryInventory, issues);
+
+  const platformIds = uniqueKeys(platforms, (r) => r.id, "platform id", issues);
+  const weaponIds = uniqueKeys(weapons, (r) => r.id, "weapon id", issues);
+  const sensorIds = uniqueKeys(sensors, (r) => r.id, "sensor id", issues);
+  uniqueKeys(unitTemplates, (r) => r.id, "unit template id", issues);
+  uniqueKeys(countries, (r) => r.country, "country", issues);
+
+  for (const { file, record } of platforms) {
+    for (const w of record.weapons) {
+      if (!weaponIds.has(w.weaponId)) issues.push({ file, record: record.id, message: `unknown weapon "${w.weaponId}"` });
+    }
+    for (const s of record.sensors) {
+      if (!sensorIds.has(s)) issues.push({ file, record: record.id, message: `unknown sensor "${s}"` });
+    }
+  }
+  for (const { file, record } of unitTemplates) {
+    for (const c of record.composition) {
+      if (!platformIds.has(c.platformId)) issues.push({ file, record: record.id, message: `unknown platform "${c.platformId}"` });
+    }
+  }
+  for (const { file, record } of countries) {
+    for (const e of record.entries) {
+      if (!platformIds.has(e.platformId)) issues.push({ file, record: record.country, message: `unknown platform "${e.platformId}"` });
+    }
+  }
+
+  const strip = <T>(list: Located<T>[]) => list.map((l) => l.record);
+  return {
+    db: {
+      platforms: strip(platforms),
+      weapons: strip(weapons),
+      sensors: strip(sensors),
+      unitTemplates: strip(unitTemplates),
+      countries: strip(countries),
+    },
+    issues,
+  };
+}
+
+function parseFiles<S extends z.ZodType>(files: RawFile[], schema: S, issues: ValidationIssue[]): Located<z.output<S>>[] {
+  const out: Located<z.output<S>>[] = [];
+  for (const { file, data } of files) {
+    if (!Array.isArray(data)) {
+      issues.push({ file, message: "file must contain a JSON array of records" });
+      continue;
+    }
+    data.forEach((item: unknown, index) => {
+      const result = schema.safeParse(item);
+      if (result.success) {
+        out.push({ file, record: result.data });
+        return;
+      }
+      for (const issue of result.error.issues) {
+        const path = issue.path.map(String).join(".");
+        issues.push({ file, record: labelOf(item, index), message: path ? `${path}: ${issue.message}` : issue.message });
+      }
+    });
+  }
+  return out;
+}
+
+function uniqueKeys<T>(list: Located<T>[], key: (r: T) => string, what: string, issues: ValidationIssue[]): Set<string> {
+  const seen = new Map<string, string>();
+  for (const { file, record } of list) {
+    const k = key(record);
+    const first = seen.get(k);
+    if (first !== undefined) issues.push({ file, record: k, message: `duplicate ${what} (first defined in ${first})` });
+    else seen.set(k, file);
+  }
+  return new Set(seen.keys());
+}
+
+function labelOf(item: unknown, index: number): string {
+  if (item && typeof item === "object") {
+    const o = item as Record<string, unknown>;
+    if (typeof o.id === "string") return o.id;
+    if (typeof o.country === "string") return o.country;
+  }
+  return `#${index}`;
+}

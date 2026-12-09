@@ -1,0 +1,17 @@
+{
+  "name": "whatifsim",
+  "private": true,
+  "type": "module",
+  "description": "Real-world military what-if simulation platform for the web.",
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @whatifsim/web dev",
+    "build": "pnpm --filter @whatifsim/web build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "validate:data": "pnpm --filter @whatifsim/data validate"
+  }
+}

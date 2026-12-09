@@ -1,0 +1,29 @@
+{
+  "name": "@whatifsim/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WhatIfSim web app: globe, scenario editor, planner, live run and after-action report.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@whatifsim/sim": "workspace:*",
+    "cesium": "^1.148.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-static-copy": "^4.1.1"
+  }
+}

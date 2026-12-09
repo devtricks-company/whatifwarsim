@@ -1,0 +1,19 @@
+{
+  "name": "@whatifsim/geo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Theater baking: turns real-world terrain (elevation, water, land cover, roads) into the simulation grid.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

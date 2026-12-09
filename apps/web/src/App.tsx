@@ -1,0 +1,72 @@
+import { ENGINE_VERSION } from "@whatifsim/sim";
+import { GlobeView } from "./globe/GlobeView";
+import { getMapMode } from "./globe/createViewer";
+import { STAGES, useAppStore } from "./state/appStore";
+
+export function App() {
+  return (
+    <div className="app">
+      <TopBar />
+      <StagePanel />
+      <main className="globe">
+        <GlobeView />
+      </main>
+      <StatusBar />
+    </div>
+  );
+}
+
+function TopBar() {
+  const stage = useAppStore((s) => s.stage);
+  const setStage = useAppStore((s) => s.setStage);
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <span className="brand-name">WhatIfSim</span>
+        <span className="brand-tag">military what-if simulator</span>
+      </div>
+      <nav className="stages" aria-label="Workflow">
+        {STAGES.map((s) => (
+          <button key={s.id} type="button" className="stage-tab" aria-current={s.id === stage ? "page" : undefined} onClick={() => setStage(s.id)}>
+            {s.label}
+          </button>
+        ))}
+      </nav>
+    </header>
+  );
+}
+
+function StagePanel() {
+  const stage = useAppStore((s) => s.stage);
+  const info = STAGES.find((s) => s.id === stage) ?? STAGES[0]!;
+  return (
+    <aside className="panel">
+      <h1>{info.title}</h1>
+      <p>{info.description}</p>
+      <p className="badge">Coming in {info.milestone}</p>
+    </aside>
+  );
+}
+
+function StatusBar() {
+  const cursor = useAppStore((s) => s.cursor);
+  const mapMode = getMapMode();
+  return (
+    <footer className="statusbar">
+      <span className="mono">{cursor ? `${formatLat(cursor.lat)}  ${formatLon(cursor.lon)}` : "—"}</span>
+      <span title={mapMode === "ion" ? "Cesium World Terrain and ion imagery" : "No Cesium ion token: bundled low-resolution imagery, flat terrain"}>
+        Map: {mapMode === "ion" ? "Cesium ion" : "offline fallback"}
+      </span>
+      <span>Engine v{ENGINE_VERSION}</span>
+      <span className="disclaimer">Results are model outputs under stated assumptions, not predictions.</span>
+    </footer>
+  );
+}
+
+function formatLat(lat: number): string {
+  return `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}`;
+}
+
+function formatLon(lon: number): string {
+  return `${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? "E" : "W"}`;
+}

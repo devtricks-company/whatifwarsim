@@ -1,0 +1,82 @@
+[
+  {
+    "id": "generic-tank-gun",
+    "name": "Generic large-calibre tank gun",
+    "kind": "tank-gun",
+    "minRangeKm": { "value": 0, "confidence": "unverified" },
+    "maxRangeKm": { "value": 3, "confidence": "unverified" },
+    "pk": {
+      "heavy-armor": { "value": 0.5, "confidence": "unverified" },
+      "light-armor": { "value": 0.7, "confidence": "unverified" },
+      "soft-vehicle": { "value": 0.8, "confidence": "unverified" },
+      "structure": { "value": 0.4, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-machine-gun",
+    "name": "Generic heavy machine gun",
+    "kind": "machine-gun",
+    "minRangeKm": { "value": 0, "confidence": "unverified" },
+    "maxRangeKm": { "value": 1.5, "confidence": "unverified" },
+    "pk": {
+      "infantry": { "value": 0.1, "confidence": "unverified" },
+      "soft-vehicle": { "value": 0.1, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-autocannon",
+    "name": "Generic medium-calibre autocannon",
+    "kind": "autocannon",
+    "minRangeKm": { "value": 0, "confidence": "unverified" },
+    "maxRangeKm": { "value": 2, "confidence": "unverified" },
+    "pk": {
+      "light-armor": { "value": 0.4, "confidence": "unverified" },
+      "soft-vehicle": { "value": 0.6, "confidence": "unverified" },
+      "infantry": { "value": 0.2, "confidence": "unverified" },
+      "rotary-wing": { "value": 0.1, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-atgm",
+    "name": "Generic anti-tank guided missile",
+    "kind": "atgm",
+    "minRangeKm": { "value": 0.1, "confidence": "unverified" },
+    "maxRangeKm": { "value": 4, "confidence": "unverified" },
+    "pk": {
+      "heavy-armor": { "value": 0.6, "confidence": "unverified" },
+      "light-armor": { "value": 0.7, "confidence": "unverified" },
+      "structure": { "value": 0.5, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-small-arms",
+    "name": "Generic infantry small arms (squad)",
+    "kind": "small-arms",
+    "minRangeKm": { "value": 0, "confidence": "unverified" },
+    "maxRangeKm": { "value": 0.5, "confidence": "unverified" },
+    "pk": {
+      "infantry": { "value": 0.05, "confidence": "unverified" },
+      "soft-vehicle": { "value": 0.02, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  }
+]

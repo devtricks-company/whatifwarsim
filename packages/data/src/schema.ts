@@ -1,0 +1,223 @@
+import { z } from "zod";
+
+// ---------------------------------------------------------------------------
+// Provenance
+// ---------------------------------------------------------------------------
+
+export const Confidence = z.enum(["high", "medium", "low", "unverified"]);
+export type Confidence = z.infer<typeof Confidence>;
+
+export const Source = z.object({
+  citation: z.string().min(1),
+  url: z.url().optional(),
+  accessed: z.iso.date().optional(),
+});
+export type Source = z.infer<typeof Source>;
+
+export const ReviewStatus = z.enum(["draft", "reviewed"]);
+
+/**
+ * A number that drives combat results. Carries its own confidence and,
+ * optionally, its own source (otherwise the record's `sources` apply).
+ */
+export function sourced<T extends z.ZodType>(value: T) {
+  return z.object({ value, confidence: Confidence, source: Source.optional() });
+}
+
+/** Fields shared by every record. */
+const recordMeta = {
+  sources: z.array(Source).min(1),
+  confidence: Confidence,
+  review: ReviewStatus,
+  /** True for placeholder records that do not describe a specific real system. */
+  generic: z.boolean().optional(),
+  notes: z.string().optional(),
+};
+
+export const Id = z.string().regex(/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/, "ids must be lower-case kebab-case");
+export const CountryCode = z.string().regex(/^[A-Z]{3}$/, "use an ISO 3166-1 alpha-3 code, e.g. USA");
+
+// ---------------------------------------------------------------------------
+// Classifications
+// ---------------------------------------------------------------------------
+
+export const Domain = z.enum(["land", "air", "sea", "subsurface"]);
+export type Domain = z.infer<typeof Domain>;
+
+/** What a platform counts as when something shoots at it or tries to detect it. */
+export const TargetClass = z.enum([
+  "infantry",
+  "soft-vehicle",
+  "light-armor",
+  "heavy-armor",
+  "structure",
+  "fortification",
+  "fixed-wing",
+  "rotary-wing",
+  "uav",
+  "missile",
+  "small-boat",
+  "surface-ship",
+  "submarine",
+]);
+export type TargetClass = z.infer<typeof TargetClass>;
+
+export const Signature = z.enum(["very-low", "low", "medium", "high", "very-high"]);
+
+export const PlatformCategory = z.enum([
+  // land
+  "infantry",
+  "tank",
+  "ifv",
+  "apc",
+  "recon",
+  "artillery",
+  "rocket-artillery",
+  "mortar",
+  "air-defense",
+  "radar",
+  "coastal-missile",
+  "engineer",
+  "logistics",
+  "headquarters",
+  // air
+  "fighter",
+  "multirole",
+  "attack-aircraft",
+  "bomber",
+  "tanker",
+  "transport-aircraft",
+  "awacs",
+  "attack-helicopter",
+  "transport-helicopter",
+  "uav",
+  // sea
+  "aircraft-carrier",
+  "destroyer",
+  "frigate",
+  "corvette",
+  "fast-attack-craft",
+  "patrol-boat",
+  "amphibious-ship",
+  "landing-craft",
+  "mine-warfare",
+  "submarine",
+  "auxiliary",
+]);
+
+export const WeaponKind = z.enum([
+  "small-arms",
+  "machine-gun",
+  "autocannon",
+  "tank-gun",
+  "atgm",
+  "mortar",
+  "howitzer",
+  "rocket-artillery",
+  "sam",
+  "aam",
+  "air-to-surface",
+  "anti-ship-missile",
+  "cruise-missile",
+  "ballistic-missile",
+  "bomb",
+  "naval-gun",
+  "ciws",
+  "torpedo",
+  "mine",
+]);
+
+export const SensorKind = z.enum([
+  "visual",
+  "eo-ir",
+  "ground-radar",
+  "air-search-radar",
+  "fire-control-radar",
+  "surface-search-radar",
+  "sonar",
+  "esm",
+]);
+
+export const Echelon = z.enum([
+  "team",
+  "platoon",
+  "company",
+  "battalion",
+  "regiment",
+  "brigade",
+  "battery",
+  "flight",
+  "squadron",
+  "ship",
+  "task-group",
+]);
+
+// ---------------------------------------------------------------------------
+// Records
+// ---------------------------------------------------------------------------
+
+export const Platform = z.object({
+  id: Id,
+  name: z.string().min(1),
+  domain: Domain,
+  category: PlatformCategory,
+  targetClass: TargetClass,
+  signature: Signature,
+  maxSpeedKph: sourced(z.number().positive()),
+  /** Operational range / radius on internal fuel. */
+  rangeKm: sourced(z.number().positive()).optional(),
+  crew: z.number().int().nonnegative().optional(),
+  weapons: z.array(z.object({ weaponId: Id, count: z.number().int().positive() })).default([]),
+  sensors: z.array(Id).default([]),
+  ...recordMeta,
+});
+export type Platform = z.infer<typeof Platform>;
+
+export const Weapon = z
+  .object({
+    id: Id,
+    name: z.string().min(1),
+    kind: WeaponKind,
+    minRangeKm: sourced(z.number().nonnegative()),
+    maxRangeKm: sourced(z.number().positive()),
+    speedMps: sourced(z.number().positive()).optional(),
+    /** Probability of kill per shot (or per salvo) against each target class it can engage. */
+    pk: z.partialRecord(TargetClass, sourced(z.number().min(0).max(1))),
+    salvo: z.number().int().positive().default(1),
+    ...recordMeta,
+  })
+  .refine((w) => w.maxRangeKm.value >= w.minRangeKm.value, { message: "maxRangeKm must be ≥ minRangeKm", path: ["maxRangeKm"] })
+  .refine((w) => Object.keys(w.pk).length > 0, { message: "pk must list at least one target class", path: ["pk"] });
+export type Weapon = z.infer<typeof Weapon>;
+
+export const Sensor = z.object({
+  id: Id,
+  name: z.string().min(1),
+  kind: SensorKind,
+  rangeKm: sourced(z.number().positive()),
+  detects: z.array(TargetClass).min(1),
+  ...recordMeta,
+});
+export type Sensor = z.infer<typeof Sensor>;
+
+export const UnitTemplate = z.object({
+  id: Id,
+  name: z.string().min(1),
+  echelon: Echelon,
+  domain: Domain,
+  /** Countries that field this organisation. Omit for generic templates. */
+  countries: z.array(CountryCode).optional(),
+  composition: z.array(z.object({ platformId: Id, count: z.number().int().positive() })).min(1),
+  ...recordMeta,
+});
+export type UnitTemplate = z.infer<typeof UnitTemplate>;
+
+export const CountryInventory = z.object({
+  country: CountryCode,
+  name: z.string().min(1),
+  /** Year the inventory figures describe. */
+  asOf: z.number().int().min(1900).max(2100),
+  entries: z.array(z.object({ platformId: Id, count: sourced(z.number().int().nonnegative()) })),
+  ...recordMeta,
+});
+export type CountryInventory = z.infer<typeof CountryInventory>;

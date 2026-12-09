@@ -1,0 +1,27 @@
+[
+  {
+    "id": "generic-armor-company",
+    "name": "Generic armoured company",
+    "echelon": "company",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-mbt", "count": 14 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-mech-infantry-company",
+    "name": "Generic mechanised infantry company",
+    "echelon": "company",
+    "domain": "land",
+    "composition": [
+      { "platformId": "generic-ifv", "count": 14 },
+      { "platformId": "generic-infantry-squad", "count": 9 }
+    ],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  }
+]
