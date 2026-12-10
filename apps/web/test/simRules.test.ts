@@ -2,7 +2,16 @@ import detectionRecords from "@whatifsim/data/detection/generic.json";
 import platformRecords from "@whatifsim/data/platforms/generic.json";
 import sensorRecords from "@whatifsim/data/sensors/generic.json";
 import { describe, expect, it } from "vitest";
-import { DETECTION_MODEL, detectionModelFromRecords, platformProfile, platformProfilesFromRecords } from "../src/run/simRules";
+import {
+  COMBAT_MODEL,
+  DETECTION_MODEL,
+  detectionModelFromRecords,
+  platformProfile,
+  platformProfilesFromRecords,
+  templateUnit,
+  unitFromTemplate,
+  WEAPONS,
+} from "../src/run/simRules";
 
 describe("detection model from the data package", () => {
   it("turns the standard record into plain numbers", () => {
@@ -19,9 +28,56 @@ describe("detection model from the data package", () => {
   });
 });
 
+describe("weapons and combat model from the data package", () => {
+  it("turns weapon records into plain numbers, in metres, with artillery marked as indirect fire", () => {
+    expect(WEAPONS["generic-tank-gun"]).toEqual({
+      name: "Generic large-calibre tank gun",
+      minRangeM: 0,
+      maxRangeM: 3000,
+      ratePerMin: 3,
+      pk: { "heavy-armor": 0.5, "light-armor": 0.7, "soft-vehicle": 0.8, structure: 0.4 },
+      indirect: false,
+    });
+    expect(WEAPONS["generic-howitzer"]).toMatchObject({ minRangeM: 3000, maxRangeM: 24000, indirect: true });
+  });
+
+  it("turns the standard combat record into plain numbers", () => {
+    expect(COMBAT_MODEL).toMatchObject({ intervalSeconds: 15, breakpoint: 0.5, standoff: 0.8, cover: { forest: 0.6, urban: 0.5 } });
+  });
+});
+
+describe("units from templates", () => {
+  it("lets infantry ride in the unit's vehicles and shows enemies its most visible platforms", () => {
+    const mech = templateUnit("generic-mech-infantry-company");
+    expect(mech).toMatchObject({ mobility: "tracked", maxSpeedKph: 65, targetClass: "light-armor", signature: "medium" });
+    expect(mech.elements.map((e) => [e.platform, e.count, e.initial])).toEqual([
+      ["generic-ifv", 14, 14],
+      ["generic-infantry-squad", 9, 9],
+    ]);
+    // Each sensor once, from every platform type.
+    expect(mech.sensors.map((s) => s.rangeM)).toEqual([4000, 2000]);
+  });
+
+  it("moves at the pace of its slowest vehicle, and on foot when it has none", () => {
+    const mixed = unitFromTemplate([
+      { platformId: "generic-mbt", count: 2 },
+      { platformId: "generic-recon-vehicle", count: 2 },
+    ]);
+    expect(mixed).toMatchObject({ mobility: "tracked", maxSpeedKph: 60, targetClass: "heavy-armor" });
+    expect(unitFromTemplate([{ platformId: "generic-infantry-squad", count: 3 }])).toMatchObject({ mobility: "foot", maxSpeedKph: 5 });
+    expect(() => templateUnit("no-such-template")).toThrow(/no-such-template/);
+    expect(() => unitFromTemplate([{ platformId: "nope", count: 1 }])).toThrow(/nope/);
+  });
+});
+
 describe("land platform profiles", () => {
   it("gives each land platform its movement, signature and sensors", () => {
     expect(platformProfile("generic-mbt")).toEqual({
+      name: "Generic main battle tank",
+      weapons: [
+        { weapon: "generic-tank-gun", count: 1 },
+        { weapon: "generic-machine-gun", count: 1 },
+      ],
       mobility: "tracked",
       maxSpeedKph: 60,
       targetClass: "heavy-armor",

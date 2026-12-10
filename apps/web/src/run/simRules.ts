@@ -1,19 +1,41 @@
-import { DetectionModel as DetectionRecord, Platform, Sensor, type SensorKind } from "@whatifsim/data";
+import {
+  CombatModel as CombatRecord,
+  DetectionModel as DetectionRecord,
+  Platform,
+  Sensor,
+  UnitTemplate,
+  Weapon,
+  type SensorKind,
+} from "@whatifsim/data";
+import combatRecords from "@whatifsim/data/combat/generic.json";
 import detectionRecords from "@whatifsim/data/detection/generic.json";
 import platformRecords from "@whatifsim/data/platforms/generic.json";
 import sensorRecords from "@whatifsim/data/sensors/generic.json";
-import { SIGNATURES, TERRAIN_KEYS, type DetectionModel, type SensorSpec, type UnitSpec } from "@whatifsim/sim";
+import templateRecords from "@whatifsim/data/unit-templates/generic.json";
+import weaponRecords from "@whatifsim/data/weapons/generic.json";
+import {
+  SIGNATURES,
+  TARGET_CLASSES,
+  TERRAIN_KEYS,
+  type CombatModel,
+  type DetectionModel,
+  type ElementState,
+  type SensorSpec,
+  type Signature,
+  type UnitSpec,
+  type WeaponTable,
+} from "@whatifsim/sim";
 import type { SimRules } from "../workers/protocol";
 import { MOVEMENT_TABLE } from "./movementTable";
 
-/** Id of the detection record the engine uses. */
-export const STANDARD_DETECTION = "standard";
+/** Id of the detection and combat records the engine uses. */
+export const STANDARD_RECORD = "standard";
 
 /**
  * Turn the data package's sourced detection record into the plain numbers the
  * engine uses. Sources and confidence stay in the data package.
  */
-export function detectionModelFromRecords(input: unknown, id = STANDARD_DETECTION): DetectionModel {
+export function detectionModelFromRecords(input: unknown, id = STANDARD_RECORD): DetectionModel {
   const r = DetectionRecord.array().parse(input).find((d) => d.id === id);
   if (!r) throw new Error(`The data has no detection model "${id}".`);
   const byTerrain = (o: Record<(typeof TERRAIN_KEYS)[number], { value: number }>) =>
@@ -29,6 +51,49 @@ export function detectionModelFromRecords(input: unknown, id = STANDARD_DETECTIO
   };
 }
 
+/** The standard combat record as plain numbers. */
+export function combatModelFromRecords(input: unknown, id = STANDARD_RECORD): CombatModel {
+  const r = CombatRecord.array().parse(input).find((d) => d.id === id);
+  if (!r) throw new Error(`The data has no combat model "${id}".`);
+  return {
+    intervalSeconds: r.intervalSeconds.value,
+    directFireShare: r.directFireShare.value,
+    indirectFireShare: r.indirectFireShare.value,
+    pkAtMaxRange: r.pkAtMaxRange.value,
+    cover: Object.fromEntries(TERRAIN_KEYS.map((k) => [k, r.coverFactor[k].value])) as CombatModel["cover"],
+    movingFireFactor: r.movingFireFactor.value,
+    suppressionPerShot: r.suppressionPerShot.value,
+    suppressionHalfLifeSeconds: r.suppressionHalfLifeSeconds.value,
+    suppressedFireFactor: r.suppressedFireFactor.value,
+    breakpoint: r.breakpoint.value,
+    standoff: r.standoff.value,
+  };
+}
+
+/** Weapon kinds that fire over hills at targets other units see. */
+const INDIRECT_KINDS = new Set(["mortar", "howitzer", "rocket-artillery"]);
+
+/** Weapon records as plain numbers, by id. */
+export function weaponTableFromRecords(input: unknown): WeaponTable {
+  const table: WeaponTable = {};
+  for (const w of Weapon.array().parse(input)) {
+    const pk: WeaponTable[string]["pk"] = {};
+    for (const c of TARGET_CLASSES) {
+      const v = w.pk[c]?.value;
+      if (v !== undefined) pk[c] = v;
+    }
+    table[w.id] = {
+      name: w.name,
+      minRangeM: w.minRangeKm.value * 1000,
+      maxRangeM: w.maxRangeKm.value * 1000,
+      ratePerMin: w.ratePerMin.value,
+      pk,
+      indirect: INDIRECT_KINDS.has(w.kind),
+    };
+  }
+  return table;
+}
+
 /** Sonar hears through anything; every other sensor needs a clear line of sight (optical or radio). */
 const NEEDS_LINE_OF_SIGHT: Record<SensorKind, boolean> = {
   visual: true,
@@ -42,7 +107,10 @@ const NEEDS_LINE_OF_SIGHT: Record<SensorKind, boolean> = {
 };
 
 /** What a unit made of one platform type takes from the data: how it moves, how it is seen and what it sees with. */
-export type PlatformProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetClass" | "signature" | "sensors">;
+export type PlatformProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetClass" | "signature" | "sensors"> & {
+  name: string;
+  weapons: ElementState["weapons"];
+};
 
 export interface PlatformData {
   platforms: unknown;
@@ -60,7 +128,15 @@ export function platformProfilesFromRecords(input: PlatformData): Map<string, Pl
       if (!s) throw new Error(`Platform "${p.id}" lists sensor "${id}", which the data does not have.`);
       return { name: s.name, rangeM: s.rangeKm.value * 1000, detects: [...s.detects], lineOfSight: NEEDS_LINE_OF_SIGHT[s.kind] };
     });
-    profiles.set(p.id, { mobility: p.mobility, maxSpeedKph: p.maxSpeedKph.value, targetClass: p.targetClass, signature: p.signature, sensors: specs });
+    profiles.set(p.id, {
+      name: p.name,
+      mobility: p.mobility,
+      maxSpeedKph: p.maxSpeedKph.value,
+      targetClass: p.targetClass,
+      signature: p.signature,
+      sensors: specs,
+      weapons: p.weapons.map((w) => ({ weapon: w.weaponId, count: w.count })),
+    });
   }
   return profiles;
 }
@@ -77,5 +153,57 @@ export function platformProfile(id: string): PlatformProfile {
   return p;
 }
 
+/** What a unit built from a template takes from the data. */
+export type UnitProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetClass" | "signature" | "sensors" | "elements">;
+
+const SIGNATURE_RANK = Object.fromEntries(SIGNATURES.map((s, i) => [s, i])) as Record<Signature, number>;
+
+/**
+ * A land unit from a template's platforms. Foot soldiers ride in the unit's
+ * vehicles if it has any, so it moves like its vehicles, at the pace of the
+ * slowest. Enemy sensors see it as its most visible platforms (highest
+ * signature; the larger group on a tie). It has every sensor its platforms carry.
+ */
+export function unitFromTemplate(composition: readonly { platformId: string; count: number }[], profiles = PLATFORM_PROFILES): UnitProfile {
+  const parts = composition.map((c) => {
+    const p = profiles.get(c.platformId);
+    if (!p) throw new Error(`The data has no land platform "${c.platformId}".`);
+    return { id: c.platformId, count: c.count, p };
+  });
+  if (parts.length === 0) throw new Error("A unit needs at least one platform.");
+  const vehicles = parts.filter((x) => x.p.mobility !== "foot");
+  const movers = vehicles.length > 0 ? vehicles : parts;
+  const slowest = movers.reduce((a, b) => (b.p.maxSpeedKph < a.p.maxSpeedKph ? b : a));
+  const visible = parts.reduce((a, b) => {
+    const d = SIGNATURE_RANK[b.p.signature] - SIGNATURE_RANK[a.p.signature];
+    return d > 0 || (d === 0 && b.count > a.count) ? b : a;
+  });
+  const sensors: SensorSpec[] = [];
+  for (const x of parts) for (const s of x.p.sensors) if (!sensors.some((t) => t.name === s.name)) sensors.push(s);
+  return {
+    mobility: slowest.p.mobility,
+    maxSpeedKph: slowest.p.maxSpeedKph,
+    targetClass: visible.p.targetClass,
+    signature: visible.p.signature,
+    sensors,
+    elements: parts.map((x) => ({ platform: x.id, name: x.p.name, targetClass: x.p.targetClass, count: x.count, initial: x.count, weapons: x.p.weapons })),
+  };
+}
+
+const TEMPLATES = new Map(UnitTemplate.array().parse(templateRecords).map((t) => [t.id, t]));
+
+/** A unit from one of the templates bundled with the app (packages/data/unit-templates). */
+export function templateUnit(id: string): UnitProfile {
+  const t = TEMPLATES.get(id);
+  if (!t) throw new Error(`The data has no unit template "${id}".`);
+  return unitFromTemplate(t.composition);
+}
+
+/** Combat model bundled with the app (packages/data/combat). */
+export const COMBAT_MODEL: CombatModel = combatModelFromRecords(combatRecords);
+
+/** Weapons bundled with the app (packages/data/weapons). */
+export const WEAPONS: WeaponTable = weaponTableFromRecords(weaponRecords);
+
 /** Everything the engine needs besides the world and the baked grid. */
-export const SIM_RULES: SimRules = { movement: MOVEMENT_TABLE, detection: DETECTION_MODEL };
+export const SIM_RULES: SimRules = { movement: MOVEMENT_TABLE, detection: DETECTION_MODEL, weapons: WEAPONS, combat: COMBAT_MODEL };

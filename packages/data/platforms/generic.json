@@ -75,5 +75,26 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-sp-howitzer",
+    "name": "Generic self-propelled howitzer",
+    "domain": "land",
+    "category": "artillery",
+    "targetClass": "light-armor",
+    "signature": "high",
+    "maxSpeedKph": { "value": 60, "confidence": "unverified" },
+    "rangeKm": { "value": 400, "confidence": "unverified" },
+    "mobility": "tracked",
+    "crew": 5,
+    "weapons": [
+      { "weaponId": "generic-howitzer", "count": 1 },
+      { "weaponId": "generic-machine-gun", "count": 1 }
+    ],
+    "sensors": ["generic-visual"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

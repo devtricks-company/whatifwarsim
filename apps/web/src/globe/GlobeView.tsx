@@ -5,6 +5,7 @@ import { createViewer, trackCursor } from "./createViewer";
 import { DrawTool } from "./DrawTool";
 import { GridOverlay } from "./GridOverlay";
 import { OrderTool } from "./OrderTool";
+import { FireLayer } from "./FireLayer";
 import { RouteLayer } from "./RouteLayer";
 import { SensorRingLayer } from "./SensorRingLayer";
 import { TheaterLayer } from "./TheaterLayer";
@@ -39,6 +40,7 @@ export function GlobeView() {
           <DrawTool viewer={viewer} />
           <SensorRingLayer viewer={viewer} />
           <RouteLayer viewer={viewer} />
+          <FireLayer viewer={viewer} />
           <UnitLayer viewer={viewer} />
           <OrderTool viewer={viewer} />
         </>

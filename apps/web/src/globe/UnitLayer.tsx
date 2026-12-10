@@ -113,16 +113,30 @@ function labelText(u: UnitView, sight: UnitSight): string {
       return capitalize(contactName(u.targetClass));
     case "lastKnown":
       return `${capitalize(contactName(u.targetClass))} (last seen ${formatSimTime(sight.contact.lastSeen)})`;
-    default:
-      return u.name;
+    default: {
+      // Strength is read from the latest snapshot: the label updates as the unit takes losses.
+      const now = currentUnit(u.id) ?? u;
+      if (now.elements.length === 0) return u.name;
+      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}`;
+    }
   }
 }
 
-/** Position to draw now: between the last two ticks, advanced locally since the snapshot arrived; a lost enemy contact stays where it was last seen. */
+function currentUnit(id: string): UnitView | undefined {
+  const snapshot = useRunStore.getState().snapshot;
+  return snapshot ? unitIndex(snapshot).get(id) : undefined;
+}
+
+/** Position to draw now (see `drawnLonLat`). */
 function displayPosition(id: string, result?: Cartesian3): Cartesian3 | undefined {
-  const sight = sightOf(id);
-  const p = sight.kind === "lastKnown" ? sight.contact.position : displayLonLat(id);
+  const p = drawnLonLat(id);
   return p ? Cartesian3.fromDegrees(p.lon, p.lat, 0, undefined, result) : undefined;
+}
+
+/** Where the current view draws a unit: where it is, or for a lost enemy contact where it was last seen. */
+export function drawnLonLat(id: string): GeoPoint | undefined {
+  const sight = sightOf(id);
+  return sight.kind === "lastKnown" ? sight.contact.position : displayLonLat(id);
 }
 
 /** Where a unit is drawn right now (shared with the route lines so they start at the unit). */

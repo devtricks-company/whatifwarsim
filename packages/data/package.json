@@ -13,7 +13,8 @@
     "./unit-templates/*.json": "./unit-templates/*.json",
     "./countries/*.json": "./countries/*.json",
     "./mobility/*.json": "./mobility/*.json",
-    "./detection/*.json": "./detection/*.json"
+    "./detection/*.json": "./detection/*.json",
+    "./combat/*.json": "./combat/*.json"
   },
   "scripts": {
     "test": "vitest run",

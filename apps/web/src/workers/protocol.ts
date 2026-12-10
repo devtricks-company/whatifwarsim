@@ -1,5 +1,5 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { Command, Contact, GeoPoint, MobilityClass, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
+import type { Command, Contact, FireRecord, GeoPoint, MobilityClass, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
 
 /** Speed multipliers offered in the UI (simulated seconds per wall-clock second). */
 export const SPEEDS = [1, 10, 60, 300, 900, 3600] as const;
@@ -23,7 +23,12 @@ export type UiToSim =
 /** What the UI needs to show one order. Its route arrives separately (`SimSnapshot.paths`). */
 export interface OrderView {
   id: string;
-  /** Where the unit was sent. */
+  kind: "move" | "attack";
+  /** Attack orders: the enemy unit's id; null for move orders. */
+  target: string | null;
+  /** Attack orders: in range of the target, halted and firing. */
+  engaged: boolean;
+  /** Where the unit was sent (attack orders: where the target was last seen). */
   to: GeoPoint;
   /** The destination cannot be reached; the route ends at the closest reachable point. */
   blocked: boolean;
@@ -43,6 +48,16 @@ export interface UnitView {
   signature: Signature;
   /** Its sensors, with their range against a large target in the open, metres. */
   sensors: { name: string; rangeM: number }[];
+  /** Its platforms by type: still fighting, and at the start. */
+  elements: { platform: string; name: string; count: number; initial: number }[];
+  /** Share of its platforms still fighting, 0–1. */
+  strength: number;
+  /** 0–1: how much incoming fire is holding it down. */
+  suppression: number;
+  /** No longer combat effective: it does not attack or fire. */
+  broken: boolean;
+  /** Targets it is engaging: in reach of one of its weapons in the latest combat round. */
+  firing: FireRecord[];
   /** Position after the latest tick. */
   position: GeoPoint;
   /** Position before the latest tick; the globe interpolates between the two. */

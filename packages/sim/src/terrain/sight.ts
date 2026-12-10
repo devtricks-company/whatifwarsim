@@ -62,11 +62,14 @@ export function lineOfSight(
   return true;
 }
 
-/** Range factor for a target standing at `p`: the concealment of its cell's ground (1 without a grid, outside it, or on water). */
-export function concealmentAt(grid: TheaterGrid | null, concealment: Record<TerrainKey, number>, p: GeoPoint): number {
+/**
+ * The factor `table` gives for the ground at `p` (concealment for detection,
+ * cover for fire); 1 without a grid, outside it, or on water.
+ */
+export function terrainFactorAt(grid: TheaterGrid | null, table: Record<TerrainKey, number>, p: GeoPoint): number {
   if (!grid) return 1;
   const i = cellIndexAt(grid, p);
   if (i < 0) return 1;
   const key = terrainKeyOf(grid.terrain[i]!);
-  return key ? concealment[key] : 1;
+  return key ? table[key] : 1;
 }

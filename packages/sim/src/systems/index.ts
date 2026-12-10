@@ -1,5 +1,6 @@
 import type { System } from "../core/types";
 import { movement } from "./movement";
+import { combat } from "./combat";
 import { sensors } from "./sensors";
 
 /**
@@ -14,11 +15,13 @@ import { sensors } from "./sensors";
  * 7. areaControl     – grid-cell control from uncontested presence
  * 8. victory         – objective checks
  *
- * Milestone 2 so far: terrain-aware land movement (slice 1), sensors and fog of war (slice 2).
+ * Milestone 2 so far: terrain-aware land movement (slice 1), sensors and fog of war (slice 2),
+ * ground combat with direct and indirect fire (slice 3).
  * The rest arrive in later slices and milestone 3.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [movement, sensors];
+export const SYSTEMS: readonly System[] = [movement, sensors, combat];
 
-export { movement, sensors };
+export { combat, movement, sensors };
+export { isMoving } from "./combat";
 export { sightChance } from "./sensors";

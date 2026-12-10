@@ -4,13 +4,15 @@ import { simClient } from "../run/simClient";
 import { useAppStore } from "../state/appStore";
 import { useRunStore } from "../state/runStore";
 import { pickLonLat } from "./createViewer";
+import { sightOf } from "./UnitLayer";
 
 /**
  * Mouse input for giving orders while the Run stage is open:
  * - left-click a unit to select it (in one side's view, only that side's units);
  *   left-click empty ground or press Esc to deselect
- * - right-click: send the selected unit there (replaces its orders)
- * - Shift + right-click: add a stop after its current orders
+ * - right-click: send the selected unit there (replaces its orders); on an
+ *   enemy unit the side has spotted: attack it
+ * - Shift + right-click: add the move or attack after its current orders
  * Camera controls stay on: Cesium reports a click only when the mouse did not drag.
  */
 export function OrderTool({ viewer }: { viewer: Viewer }) {
@@ -23,20 +25,35 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
     const { scene } = viewer;
     const handler = new ScreenSpaceEventHandler(scene.canvas);
 
-    handler.setInputAction((e: { position: Cartesian2 }) => {
-      const picked: unknown = scene.pick(e.position);
+    /** The unit drawn at a screen position, if any. */
+    const unitAt = (position: Cartesian2) => {
+      const picked: unknown = scene.pick(position);
       const entity = picked && typeof picked === "object" && "id" in picked ? picked.id : undefined;
       const id = entity instanceof Entity ? entity.id : "";
-      const { snapshot, view, selectUnit } = useRunStore.getState();
-      const unit = id.startsWith("unit:") ? snapshot?.units.find((u) => u.id === id.slice("unit:".length)) : undefined;
+      const snapshot = useRunStore.getState().snapshot;
+      return id.startsWith("unit:") ? snapshot?.units.find((u) => u.id === id.slice("unit:".length)) : undefined;
+    };
+
+    handler.setInputAction((e: { position: Cartesian2 }) => {
+      const { view, selectUnit } = useRunStore.getState();
+      const unit = unitAt(e.position);
       // In one side's view only that side's own units can be selected and given orders.
       selectUnit(unit && (view === "all" || unit.side === view) ? unit.id : null);
     }, ScreenSpaceEventType.LEFT_CLICK);
 
     const sendTo = (append: boolean) => (e: { position: Cartesian2 }) => {
-      const { selectedUnitId, theater, setNotice } = useRunStore.getState();
+      const { selectedUnitId, theater, setNotice, snapshot } = useRunStore.getState();
       if (!selectedUnitId) {
         setNotice("Select a unit first: left-click it on the globe.");
+        return;
+      }
+      const kind = append ? "addOrders" : "setOrders";
+      const selected = snapshot?.units.find((u) => u.id === selectedUnitId);
+      const enemy = unitAt(e.position);
+      if (selected && enemy && enemy.side !== selected.side && sightOf(enemy.id).kind !== "hidden") {
+        // The engine checks the rest (spotted by the side, weapons that can hurt it) and says why if not.
+        setNotice(null);
+        simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "attack", target: enemy.id }] });
         return;
       }
       const to = pickLonLat(viewer, e.position);
@@ -46,7 +63,7 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
         return;
       }
       setNotice(null);
-      simClient.command({ kind: append ? "addOrders" : "setOrders", unit: selectedUnitId, orders: [{ kind: "move", to }] });
+      simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "move", to }] });
     };
     handler.setInputAction(sendTo(false), ScreenSpaceEventType.RIGHT_CLICK);
     handler.setInputAction(sendTo(true), ScreenSpaceEventType.RIGHT_CLICK, KeyboardEventModifier.SHIFT);

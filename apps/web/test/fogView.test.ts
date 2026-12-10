@@ -45,11 +45,15 @@ describe("fog of war view", () => {
       ev("command", { command: { kind: "setOrders", unit: "d1", orders: [] } }),
       ev("orderCompleted", { unit: "a1", order: "o1", remaining: 0 }),
       ev("routeBlocked", { unit: "d1", order: "o2" }),
+      ev("fireOpened", { unit: "a1", target: "d1", indirect: false }),
+      ev("losses", { unit: "d1", lost: { tank: 1 }, by: ["a1"] }),
+      ev("unitDestroyed", { unit: "d1" }),
     ];
     const kept = (view: "all" | "attacker" | "defender") => events.filter((e) => eventInView(e, view, sideOf)).map((e) => events.indexOf(e));
-    expect(kept("all")).toEqual([0, 1, 2, 3, 4]);
-    expect(kept("attacker")).toEqual([0, 3]);
-    expect(kept("defender")).toEqual([1, 2, 4]);
+    expect(kept("all")).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // Both sides know about the fire between them and about units destroyed; only the defender counts its own losses.
+    expect(kept("attacker")).toEqual([0, 3, 5, 7]);
+    expect(kept("defender")).toEqual([1, 2, 4, 5, 6, 7]);
   });
 });
 

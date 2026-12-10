@@ -5,6 +5,7 @@
     "kind": "tank-gun",
     "minRangeKm": { "value": 0, "confidence": "unverified" },
     "maxRangeKm": { "value": 3, "confidence": "unverified" },
+    "ratePerMin": { "value": 3, "confidence": "unverified" },
     "pk": {
       "heavy-armor": { "value": 0.5, "confidence": "unverified" },
       "light-armor": { "value": 0.7, "confidence": "unverified" },
@@ -22,6 +23,7 @@
     "kind": "machine-gun",
     "minRangeKm": { "value": 0, "confidence": "unverified" },
     "maxRangeKm": { "value": 1.5, "confidence": "unverified" },
+    "ratePerMin": { "value": 10, "confidence": "unverified" },
     "pk": {
       "infantry": { "value": 0.1, "confidence": "unverified" },
       "soft-vehicle": { "value": 0.1, "confidence": "unverified" }
@@ -37,6 +39,7 @@
     "kind": "autocannon",
     "minRangeKm": { "value": 0, "confidence": "unverified" },
     "maxRangeKm": { "value": 2, "confidence": "unverified" },
+    "ratePerMin": { "value": 6, "confidence": "unverified" },
     "pk": {
       "light-armor": { "value": 0.4, "confidence": "unverified" },
       "soft-vehicle": { "value": 0.6, "confidence": "unverified" },
@@ -54,6 +57,7 @@
     "kind": "atgm",
     "minRangeKm": { "value": 0.1, "confidence": "unverified" },
     "maxRangeKm": { "value": 4, "confidence": "unverified" },
+    "ratePerMin": { "value": 1, "confidence": "unverified" },
     "pk": {
       "heavy-armor": { "value": 0.6, "confidence": "unverified" },
       "light-armor": { "value": 0.7, "confidence": "unverified" },
@@ -70,6 +74,7 @@
     "kind": "small-arms",
     "minRangeKm": { "value": 0, "confidence": "unverified" },
     "maxRangeKm": { "value": 0.5, "confidence": "unverified" },
+    "ratePerMin": { "value": 10, "confidence": "unverified" },
     "pk": {
       "infantry": { "value": 0.05, "confidence": "unverified" },
       "soft-vehicle": { "value": 0.02, "confidence": "unverified" }
@@ -78,5 +83,25 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-howitzer",
+    "name": "Generic 155 mm self-propelled howitzer",
+    "kind": "howitzer",
+    "minRangeKm": { "value": 3, "confidence": "unverified" },
+    "maxRangeKm": { "value": 24, "confidence": "unverified" },
+    "ratePerMin": { "value": 2, "confidence": "unverified" },
+    "pk": {
+      "infantry": { "value": 0.06, "confidence": "unverified" },
+      "soft-vehicle": { "value": 0.1, "confidence": "unverified" },
+      "light-armor": { "value": 0.03, "confidence": "unverified" },
+      "heavy-armor": { "value": 0.01, "confidence": "unverified" },
+      "structure": { "value": 0.05, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "pk is per round against one platform of the target unit; most of artillery's effect is suppression."
   }
 ]

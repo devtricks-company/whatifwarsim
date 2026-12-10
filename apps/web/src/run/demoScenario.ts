@@ -1,6 +1,6 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
 import { applyCommand, createWorld, type GeoPoint, type SideId, type SimContext, type WorldState } from "@whatifsim/sim";
-import { platformProfile } from "./simRules";
+import { templateUnit } from "./simRules";
 
 export interface DemoArea {
   west: number;
@@ -18,34 +18,39 @@ interface DemoUnit {
   id: string;
   side: SideId;
   name: string;
-  /** Generic land platform in packages/data: decides how it moves, how visible it is and what it sees with. */
-  platform: string;
+  /** Unit template in packages/data: its platforms decide how it moves, fights, is seen and sees. */
+  template: string;
   position: GeoPoint;
   to?: GeoPoint;
 }
 
 /**
- * Placeholder scenario for trying out orders, movement and fog of war: three
- * attacker units (armour, wheeled recon, infantry) start on the west side of
- * the area with orders to cross it, and two defender units hold near the
- * middle. With a baked grid, every unit and destination is moved onto the
- * nearest land. Real forces come with the full editor (milestone 4).
+ * Placeholder scenario for trying out orders, fog of war and combat. The
+ * attacker (an armoured company, a mechanised infantry company, a recon
+ * platoon and an artillery battery) starts on the west side of the area: the
+ * armour and infantry advance on the two defending units near the middle,
+ * the recon screens ahead and the artillery stays back within range. The
+ * defender (a tank platoon and a mechanised infantry company) holds. Units
+ * fire at whatever enemy their side sees in range. With a baked grid, every
+ * unit and destination is moved onto the nearest land. Real forces come with
+ * the full editor (milestone 4).
  */
 export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_AREA, seed = DEMO_SEED): WorldState {
   const point = (fx: number, fy: number) =>
     nearestLand(ctx.grid, { lon: area.west + fx * (area.east - area.west), lat: area.south + fy * (area.north - area.south) });
 
   const units: DemoUnit[] = [
-    { id: "a-armour", side: "attacker", name: "Attacker armour", platform: "generic-mbt", position: point(0.08, 0.65), to: point(0.88, 0.6) },
-    { id: "a-recon", side: "attacker", name: "Attacker recon", platform: "generic-recon-vehicle", position: point(0.08, 0.45), to: point(0.92, 0.45) },
-    { id: "a-infantry", side: "attacker", name: "Attacker infantry", platform: "generic-infantry-squad", position: point(0.1, 0.3), to: point(0.4, 0.35) },
-    { id: "d-armour", side: "defender", name: "Defender armour", platform: "generic-mbt", position: point(0.6, 0.6) },
-    { id: "d-infantry", side: "defender", name: "Defender infantry", platform: "generic-infantry-squad", position: point(0.55, 0.35) },
+    { id: "a-armour", side: "attacker", name: "Attacker armour", template: "generic-armor-company", position: point(0.08, 0.65), to: point(0.62, 0.62) },
+    { id: "a-recon", side: "attacker", name: "Attacker recon", template: "generic-recon-platoon", position: point(0.08, 0.45), to: point(0.45, 0.48) },
+    { id: "a-infantry", side: "attacker", name: "Attacker mech infantry", template: "generic-mech-infantry-company", position: point(0.1, 0.3), to: point(0.57, 0.37) },
+    { id: "a-artillery", side: "attacker", name: "Attacker artillery", template: "generic-artillery-battery", position: point(0.3, 0.5) },
+    { id: "d-armour", side: "defender", name: "Defender armour", template: "generic-tank-platoon", position: point(0.6, 0.6) },
+    { id: "d-infantry", side: "defender", name: "Defender mech infantry", template: "generic-mech-infantry-company", position: point(0.55, 0.35) },
   ];
 
   const world = createWorld({
     seed,
-    units: units.map((u) => ({ id: u.id, side: u.side, name: u.name, position: u.position, ...platformProfile(u.platform) })),
+    units: units.map((u) => ({ id: u.id, side: u.side, name: u.name, position: u.position, ...templateUnit(u.template) })),
   });
   for (const u of units) {
     if (u.to) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "move", to: u.to }] });

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { describeEvent } from "../src/run/describeEvent";
 import { remainingLonLats } from "../src/run/routes";
-import { mergePaths } from "../src/state/runStore";
+import { mergePaths, rememberUnits, tallyLosses } from "../src/state/runStore";
 
 const p = (lon: number) => ({ lon, lat: 0 });
 const unit = (orders: { id: string; next?: number }[]) => ({
-  orders: orders.map((o) => ({ id: o.id, to: p(9), blocked: false, next: o.next ?? 0 })),
+  orders: orders.map((o) => ({ id: o.id, kind: "move" as const, target: null, engaged: false, to: p(9), blocked: false, next: o.next ?? 0 })),
 });
 
 describe("route bookkeeping in the UI", () => {
@@ -27,6 +27,26 @@ describe("route bookkeeping in the UI", () => {
   });
 });
 
+describe("what the UI remembers about a run", () => {
+  const u = (id: string, side: "attacker" | "defender") => ({ id, side, name: id.toUpperCase(), targetClass: "heavy-armor" as const });
+
+  it("remembers every unit it has seen, so destroyed ones keep their names", () => {
+    const first = rememberUnits({}, [u("a", "attacker"), u("d", "defender")]);
+    expect(first.d).toEqual({ side: "defender", name: "D", targetClass: "heavy-armor" });
+    // d destroyed: it is no longer in the snapshot but stays known; nothing new means the same object.
+    expect(rememberUnits(first, [u("a", "attacker")])).toBe(first);
+  });
+
+  it("adds up each side's losses from every event", () => {
+    const known = rememberUnits({}, [u("a", "attacker"), u("d", "defender")]);
+    const ev = (unit: string, lost: Record<string, number>) => ({ tick: 0, time: 0, type: "losses", payload: { unit, lost, by: [] } });
+    const once = tallyLosses({ attacker: {}, defender: {} }, [ev("d", { tank: 2 }), ev("a", { ifv: 1 })], known);
+    const twice = tallyLosses(once, [ev("d", { tank: 1, squad: 3 })], known);
+    expect(twice).toEqual({ attacker: { ifv: 1 }, defender: { tank: 3, squad: 3 } });
+    expect(tallyLosses(twice, [], known)).toBe(twice);
+  });
+});
+
 describe("event log wording", () => {
   const name = (id: unknown) => `Unit ${String(id)}`;
   const ev = (type: string, payload: Record<string, unknown>) => ({ tick: 0, time: 0, type, payload });
@@ -40,6 +60,24 @@ describe("event log wording", () => {
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 1 }), name)).toBe("Unit a reached a stop");
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0 }), name)).toBe("Unit a reached its destination");
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, blocked: true }), name)).toBe("Unit a stopped at the closest point it can reach");
+  });
+
+  it("describes fighting", () => {
+    expect(describeEvent(ev("fireOpened", { unit: "a", target: "d", indirect: false }), name)).toBe("Unit a opened fire on Unit d");
+    expect(describeEvent(ev("fireOpened", { unit: "g", target: "d", indirect: true }), name)).toBe("Unit g fired on Unit d");
+    // In a side's log, enemy fire does not name its shooter.
+    const ownOnly = (id: unknown) => id !== "a" && id !== "g";
+    expect(describeEvent(ev("fireOpened", { unit: "a", target: "d", indirect: false }), name, undefined, ownOnly)).toBe("Unit d came under fire");
+    expect(describeEvent(ev("fireOpened", { unit: "g", target: "d", indirect: true }), name, undefined, ownOnly)).toBe("Unit d came under artillery fire");
+    expect(describeEvent(ev("fireOpened", { unit: "d", target: "a", indirect: false }), name, undefined, ownOnly)).toBe("Unit d opened fire on Unit a");
+    expect(describeEvent(ev("losses", { unit: "d", lost: { tank: 2, ifv: 1 }, by: ["a"] }), name, (id) => id.toUpperCase())).toBe("Unit d lost 2 × TANK, 1 × IFV");
+    expect(describeEvent(ev("unitBroken", { unit: "d" }), name)).toBe("Unit d is no longer combat effective");
+    expect(describeEvent(ev("unitDestroyed", { unit: "d" }), name)).toBe("Unit d destroyed");
+    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "a", orders: [{ kind: "attack", target: "d" }] } }), name)).toBe(
+      "Unit a ordered to attack Unit d",
+    );
+    expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, outcome: "destroyed" }), name)).toBe("Unit a: its target was destroyed");
+    expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, outcome: "lost" }), name)).toBe("Unit a lost track of its target");
   });
 
   it("describes sightings", () => {

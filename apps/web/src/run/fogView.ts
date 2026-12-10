@@ -1,4 +1,4 @@
-import type { Command, Contact, SimEvent, TargetClass } from "@whatifsim/sim";
+import type { Command, Contact, SideId, SimEvent, TargetClass } from "@whatifsim/sim";
 import type { ViewMode } from "../state/runStore";
 import type { SimSnapshot, UnitView } from "../workers/protocol";
 
@@ -62,7 +62,7 @@ export function capitalize(s: string): string {
 }
 
 /** Name of a unit as the chosen view knows it. */
-export function nameInView(view: ViewMode, unit: Pick<UnitView, "side" | "name" | "targetClass">): string {
+export function nameInView(view: ViewMode, unit: { side: SideId; name: string; targetClass: TargetClass }): string {
   return view === "all" || unit.side === view ? unit.name : contactName(unit.targetClass);
 }
 
@@ -81,7 +81,15 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
       return sideOf((p.command as Command).unit) === view;
     case "routeBlocked":
     case "orderCompleted":
+    case "losses":
+    case "unitBroken":
       return sideOf(p.unit) === view;
+    case "fireOpened":
+      // A side knows when its units fire and when they are fired on.
+      return sideOf(p.unit) === view || sideOf(p.target) === view;
+    case "unitDestroyed":
+      // Only units a side was firing at can be destroyed by it, so it always knows.
+      return true;
     default:
       return true;
   }

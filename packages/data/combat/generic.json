@@ -1,0 +1,28 @@
+[
+  {
+    "id": "standard",
+    "name": "Standard ground combat model",
+    "intervalSeconds": { "value": 15, "confidence": "unverified" },
+    "directFireShare": { "value": 0.05, "confidence": "unverified" },
+    "indirectFireShare": { "value": 0.5, "confidence": "unverified" },
+    "pkAtMaxRange": { "value": 0.5, "confidence": "unverified" },
+    "coverFactor": {
+      "open": { "value": 1, "confidence": "unverified" },
+      "rough": { "value": 0.8, "confidence": "unverified" },
+      "forest": { "value": 0.6, "confidence": "unverified" },
+      "urban": { "value": 0.5, "confidence": "unverified" },
+      "wetland": { "value": 0.9, "confidence": "unverified" }
+    },
+    "movingFireFactor": { "value": 0.5, "confidence": "unverified" },
+    "suppressionPerShot": { "value": 0.6, "confidence": "unverified" },
+    "suppressionHalfLifeSeconds": { "value": 120, "confidence": "unverified" },
+    "suppressedFireFactor": { "value": 0.3, "confidence": "unverified" },
+    "breakpoint": { "value": 0.5, "confidence": "unverified" },
+    "standoff": { "value": 0.8, "confidence": "unverified" },
+    "generic": true,
+    "sources": [{ "citation": "Development placeholder written for WhatIfSim; not yet checked against a published source." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A deliberately simple model: platforms are lost whole (no damage states), units are points, and fire is resolved per shot with the weapon's pk. The fire shares are calibration factors: with them a company-sized fight in the open at 2 km takes minutes to break one side, not seconds."
+  }
+]

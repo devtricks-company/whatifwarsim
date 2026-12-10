@@ -16,7 +16,7 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
     time: 0,
     tickSeconds,
     rng: createRng(seed),
-    units: cloneData(units).map((u) => ({ ...u, orders: [] })),
+    units: cloneData(units).map((u) => ({ ...u, orders: [], suppression: 0, broken: false, firing: [] })),
     events: [],
     nextOrderId: 1,
     contacts: { attacker: [], defender: [] },

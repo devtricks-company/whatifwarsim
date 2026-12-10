@@ -5,7 +5,7 @@ import { loadRawDatabase } from "../src/node/load";
 const SOURCE = [{ citation: "test" }];
 
 function emptyDb(): RawDatabase {
-  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility: [], detection: [] };
+  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility: [], detection: [], combat: [] };
 }
 
 const weapon = {
@@ -14,6 +14,7 @@ const weapon = {
   kind: "tank-gun",
   minRangeKm: { value: 0, confidence: "low" },
   maxRangeKm: { value: 3, confidence: "low" },
+  ratePerMin: { value: 3, confidence: "low" },
   pk: { "heavy-armor": { value: 0.5, confidence: "low" } },
   sources: SOURCE,
   confidence: "low",
@@ -83,9 +84,10 @@ describe("data validation", () => {
     expect(db.mobility.map((m) => m.id).sort()).toEqual([...MobilityClass.options].sort());
   });
 
-  it("has the standard detection model", () => {
+  it("has the standard detection and combat models", () => {
     const { db } = validateDatabase(loadRawDatabase());
     expect(db.detection.map((d) => d.id)).toContain("standard");
+    expect(db.combat.map((d) => d.id)).toContain("standard");
   });
 
   it("reports a platform whose mobility class has no march rates", () => {

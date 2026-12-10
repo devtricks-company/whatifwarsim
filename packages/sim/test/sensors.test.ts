@@ -13,7 +13,7 @@ import {
   type UnitSpec,
   type WorldState,
 } from "../src";
-import { at, ctxWith, landUnit, makeGrid, OPTICS, TEST_DETECTION } from "./helpers";
+import { at, ctxWith, landUnit, live, makeGrid, OPTICS, TEST_DETECTION } from "./helpers";
 
 const clutter = TEST_DETECTION.clutterHeightM;
 
@@ -54,8 +54,8 @@ describe("chance of spotting", () => {
   const grid = makeGrid(20, 5);
   const ctx = ctxWith(grid);
   const observer = landUnit("o", at(grid, 2, 2), { sensors: [OPTICS] });
-  const targetAt = (col: number, extra: Partial<UnitSpec> = {}) => ({ ...landUnit("t", at(grid, col, 2), { side: "defender", ...extra }), orders: [] });
-  const watcher = { ...observer, orders: [] };
+  const targetAt = (col: number, extra: Partial<UnitSpec> = {}) => live(landUnit("t", at(grid, col, 2), { side: "defender", ...extra }));
+  const watcher = live(observer);
 
   it("is high close in and falls to zero at the edge of the range", () => {
     const near = targetAt(6); // 2 km of 4 km

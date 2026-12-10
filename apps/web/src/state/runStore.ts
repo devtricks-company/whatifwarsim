@@ -1,5 +1,5 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { GeoPoint, SideId, SimEvent } from "@whatifsim/sim";
+import type { GeoPoint, SideId, SimEvent, TargetClass } from "@whatifsim/sim";
 import { create } from "zustand";
 import { DEFAULT_SPEED, type SimSnapshot, type UnitView } from "../workers/protocol";
 
@@ -8,6 +8,16 @@ import { DEFAULT_SPEED, type SimSnapshot, type UnitView } from "../workers/proto
  * side knows: its own units and the enemy units it has spotted (fog of war).
  */
 export type ViewMode = "all" | SideId;
+
+/** A unit as the UI remembers it, also after it is destroyed (for names in the log). */
+export interface KnownUnit {
+  side: SideId;
+  name: string;
+  targetClass: TargetClass;
+}
+
+/** Platforms lost so far, by side and platform id. */
+export type LossTally = Record<SideId, Record<string, number>>;
 
 /** Most events kept for the on-screen log. */
 const LOG_LIMIT = 200;
@@ -26,8 +36,12 @@ interface RunState {
   theater: TheaterGrid | null;
   /** Unit whose orders are being shown and edited. */
   selectedUnitId: string | null;
-  /** Feedback on the last attempt to give an order (e.g. a point outside the theater). */
+  /** Feedback on the last attempt to give an order (e.g. a point outside the theater, or a rejected attack). */
   notice: string | null;
+  /** Every unit of this run so far, by id, including destroyed ones. */
+  knownUnits: Record<string, KnownUnit>;
+  /** Platforms each side has lost so far (counted from every event, not only the ones kept in the log). */
+  losses: LossTally;
   /** Speed chosen in the UI. */
   speed: number;
   /** Kept across runs. */
@@ -51,14 +65,43 @@ export const useRunStore = create<RunState>()((set, get) => ({
   theater: null,
   selectedUnitId: null,
   notice: null,
+  knownUnits: {},
+  losses: { attacker: {}, defender: {} },
   speed: DEFAULT_SPEED,
   view: "all",
   error: null,
-  beginRun: (runId, theater) => set({ runId, theater, snapshot: null, log: [], paths: {}, selectedUnitId: null, notice: null, error: null }),
+  beginRun: (runId, theater) =>
+    set({
+      runId,
+      theater,
+      snapshot: null,
+      log: [],
+      paths: {},
+      selectedUnitId: null,
+      notice: null,
+      error: null,
+      knownUnits: {},
+      losses: { attacker: {}, defender: {} },
+    }),
   receiveSnapshot: (snapshot) => {
-    if (snapshot.runId !== get().runId) return;
-    const log = snapshot.newEvents.length ? [...get().log, ...snapshot.newEvents].slice(-LOG_LIMIT) : get().log;
-    set({ snapshot, receivedAt: performance.now(), log, paths: mergePaths(get().paths, snapshot) });
+    const state = get();
+    if (snapshot.runId !== state.runId) return;
+    const log = snapshot.newEvents.length ? [...state.log, ...snapshot.newEvents].slice(-LOG_LIMIT) : state.log;
+    const knownUnits = rememberUnits(state.knownUnits, snapshot.units);
+    const losses = tallyLosses(state.losses, snapshot.newEvents, knownUnits);
+    const rejected = [...snapshot.newEvents].reverse().find((e) => e.type === "commandRejected");
+    // A unit that is gone cannot stay selected.
+    const selectedUnitId = state.selectedUnitId && snapshot.units.some((u) => u.id === state.selectedUnitId) ? state.selectedUnitId : null;
+    set({
+      snapshot,
+      receivedAt: performance.now(),
+      log,
+      paths: mergePaths(state.paths, snapshot),
+      knownUnits,
+      losses,
+      selectedUnitId,
+      ...(rejected ? { notice: `Order not given: ${String(rejected.payload?.reason)}.` } : {}),
+    });
   },
   selectUnit: (selectedUnitId) => set({ selectedUnitId, notice: null }),
   setNotice: (notice) => set({ notice }),
@@ -71,6 +114,30 @@ export const useRunStore = create<RunState>()((set, get) => ({
   },
   setError: (error) => set({ error }),
 }));
+
+/** `previous` plus any units it does not have yet; `previous` itself when there are none. */
+export function rememberUnits(previous: Record<string, KnownUnit>, units: readonly Pick<UnitView, "id" | "side" | "name" | "targetClass">[]): Record<string, KnownUnit> {
+  let next: Record<string, KnownUnit> | null = null;
+  for (const u of units) {
+    if (previous[u.id]) continue;
+    next ??= { ...previous };
+    next[u.id] = { side: u.side, name: u.name, targetClass: u.targetClass };
+  }
+  return next ?? previous;
+}
+
+/** `previous` plus the platforms lost in `events`; `previous` itself when there are none. */
+export function tallyLosses(previous: LossTally, events: readonly SimEvent[], units: Record<string, KnownUnit>): LossTally {
+  let next: LossTally | null = null;
+  for (const e of events) {
+    if (e.type !== "losses") continue;
+    const side = units[String(e.payload?.unit)]?.side;
+    if (!side) continue;
+    next ??= { attacker: { ...previous.attacker }, defender: { ...previous.defender } };
+    for (const [platform, n] of Object.entries(e.payload!.lost as Record<string, number>)) next[side][platform] = (next[side][platform] ?? 0) + n;
+  }
+  return next ?? previous;
+}
 
 /**
  * Routes of the orders in `snapshot`: new ones from the snapshot, the rest kept

@@ -76,7 +76,9 @@ export function RouteLayer({ viewer }: { viewer: Viewer }) {
     const { snapshot, selectedUnitId, paths, theater } = useRunStore.getState();
     const unit = snapshot && selectedUnitId ? unitIndex(snapshot).get(selectedUnitId) : undefined;
     if (!unit) return;
-    const entities = unit.orders.map((o, k) => {
+    const entities = unit.orders.flatMap((o, k) => {
+      // An engaged attack has no route left: the fire line shows what it is doing.
+      if (k === 0 && o.engaged) return [];
       const end = paths[o.id]?.at(-1) ?? o.to;
       return viewer.entities.add({
         id: `stop:${o.id}`,
@@ -89,7 +91,7 @@ export function RouteLayer({ viewer }: { viewer: Viewer }) {
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
         label: {
-          text: o.blocked ? `${k + 1} (closest reachable point)` : `${k + 1}`,
+          text: o.kind === "attack" ? `${k + 1} attack` : o.blocked ? `${k + 1} (closest reachable point)` : `${k + 1}`,
           font: "11px system-ui, sans-serif",
           fillColor: Color.WHITE,
           outlineColor: Color.BLACK,
@@ -114,7 +116,7 @@ export function RouteLayer({ viewer }: { viewer: Viewer }) {
 function selectedStopsKey(s: ReturnType<typeof useRunStore.getState>): string {
   const unit = s.snapshot && s.selectedUnitId ? unitIndex(s.snapshot).get(s.selectedUnitId) : undefined;
   if (!unit) return "";
-  return `${unit.id}|${unit.orders.map((o) => `${o.id}:${o.blocked ? 1 : 0}:${s.paths[o.id]?.length ?? 0}`).join(",")}`;
+  return `${unit.id}|${unit.orders.map((o) => `${o.id}:${o.blocked ? 1 : 0}:${o.engaged ? 1 : 0}:${s.paths[o.id]?.length ?? 0}`).join(",")}`;
 }
 
 /** The unit's drawn position followed by the rest of its route. */

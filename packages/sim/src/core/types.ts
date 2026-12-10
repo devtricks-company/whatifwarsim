@@ -101,6 +101,48 @@ export interface DetectionModel {
   targetHeightM: number;
 }
 
+/** One weapon type, as plain numbers (from the data package's Weapon record). */
+export interface WeaponSpec {
+  name: string;
+  minRangeM: number;
+  maxRangeM: number;
+  /** Shots (or rounds, bursts, salvos) per minute per weapon in combat. */
+  ratePerMin: number;
+  /** Kill chance per shot against one platform of each target class it can engage. */
+  pk: Partial<Record<TargetClass, number>>;
+  /** Fires over hills at targets other units see (artillery, mortars), instead of at targets in its own line of sight. */
+  indirect: boolean;
+}
+
+/** Weapon types by id. */
+export type WeaponTable = Record<string, WeaponSpec>;
+
+/** The assumptions behind ground combat, as plain numbers (from the data package's CombatModel). */
+export interface CombatModel {
+  /** How often units fire, seconds. */
+  intervalSeconds: number;
+  /** Share of a direct-fire weapon's rate of fire that becomes aimed shots in a sustained fight. */
+  directFireShare: number;
+  /** The same for indirect fire. */
+  indirectFireShare: number;
+  /** Kill chance at a weapon's maximum range as a fraction of its pk; falls linearly from the full pk at zero range. */
+  pkAtMaxRange: number;
+  /** Kill-chance factor for a target in each kind of ground. */
+  cover: Record<TerrainKey, number>;
+  /** Kill-chance factor when the firing unit is on the move. */
+  movingFireFactor: number;
+  /** Suppression added per shot received, divided by the platforms still fighting. */
+  suppressionPerShot: number;
+  /** Time for suppression to halve once fire stops, seconds. */
+  suppressionHalfLifeSeconds: number;
+  /** Rate-of-fire factor at full suppression. */
+  suppressedFireFactor: number;
+  /** Strength below which a unit stops attacking. */
+  breakpoint: number;
+  /** An attacking unit closes to this share of its weapon range against the target. */
+  standoff: number;
+}
+
 /** What a side knows about one enemy unit. */
 export interface Contact {
   /** The enemy unit's id. */
@@ -126,6 +168,10 @@ export interface SimContext {
   movement: MovementTable;
   /** How units spot each other. */
   detection: DetectionModel;
+  /** Weapon types the units carry, by id. */
+  weapons: WeaponTable;
+  /** How ground fire is resolved. */
+  combat: CombatModel;
 }
 
 /** Go to a point, following the fastest route over the terrain. */
@@ -147,11 +193,57 @@ export interface MoveOrder {
   next: number;
 }
 
-export type Order = MoveOrder;
+/**
+ * Close on an enemy unit and fight it: follow a route toward where the side
+ * last saw it until within `standoff` × weapon range, then halt and fire.
+ * Ends when the target is destroyed or the side loses track of it.
+ */
+export interface AttackOrder {
+  kind: "attack";
+  id: string;
+  /** The enemy unit's id. */
+  target: string;
+  /** Where the route leads: the target's known position when the route was last planned. */
+  to: GeoPoint;
+  path: GeoPoint[];
+  blocked: boolean;
+  next: number;
+  /** In range of the target: halted and firing. */
+  engaged: boolean;
+}
+
+export type Order = MoveOrder | AttackOrder;
+
+/** One kind of weapon on a platform. */
+export interface WeaponMount {
+  /** Id in `SimContext.weapons`. */
+  weapon: string;
+  /** How many each platform carries. */
+  count: number;
+}
+
+/** The platforms of one type in a unit (e.g. its 14 tanks). */
+export interface ElementState {
+  /** Platform id in the data package. */
+  platform: string;
+  name: string;
+  targetClass: TargetClass;
+  /** Platforms still fighting. */
+  count: number;
+  /** Platforms at the start. */
+  initial: number;
+  weapons: WeaponMount[];
+}
+
+/** A target a unit is engaging: one of its weapons had it in reach in the latest combat round (whether or not a shot came off). */
+export interface FireRecord {
+  target: string;
+  indirect: boolean;
+}
 
 /**
- * Minimal land unit. The full aggregate model (platform counts, cohesion,
- * suppression, ammo, fuel, posture) arrives with combat and supply.
+ * A land unit: an aggregate of platforms. Ammunition, fuel and posture arrive
+ * with supply and the AI.
  */
 export interface UnitState {
   id: string;
@@ -161,16 +253,24 @@ export interface UnitState {
   mobility: MobilityClass;
   /** Top speed of the unit's slowest vehicle (or soldiers), km/h. Caps every march rate. */
   maxSpeedKph: number;
-  /** What it counts as for enemy sensors (and, later, weapons). */
+  /** What it counts as for enemy sensors: its most visible platforms. */
   targetClass: TargetClass;
   signature: Signature;
   sensors: SensorSpec[];
+  /** Its platforms, by type. Empty for a unit that does not fight (it cannot be hit either). */
+  elements: ElementState[];
+  /** 0–1: how much incoming fire is holding it down; slows its own fire. */
+  suppression: number;
+  /** Below the breakpoint: it halted, and no longer attacks or fires (it can still be ordered to move). */
+  broken: boolean;
+  /** Targets it is engaging (see FireRecord). */
+  firing: FireRecord[];
   /** Order queue: the first order is being carried out; the rest follow in turn. Empty = holding. */
   orders: Order[];
 }
 
-/** A unit as given to `createWorld`: orders are added afterwards with commands. */
-export type UnitSpec = Omit<UnitState, "orders">;
+/** A unit as given to `createWorld`: orders are added afterwards with commands, and it starts unsuppressed. */
+export type UnitSpec = Omit<UnitState, "orders" | "suppression" | "broken" | "firing">;
 
 /** Complete simulation state. Must stay JSON-serialisable. */
 export interface WorldState {

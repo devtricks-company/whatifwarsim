@@ -2,7 +2,7 @@
  * Live-play simulation worker. Owns the WorldState, advances it in fixed ticks
  * paced by the wall clock and the chosen speed, and posts snapshots to the UI.
  */
-import { applyCommand, SYSTEMS, step, ticksDue, type GeoPoint, type SimContext, type WorldState } from "@whatifsim/sim";
+import { applyCommand, strength, SYSTEMS, step, ticksDue, type GeoPoint, type SimContext, type WorldState } from "@whatifsim/sim";
 import { MAX_SPEED, type SimToUi, type UiToSim, type UnitView } from "./protocol";
 
 /** Wall-clock milliseconds between simulation frames. */
@@ -137,9 +137,22 @@ function post(): void {
     targetClass: u.targetClass,
     signature: u.signature,
     sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
+    elements: u.elements.map((e) => ({ platform: e.platform, name: e.name, count: e.count, initial: e.initial })),
+    strength: strength(u),
+    suppression: u.suppression,
+    broken: u.broken,
+    firing: u.firing.map((f) => ({ target: f.target, indirect: f.indirect })),
     position: { lon: u.position.lon, lat: u.position.lat },
     prevPosition: prevPositions.get(u.id) ?? { lon: u.position.lon, lat: u.position.lat },
-    orders: u.orders.map((o) => ({ id: o.id, to: { lon: o.to.lon, lat: o.to.lat }, blocked: o.blocked, next: o.next })),
+    orders: u.orders.map((o) => ({
+      id: o.id,
+      kind: o.kind,
+      target: o.kind === "attack" ? o.target : null,
+      engaged: o.kind === "attack" && o.engaged,
+      to: { lon: o.to.lon, lat: o.to.lat },
+      blocked: o.blocked,
+      next: o.next,
+    })),
   }));
   // postMessage copies the arrays, so sending them as they are is safe.
   const paths: Record<string, GeoPoint[]> = {};

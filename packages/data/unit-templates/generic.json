@@ -23,5 +23,38 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-tank-platoon",
+    "name": "Generic tank platoon",
+    "echelon": "platoon",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-mbt", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-recon-platoon",
+    "name": "Generic reconnaissance platoon",
+    "echelon": "platoon",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-recon-vehicle", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-artillery-battery",
+    "name": "Generic self-propelled artillery battery",
+    "echelon": "battery",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-sp-howitzer", "count": 6 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

@@ -2,7 +2,7 @@ import { distanceM } from "../core/geo";
 import { chance } from "../core/rng";
 import { SIDES, type Contact, type GeoPoint, type SideId, type SimContext, type System, type UnitState, type WorldState } from "../core/types";
 import { emit } from "../core/world";
-import { concealmentAt, lineOfSight } from "../terrain/sight";
+import { terrainFactorAt, lineOfSight } from "../terrain/sight";
 
 /**
  * Sensors and fog of war.
@@ -81,7 +81,7 @@ export function sightChance(ctx: SimContext, observer: UnitState, target: UnitSt
     if (!sensor.detects.includes(target.targetClass)) continue;
     let range = sensor.rangeM * signature;
     if (sensor.lineOfSight) {
-      concealment ??= concealmentAt(ctx.grid, model.concealment, target.position);
+      concealment ??= terrainFactorAt(ctx.grid, model.concealment, target.position);
       range *= concealment;
     }
     if (!(range > 0) || d >= range) continue;

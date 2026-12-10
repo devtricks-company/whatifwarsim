@@ -1,5 +1,6 @@
 import { distanceM, interpolateGreatCircle } from "../core/geo";
-import type { GeoPoint, MoveOrder, SimContext, System, UnitState, WorldState } from "../core/types";
+import { attackRangeM } from "../combat/strength";
+import type { AttackOrder, GeoPoint, Order, SimContext, System, UnitState, WorldState } from "../core/types";
 import { emit } from "../core/world";
 import { planRoute } from "../terrain/route";
 import { crawlSpeedKph, unitSpeedKphAt } from "../terrain/speed";
@@ -12,15 +13,36 @@ import { crawlSpeedKph, unitSpeedKphAt } from "../terrain/speed";
  * speeds up on roads and slows in forest, wetland and on slopes. Time left over
  * when an order finishes goes to the next order in the queue.
  *
+ * An attack order follows a route toward where the side last saw the target
+ * until within `standoff` × the unit's weapon range against it, then halts
+ * (`engaged`; the combat system does the firing). It stays engaged until the
+ * target is out of full weapon range, and replans when the target's known
+ * position moves away from the end of its route. It ends when the target is
+ * destroyed, the side forgets it, or the unit has nothing left that can hurt it.
+ *
  * Events: `routeBlocked` (an order starts whose destination cannot be reached),
- * `orderCompleted` (with `remaining`: orders still queued, and `blocked`: it ended
- * at the closest reachable point rather than the destination).
+ * `orderCompleted` (with `remaining`: orders still queued; `blocked`: it ended
+ * at the closest reachable point rather than the destination; and for an attack
+ * order `outcome`: "destroyed", "lost" or "noWeapons").
  */
 export const movement: System = (world, ctx) => {
   for (const unit of world.units) {
     let budget = world.tickSeconds;
     while (unit.orders.length > 0) {
       const order = unit.orders[0]!;
+      if (order.kind === "attack") {
+        const outcome = attackOutcome(world, ctx, unit, order);
+        if (outcome) {
+          unit.orders.shift();
+          emit(world, "orderCompleted", { unit: unit.id, order: order.id, remaining: unit.orders.length, blocked: false, target: order.target, outcome });
+          continue;
+        }
+        if (order.engaged) break;
+        if (order.next === 0) startOrder(world, ctx, unit, order);
+        advance(ctx, unit, order, budget);
+        // Attack orders never end by arriving: the unit waits at the end of its route for the target to come into range.
+        break;
+      }
       if (order.next === 0) startOrder(world, ctx, unit, order);
       budget = advance(ctx, unit, order, budget);
       if (order.next < order.path.length) break;
@@ -31,10 +53,35 @@ export const movement: System = (world, ctx) => {
   }
 };
 
-function startOrder(world: WorldState, ctx: SimContext, unit: UnitState, order: MoveOrder): void {
-  // The route was planned from where the order was expected to start; replan if the unit is somewhere else.
+/**
+ * Why an attack order is over, or null while it goes on. Also decides whether
+ * the unit is in range (`engaged`) and moves the route's end to where the
+ * target was last seen.
+ */
+function attackOutcome(world: WorldState, ctx: SimContext, unit: UnitState, order: AttackOrder): "destroyed" | "lost" | "noWeapons" | null {
+  const target = world.units.find((u) => u.id === order.target);
+  if (!target) return "destroyed";
+  const contact = world.contacts[unit.side].find((c) => c.unit === order.target);
+  if (!contact) return "lost";
+  const rangeM = attackRangeM(ctx, unit, target);
+  if (rangeM <= 0) return "noWeapons";
+
+  const d = distanceM(unit.position, contact.position);
+  const wasEngaged = order.engaged;
+  // Hysteresis: close to the standoff distance, but only pull out once beyond full range.
+  order.engaged = wasEngaged ? d <= rangeM : d <= rangeM * ctx.combat.standoff;
+  if (wasEngaged && !order.engaged) order.next = 0;
+  const replanM = Math.max(500, ctx.grid?.cellSizeM ?? 0);
+  if (!order.engaged && order.next > 0 && distanceM(order.to, contact.position) > replanM) order.next = 0;
+  if (order.next === 0) order.to = { lon: contact.position.lon, lat: contact.position.lat };
+  return null;
+}
+
+function startOrder(world: WorldState, ctx: SimContext, unit: UnitState, order: Order): void {
+  // A move order's route was planned from where the order was expected to start: replan if the unit is
+  // somewhere else. An attack order (re)starts toward where the target was last seen: always replan.
   const start = order.path[0]!;
-  if (start.lon !== unit.position.lon || start.lat !== unit.position.lat) {
+  if (order.kind === "attack" || start.lon !== unit.position.lon || start.lat !== unit.position.lat) {
     const plan = planRoute(ctx, unit, unit.position, order.to);
     order.path = plan.path;
     order.blocked = plan.blocked;
@@ -44,7 +91,7 @@ function startOrder(world: WorldState, ctx: SimContext, unit: UnitState, order: 
 }
 
 /** Move the unit along the order's path for up to `budget` seconds; returns the seconds left. */
-function advance(ctx: SimContext, unit: UnitState, order: MoveOrder, budget: number): number {
+function advance(ctx: SimContext, unit: UnitState, order: Order, budget: number): number {
   const maxStepM = ctx.grid ? ctx.grid.cellSizeM / 2 : Infinity;
   while (budget > 0 && order.next < order.path.length) {
     const target = order.path[order.next]!;

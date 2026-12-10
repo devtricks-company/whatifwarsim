@@ -1,5 +1,5 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo/grid";
-import type { DetectionModel, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec } from "../src";
+import type { CombatModel, DetectionModel, ElementState, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec, UnitState, WeaponTable } from "../src";
 
 /** Round numbers: 36 km/h = 10 m/s, 18 = 5 m/s, 7.2 = 2 m/s, 3.6 = 1 m/s. */
 export const TEST_TABLE: MovementTable = {
@@ -20,6 +20,43 @@ export const TEST_DETECTION: DetectionModel = {
 
 /** 4 km optics that see ground units. */
 export const OPTICS: SensorSpec = { name: "optics", rangeM: 4000, detects: ["infantry", "light-armor", "heavy-armor"], lineOfSight: true };
+
+/** Round numbers so expected kills are easy to work out. */
+export const TEST_WEAPONS: WeaponTable = {
+  gun: { name: "Gun", minRangeM: 0, maxRangeM: 3000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.6 }, indirect: false },
+  mg: { name: "MG", minRangeM: 0, maxRangeM: 1500, ratePerMin: 4, pk: { infantry: 0.2 }, indirect: false },
+  howitzer: { name: "Howitzer", minRangeM: 3000, maxRangeM: 20000, ratePerMin: 2, pk: { "heavy-armor": 0.05, infantry: 0.1 }, indirect: true },
+};
+
+export const TEST_COMBAT: CombatModel = {
+  intervalSeconds: 15,
+  // Every shot aimed, so expected shots are simply rate × time.
+  directFireShare: 1,
+  indirectFireShare: 1,
+  pkAtMaxRange: 0.5,
+  cover: { open: 1, rough: 1, forest: 0.5, urban: 0.5, wetland: 1 },
+  movingFireFactor: 0.5,
+  suppressionPerShot: 0.2,
+  suppressionHalfLifeSeconds: 60,
+  suppressedFireFactor: 0.3,
+  breakpoint: 0.5,
+  standoff: 0.8,
+};
+
+/** `count` tanks with one gun each. */
+export function tanks(count: number): ElementState {
+  return { platform: "tank", name: "Tank", targetClass: "heavy-armor", count, initial: count, weapons: [{ weapon: "gun", count: 1 }] };
+}
+
+/** `count` infantry squads with one MG each. */
+export function squads(count: number): ElementState {
+  return { platform: "squad", name: "Squad", targetClass: "infantry", count, initial: count, weapons: [{ weapon: "mg", count: 1 }] };
+}
+
+/** `count` howitzers. */
+export function guns(count: number): ElementState {
+  return { platform: "howitzer", name: "Howitzer", targetClass: "light-armor", count, initial: count, weapons: [{ weapon: "howitzer", count: 1 }] };
+}
 
 /** Metres per degree of latitude (and of longitude at the equator) on the engine's sphere. */
 const M_PER_DEG = 111_194.93;
@@ -47,8 +84,8 @@ export function makeGrid(cols: number, rows: number, { cellSizeM = 500, terrain,
   };
 }
 
-export function ctxWith(grid: TheaterGrid | null, detection: DetectionModel = TEST_DETECTION): SimContext {
-  return { grid, movement: TEST_TABLE, detection };
+export function ctxWith(grid: TheaterGrid | null, detection: DetectionModel = TEST_DETECTION, combat: CombatModel = TEST_COMBAT): SimContext {
+  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat };
 }
 
 export function at(grid: TheaterGrid, col: number, row: number): GeoPoint {
@@ -76,6 +113,11 @@ export function samplePath(path: readonly GeoPoint[], stepsPerSegment = 200): Ge
   return out;
 }
 
+/** A unit as it is inside a world: no orders, unsuppressed. */
+export function live(spec: UnitSpec): UnitState {
+  return { ...spec, orders: [], suppression: 0, broken: false, firing: [] };
+}
+
 export function landUnit(id: string, position: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {
-  return { id, side: "attacker", name: id, position, mobility: "tracked", maxSpeedKph: 100, targetClass: "heavy-armor", signature: "high", sensors: [], ...extra };
+  return { id, side: "attacker", name: id, position, mobility: "tracked", maxSpeedKph: 100, targetClass: "heavy-armor", signature: "high", sensors: [], elements: [], ...extra };
 }

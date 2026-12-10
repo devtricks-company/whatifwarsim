@@ -188,6 +188,8 @@ export const Weapon = z
     minRangeKm: sourced(z.number().nonnegative()),
     maxRangeKm: sourced(z.number().positive()),
     speedMps: sourced(z.number().positive()).optional(),
+    /** Sustained rate of fire per weapon: shots (or rounds, bursts, salvos) per minute. */
+    ratePerMin: sourced(z.number().positive()),
     /** Probability of kill per shot (or per salvo) against each target class it can engage. */
     pk: z.partialRecord(TargetClass, sourced(z.number().min(0).max(1))),
     salvo: z.number().int().positive().default(1),
@@ -270,6 +272,48 @@ export const DetectionModel = z.object({
   ...recordMeta,
 });
 export type DetectionModel = z.infer<typeof DetectionModel>;
+
+/** A multiplier, 0–1. */
+const Fraction = sourced(z.number().min(0).max(1));
+
+/**
+ * How ground combat is resolved: the assumptions behind every shot. A shot's
+ * kill chance is the weapon's pk against the target's class × the range
+ * factor × the cover of the target's ground. Fire also suppresses: it slows a
+ * unit's own fire until it recovers. The engine uses the record with id "standard".
+ */
+export const CombatModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** How often units fire, seconds. */
+  intervalSeconds: sourced(z.number().positive()),
+  /**
+   * Share of a direct-fire weapon's rate of fire that becomes aimed shots at the
+   * enemy in a sustained fight; the rest of the time goes into finding targets,
+   * moving between positions and keeping under cover.
+   */
+  directFireShare: Fraction,
+  /** The same for artillery and mortars, which fire at known positions. */
+  indirectFireShare: Fraction,
+  /** Kill chance at a weapon's maximum range, as a fraction of its listed pk (falls linearly from the full pk at zero range). */
+  pkAtMaxRange: Fraction,
+  /** Kill-chance factor for a target in each kind of ground (cover and protection). */
+  coverFactor: z.object({ open: Fraction, rough: Fraction, forest: Fraction, urban: Fraction, wetland: Fraction }),
+  /** Kill-chance factor when the firing unit is on the move. */
+  movingFireFactor: Fraction,
+  /** Suppression added to a unit per shot it receives, divided by its platforms still fighting (suppression runs 0–1). */
+  suppressionPerShot: sourced(z.number().nonnegative()),
+  /** Time for suppression to halve once fire stops, seconds. */
+  suppressionHalfLifeSeconds: sourced(z.number().positive()),
+  /** Rate-of-fire factor for a fully suppressed unit (1 = suppression has no effect). */
+  suppressedFireFactor: Fraction,
+  /** Strength (share of platforms still fighting) below which a unit stops attacking. */
+  breakpoint: Fraction,
+  /** An attacking unit closes to this share of its weapon range against the target, then halts and fires. */
+  standoff: Fraction,
+  ...recordMeta,
+});
+export type CombatModel = z.infer<typeof CombatModel>;
 
 export const CountryInventory = z.object({
   country: CountryCode,
