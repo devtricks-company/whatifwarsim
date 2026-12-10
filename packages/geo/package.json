@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Theater baking: turns real-world terrain (elevation, water, land cover, roads) into the simulation grid.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./grid": "./src/grid.ts"
   },
   "scripts": {
     "test": "vitest run",

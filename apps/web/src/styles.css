@@ -358,6 +358,28 @@ body {
   margin-right: 6px;
 }
 
+/* Orders -------------------------------------------------------------------- */
+
+.order-list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.order-list li {
+  padding: 2px 0;
+}
+
+.order-list .mono {
+  min-width: 0;
+  font-size: 12px;
+}
+
+.order-state {
+  color: var(--accent);
+  font-size: 12px;
+}
+
 /* Globe -------------------------------------------------------------------- */
 
 .globe {

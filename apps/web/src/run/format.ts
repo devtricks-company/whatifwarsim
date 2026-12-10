@@ -12,3 +12,17 @@ export function formatSimTime(seconds: number): string {
 export function formatSpeed(speed: number): string {
   return `${speed.toLocaleString("en-US")}×`;
 }
+
+/** `35.1234° N 25.0123° E` */
+export function formatLatLon(p: { lon: number; lat: number }): string {
+  const lat = `${Math.abs(p.lat).toFixed(4)}° ${p.lat >= 0 ? "N" : "S"}`;
+  const lon = `${Math.abs(p.lon).toFixed(4)}° ${p.lon >= 0 ? "E" : "W"}`;
+  return `${lat} ${lon}`;
+}
+
+const MOBILITY_LABELS = { tracked: "Tracked", wheeled: "Wheeled", foot: "On foot" } as const;
+
+/** `Tracked, up to 60 km/h` */
+export function formatMobility(mobility: keyof typeof MOBILITY_LABELS, maxSpeedKph: number): string {
+  return `${MOBILITY_LABELS[mobility]}, up to ${maxSpeedKph.toLocaleString("en-US")} km/h`;
+}

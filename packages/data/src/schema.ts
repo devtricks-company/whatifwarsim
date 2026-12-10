@@ -138,6 +138,10 @@ export const SensorKind = z.enum([
   "esm",
 ]);
 
+/** How a land platform moves: decides its march rate on each kind of ground (see MobilityProfile). */
+export const MobilityClass = z.enum(["tracked", "wheeled", "foot"]);
+export type MobilityClass = z.infer<typeof MobilityClass>;
+
 export const Echelon = z.enum([
   "team",
   "platoon",
@@ -166,6 +170,8 @@ export const Platform = z.object({
   maxSpeedKph: sourced(z.number().positive()),
   /** Operational range / radius on internal fuel. */
   rangeKm: sourced(z.number().positive()).optional(),
+  /** Land platforms only: which march rates apply. */
+  mobility: MobilityClass.optional(),
   crew: z.number().int().nonnegative().optional(),
   weapons: z.array(z.object({ weaponId: Id, count: z.number().int().positive() })).default([]),
   sensors: z.array(Id).default([]),
@@ -211,6 +217,27 @@ export const UnitTemplate = z.object({
   ...recordMeta,
 });
 export type UnitTemplate = z.infer<typeof UnitTemplate>;
+
+/** A march rate in km/h; 0 = impassable. */
+const MarchRate = sourced(z.number().nonnegative());
+
+/**
+ * March rates of one mobility class: how fast a whole unit moves (a column on a
+ * road, a formation across country), not the top speed of a single vehicle.
+ * Every unit is also capped by its own top speed.
+ */
+export const MobilityProfile = z.object({
+  id: MobilityClass,
+  name: z.string().min(1),
+  /** On a usable road (motorway down to tertiary). Roads ignore slope; a road over water is a bridge. */
+  roadKph: sourced(z.number().positive()),
+  /** Off road, for each land-cover class of the baked grid. */
+  terrainKph: z.object({ open: MarchRate, rough: MarchRate, forest: MarchRate, urban: MarchRate, wetland: MarchRate }),
+  /** Off-road speed falls linearly with slope and reaches zero at this slope, in percent (100 % = 45°). */
+  maxSlopePct: sourced(z.number().positive()),
+  ...recordMeta,
+});
+export type MobilityProfile = z.infer<typeof MobilityProfile>;
 
 export const CountryInventory = z.object({
   country: CountryCode,

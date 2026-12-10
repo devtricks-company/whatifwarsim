@@ -1,12 +1,12 @@
 import { createRng } from "./rng";
-import type { System, UnitState, WorldState } from "./types";
+import type { SimContext, System, UnitSpec, WorldState } from "./types";
 
 export const DEFAULT_TICK_SECONDS = 5;
 
 export interface CreateWorldOptions {
   seed: number;
   tickSeconds?: number;
-  units?: UnitState[];
+  units?: UnitSpec[];
 }
 
 export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = [] }: CreateWorldOptions): WorldState {
@@ -16,8 +16,9 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
     time: 0,
     tickSeconds,
     rng: createRng(seed),
-    units: cloneData(units),
+    units: cloneData(units).map((u) => ({ ...u, orders: [] })),
     events: [],
+    nextOrderId: 1,
   };
 }
 
@@ -27,14 +28,14 @@ export function emit(world: WorldState, type: string, payload?: Record<string, u
 }
 
 /** Run every system once, in order, then advance the clock by one tick. */
-export function step(world: WorldState, systems: readonly System[]): void {
-  for (const system of systems) system(world);
+export function step(world: WorldState, systems: readonly System[], ctx: SimContext): void {
+  for (const system of systems) system(world, ctx);
   world.tick += 1;
   world.time = world.tick * world.tickSeconds;
 }
 
-export function runTicks(world: WorldState, systems: readonly System[], ticks: number): void {
-  for (let i = 0; i < ticks; i++) step(world, systems);
+export function runTicks(world: WorldState, systems: readonly System[], ctx: SimContext, ticks: number): void {
+  for (let i = 0; i < ticks; i++) step(world, systems, ctx);
 }
 
 /** Deep copy via JSON; doubles as a check that the state stays serialisable. */
@@ -42,6 +43,6 @@ export function cloneWorld(world: WorldState): WorldState {
   return cloneData(world);
 }
 
-function cloneData<T>(value: T): T {
+export function cloneData<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }

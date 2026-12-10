@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSimTime, formatSpeed } from "../src/run/format";
+import { formatLatLon, formatMobility, formatSimTime, formatSpeed } from "../src/run/format";
 
 describe("formatSimTime", () => {
   it("formats time since H-hour", () => {
@@ -18,5 +18,19 @@ describe("formatSpeed", () => {
   it("adds thousands separators", () => {
     expect(formatSpeed(3600)).toBe("3,600×");
     expect(formatSpeed(1)).toBe("1×");
+  });
+});
+
+describe("formatLatLon", () => {
+  it("writes hemispheres instead of signs", () => {
+    expect(formatLatLon({ lon: 25.01234, lat: 35.1 })).toBe("35.1000° N 25.0123° E");
+    expect(formatLatLon({ lon: -3.5, lat: -12.25 })).toBe("12.2500° S 3.5000° W");
+  });
+});
+
+describe("formatMobility", () => {
+  it("names the mobility class and top speed", () => {
+    expect(formatMobility("foot", 5)).toBe("On foot, up to 5 km/h");
+    expect(formatMobility("tracked", 60)).toBe("Tracked, up to 60 km/h");
   });
 });

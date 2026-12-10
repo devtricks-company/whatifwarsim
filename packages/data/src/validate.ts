@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { CountryInventory, Platform, Sensor, UnitTemplate, Weapon } from "./schema";
+import { CountryInventory, MobilityProfile, Platform, Sensor, UnitTemplate, Weapon } from "./schema";
 
 export const COLLECTION_SCHEMAS = {
   platforms: Platform,
@@ -7,6 +7,7 @@ export const COLLECTION_SCHEMAS = {
   sensors: Sensor,
   unitTemplates: UnitTemplate,
   countries: CountryInventory,
+  mobility: MobilityProfile,
 } as const;
 
 export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
@@ -18,6 +19,7 @@ export const COLLECTION_DIRS: Record<CollectionName, string> = {
   sensors: "sensors",
   unitTemplates: "unit-templates",
   countries: "countries",
+  mobility: "mobility",
 };
 
 export interface RawFile {
@@ -35,6 +37,7 @@ export interface Database {
   sensors: Sensor[];
   unitTemplates: UnitTemplate[];
   countries: CountryInventory[];
+  mobility: MobilityProfile[];
 }
 
 export interface ValidationIssue {
@@ -62,12 +65,14 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   const sensors = parseFiles(raw.sensors, Sensor, issues);
   const unitTemplates = parseFiles(raw.unitTemplates, UnitTemplate, issues);
   const countries = parseFiles(raw.countries, CountryInventory, issues);
+  const mobility = parseFiles(raw.mobility, MobilityProfile, issues);
 
   const platformIds = uniqueKeys(platforms, (r) => r.id, "platform id", issues);
   const weaponIds = uniqueKeys(weapons, (r) => r.id, "weapon id", issues);
   const sensorIds = uniqueKeys(sensors, (r) => r.id, "sensor id", issues);
   uniqueKeys(unitTemplates, (r) => r.id, "unit template id", issues);
   uniqueKeys(countries, (r) => r.country, "country", issues);
+  const mobilityIds = uniqueKeys(mobility, (r) => r.id, "mobility profile", issues);
 
   for (const { file, record } of platforms) {
     for (const w of record.weapons) {
@@ -75,6 +80,9 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
     }
     for (const s of record.sensors) {
       if (!sensorIds.has(s)) issues.push({ file, record: record.id, message: `unknown sensor "${s}"` });
+    }
+    if (record.mobility && !mobilityIds.has(record.mobility)) {
+      issues.push({ file, record: record.id, message: `no mobility profile for "${record.mobility}"` });
     }
   }
   for (const { file, record } of unitTemplates) {
@@ -96,6 +104,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
       sensors: strip(sensors),
       unitTemplates: strip(unitTemplates),
       countries: strip(countries),
+      mobility: strip(mobility),
     },
     issues,
   };

@@ -8,6 +8,7 @@
     "signature": "high",
     "maxSpeedKph": { "value": 60, "confidence": "unverified" },
     "rangeKm": { "value": 450, "confidence": "unverified" },
+    "mobility": "tracked",
     "crew": 4,
     "weapons": [
       { "weaponId": "generic-tank-gun", "count": 1 },
@@ -28,6 +29,7 @@
     "signature": "medium",
     "maxSpeedKph": { "value": 65, "confidence": "unverified" },
     "rangeKm": { "value": 500, "confidence": "unverified" },
+    "mobility": "tracked",
     "crew": 3,
     "weapons": [
       { "weaponId": "generic-autocannon", "count": 1 },
@@ -47,6 +49,7 @@
     "targetClass": "infantry",
     "signature": "low",
     "maxSpeedKph": { "value": 5, "confidence": "unverified" },
+    "mobility": "foot",
     "crew": 9,
     "weapons": [{ "weaponId": "generic-small-arms", "count": 1 }],
     "sensors": ["generic-visual"],

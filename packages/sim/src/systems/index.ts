@@ -13,7 +13,7 @@ import { movement } from "./movement";
  * 7. areaControl     – grid-cell control from uncontested presence
  * 8. victory         – objective checks
  *
- * Milestone 1 has straight-line movement only; the rest arrive in milestones 2–3.
+ * Movement is terrain-aware for land units (milestone 2, slice 1); the rest arrive in milestones 2–3.
  * Each system is a `System` from ../core/types.
  */
 export const SYSTEMS: readonly System[] = [movement];

@@ -31,8 +31,9 @@ export const STAGES: readonly StageInfo[] = [
     id: "planner",
     label: "Planner",
     title: "Operation planner",
-    description: "Give units orders (move, attack, defend, strike, air patrol, landing…) and arrange them into phases on a timeline.",
-    milestone: "Milestones 2 and 4",
+    description:
+      "Give units orders (move, attack, defend, strike, air patrol, landing…) and arrange them into phases on a timeline. Until then, give move orders in the Run stage: paused at H-hour, that is your plan.",
+    milestone: "Milestone 4",
   },
   {
     id: "run",

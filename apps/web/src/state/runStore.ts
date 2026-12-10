@@ -1,6 +1,7 @@
-import type { SimEvent } from "@whatifsim/sim";
+import type { TheaterGrid } from "@whatifsim/geo";
+import type { GeoPoint, SimEvent } from "@whatifsim/sim";
 import { create } from "zustand";
-import { DEFAULT_SPEED, type SimSnapshot } from "../workers/protocol";
+import { DEFAULT_SPEED, type SimSnapshot, type UnitView } from "../workers/protocol";
 
 /** Most events kept for the on-screen log. */
 const LOG_LIMIT = 200;
@@ -13,11 +14,21 @@ interface RunState {
   receivedAt: number;
   /** Recent events, oldest first. */
   log: SimEvent[];
+  /** Route of every current order, by order id. Snapshots carry only new routes; this keeps them all. */
+  paths: Record<string, GeoPoint[]>;
+  /** Baked grid the run uses, or null when units move in straight lines. */
+  theater: TheaterGrid | null;
+  /** Unit whose orders are being shown and edited. */
+  selectedUnitId: string | null;
+  /** Feedback on the last attempt to give an order (e.g. a point outside the theater). */
+  notice: string | null;
   /** Speed chosen in the UI. */
   speed: number;
   error: string | null;
-  beginRun: (runId: number) => void;
+  beginRun: (runId: number, theater: TheaterGrid | null) => void;
   receiveSnapshot: (snapshot: SimSnapshot) => void;
+  selectUnit: (id: string | null) => void;
+  setNotice: (notice: string | null) => void;
   setSpeed: (speed: number) => void;
   setError: (message: string) => void;
 }
@@ -27,14 +38,44 @@ export const useRunStore = create<RunState>()((set, get) => ({
   snapshot: null,
   receivedAt: 0,
   log: [],
+  paths: {},
+  theater: null,
+  selectedUnitId: null,
+  notice: null,
   speed: DEFAULT_SPEED,
   error: null,
-  beginRun: (runId) => set({ runId, snapshot: null, log: [], error: null }),
+  beginRun: (runId, theater) => set({ runId, theater, snapshot: null, log: [], paths: {}, selectedUnitId: null, notice: null, error: null }),
   receiveSnapshot: (snapshot) => {
     if (snapshot.runId !== get().runId) return;
     const log = snapshot.newEvents.length ? [...get().log, ...snapshot.newEvents].slice(-LOG_LIMIT) : get().log;
-    set({ snapshot, receivedAt: performance.now(), log });
+    set({ snapshot, receivedAt: performance.now(), log, paths: mergePaths(get().paths, snapshot) });
   },
+  selectUnit: (selectedUnitId) => set({ selectedUnitId, notice: null }),
+  setNotice: (notice) => set({ notice }),
   setSpeed: (speed) => set({ speed }),
   setError: (error) => set({ error }),
 }));
+
+/**
+ * Routes of the orders in `snapshot`: new ones from the snapshot, the rest kept
+ * from before; routes of finished or replaced orders are dropped. Returns
+ * `previous` itself when nothing changed.
+ */
+export function mergePaths(
+  previous: Record<string, GeoPoint[]>,
+  snapshot: { units: readonly Pick<UnitView, "orders">[]; paths: SimSnapshot["paths"] },
+): Record<string, GeoPoint[]> {
+  const next: Record<string, GeoPoint[]> = {};
+  let changed = false;
+  let count = 0;
+  for (const u of snapshot.units) {
+    for (const o of u.orders) {
+      const path = snapshot.paths[o.id] ?? previous[o.id];
+      if (!path) continue;
+      next[o.id] = path;
+      count++;
+      if (path !== previous[o.id]) changed = true;
+    }
+  }
+  return changed || count !== Object.keys(previous).length ? next : previous;
+}

@@ -2,8 +2,7 @@
  * Live-play simulation worker. Owns the WorldState, advances it in fixed ticks
  * paced by the wall clock and the chosen speed, and posts snapshots to the UI.
  */
-import type { TheaterGrid } from "@whatifsim/geo";
-import { SYSTEMS, step, ticksDue, type GeoPoint, type WorldState } from "@whatifsim/sim";
+import { applyCommand, SYSTEMS, step, ticksDue, type GeoPoint, type SimContext, type WorldState } from "@whatifsim/sim";
 import { MAX_SPEED, type SimToUi, type UiToSim, type UnitView } from "./protocol";
 
 /** Wall-clock milliseconds between simulation frames. */
@@ -22,9 +21,11 @@ const scope = self as unknown as {
 
 let runId = 0;
 let world: WorldState | null = null;
-/** Baked terrain for the run. Held for milestone 2 systems (terrain-aware movement, line of sight). */
-let theater: TheaterGrid | null = null;
+/** Static inputs for the run: baked terrain and march rates. */
+let ctx: SimContext | null = null;
 let prevPositions = new Map<string, GeoPoint>();
+/** Route of every order as last sent to the UI, by order id; a route is re-sent only when its array changes. */
+let sentPaths = new Map<string, GeoPoint[]>();
 let running = false;
 let speed = 60;
 let carrySeconds = 0;
@@ -41,12 +42,20 @@ scope.onmessage = (event) => {
         stop();
         runId = msg.runId;
         world = msg.world;
-        theater = msg.theater;
+        ctx = { grid: msg.theater, movement: msg.movement };
         speed = clampSpeed(msg.speed);
         carrySeconds = 0;
         eventCursor = 0;
+        sentPaths = new Map();
         rememberPositions();
         post();
+        break;
+      case "command":
+        // Messages are handled between frames, so the command lands before the next tick.
+        if (world && ctx) {
+          applyCommand(world, ctx, msg.command);
+          post();
+        }
         break;
       case "play":
         if (world && !running) {
@@ -93,10 +102,10 @@ function frame(): void {
 }
 
 function advance(ticks: number): void {
-  if (!world) return;
+  if (!world || !ctx) return;
   for (let i = 0; i < ticks; i++) {
     if (i === ticks - 1) rememberPositions();
-    step(world, SYSTEMS);
+    step(world, SYSTEMS, ctx);
   }
 }
 
@@ -123,11 +132,22 @@ function post(): void {
     id: u.id,
     side: u.side,
     name: u.name,
+    mobility: u.mobility,
+    maxSpeedKph: u.maxSpeedKph,
     position: { lon: u.position.lon, lat: u.position.lat },
     prevPosition: prevPositions.get(u.id) ?? { lon: u.position.lon, lat: u.position.lat },
-    ...(u.destination ? { destination: { lon: u.destination.lon, lat: u.destination.lat } } : {}),
-    moving: Boolean(u.destination) && (u.speedKph ?? 0) > 0,
+    orders: u.orders.map((o) => ({ id: o.id, to: { lon: o.to.lon, lat: o.to.lat }, blocked: o.blocked, next: o.next })),
   }));
+  // postMessage copies the arrays, so sending them as they are is safe.
+  const paths: Record<string, GeoPoint[]> = {};
+  const current = new Map<string, GeoPoint[]>();
+  for (const u of world.units) {
+    for (const o of u.orders) {
+      current.set(o.id, o.path);
+      if (sentPaths.get(o.id) !== o.path) paths[o.id] = o.path;
+    }
+  }
+  sentPaths = current;
   scope.postMessage({
     type: "snapshot",
     snapshot: {
@@ -140,6 +160,7 @@ function post(): void {
       speed,
       units,
       newEvents,
+      paths,
     },
   });
 }

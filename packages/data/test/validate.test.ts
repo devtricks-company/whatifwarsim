@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { validateDatabase, type RawDatabase } from "../src";
+import { MobilityClass, validateDatabase, type RawDatabase } from "../src";
 import { loadRawDatabase } from "../src/node/load";
 
 const SOURCE = [{ citation: "test" }];
 
 function emptyDb(): RawDatabase {
-  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [] };
+  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility: [] };
 }
 
 const weapon = {
@@ -76,6 +76,18 @@ describe("data validation", () => {
     raw.weapons.push({ file: "w.json", data: [{ ...weapon, maxRangeKm: { value: 3 } }] });
     const { issues } = validateDatabase(raw);
     expect(issues.some((i) => i.message.startsWith("maxRangeKm.confidence"))).toBe(true);
+  });
+
+  it("has march rates for every mobility class", () => {
+    const { db } = validateDatabase(loadRawDatabase());
+    expect(db.mobility.map((m) => m.id).sort()).toEqual([...MobilityClass.options].sort());
+  });
+
+  it("reports a platform whose mobility class has no march rates", () => {
+    const raw = emptyDb();
+    raw.weapons.push({ file: "w.json", data: [weapon] });
+    raw.platforms.push({ file: "p.json", data: [{ ...platform, mobility: "wheeled" }] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['no mobility profile for "wheeled"']);
   });
 
   it("rejects files that are not arrays", () => {
