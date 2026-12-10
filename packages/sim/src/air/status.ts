@@ -1,5 +1,6 @@
 import { distanceM } from "../core/geo";
 import type { ElementState, FlightState, SimContext, UnitState, WeaponMount } from "../core/types";
+import { fullRounds } from "../supply/levels";
 
 /** In the air: flying its orders or flying home. Land units never are. */
 export function inTheAir(unit: Pick<UnitState, "flight">): boolean {
@@ -44,11 +45,6 @@ export function rangeBetweenM(ctx: SimContext, a: Pick<UnitState, "position" | "
 /** Rounds a mount can still fire: all of them for a weapon without a load. */
 export function roundsLeft(mount: WeaponMount): number {
   return mount.rounds ?? Infinity;
-}
-
-/** Full loads for the platforms an element has left, per mount with a load. */
-function fullRounds(element: ElementState, mount: WeaponMount): number {
-  return (mount.load ?? 0) * mount.count * element.count;
 }
 
 /** Refill every weapon that has a load (a flight back at its base). */

@@ -9,6 +9,7 @@ import { OrderTool } from "./OrderTool";
 import { FireLayer } from "./FireLayer";
 import { RouteLayer } from "./RouteLayer";
 import { SensorRingLayer } from "./SensorRingLayer";
+import { SupplyRingLayer } from "./SupplyRingLayer";
 import { TheaterLayer } from "./TheaterLayer";
 import { UnitLayer } from "./UnitLayer";
 
@@ -40,6 +41,7 @@ export function GlobeView() {
           <TheaterLayer viewer={viewer} />
           <DrawTool viewer={viewer} />
           <SensorRingLayer viewer={viewer} />
+          <SupplyRingLayer viewer={viewer} />
           <RouteLayer viewer={viewer} />
           <FireLayer viewer={viewer} />
           <AirbaseLayer viewer={viewer} />

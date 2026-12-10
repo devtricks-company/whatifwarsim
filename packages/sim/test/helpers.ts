@@ -1,5 +1,5 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo/grid";
-import type { AirModel, CombatModel, DetectionModel, ElementState, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec, UnitState, WeaponTable } from "../src";
+import type { AirModel, SupplyModel, CombatModel, DetectionModel, ElementState, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec, UnitState, WeaponTable } from "../src";
 
 /** Round numbers: 36 km/h = 10 m/s, 18 = 5 m/s, 7.2 = 2 m/s, 3.6 = 1 m/s. */
 export const TEST_TABLE: MovementTable = {
@@ -23,12 +23,21 @@ export const OPTICS: SensorSpec = { name: "optics", rangeM: 4000, detects: ["inf
 
 /** Round numbers so expected kills are easy to work out. */
 export const TEST_WEAPONS: WeaponTable = {
-  gun: { name: "Gun", minRangeM: 0, maxRangeM: 3000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.6 }, indirect: false },
-  mg: { name: "MG", minRangeM: 0, maxRangeM: 1500, ratePerMin: 4, pk: { infantry: 0.2 }, indirect: false },
-  howitzer: { name: "Howitzer", minRangeM: 3000, maxRangeM: 20000, ratePerMin: 2, pk: { "heavy-armor": 0.05, infantry: 0.1 }, indirect: true },
-  aam: { name: "AAM", minRangeM: 1000, maxRangeM: 40000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false },
-  bomb: { name: "Bomb", minRangeM: 0, maxRangeM: 10000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.5 }, indirect: false },
-  sam: { name: "SAM", minRangeM: 2000, maxRangeM: 30000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false },
+  gun: { name: "Gun", minRangeM: 0, maxRangeM: 3000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.6 }, indirect: false, roundKg: 10 },
+  mg: { name: "MG", minRangeM: 0, maxRangeM: 1500, ratePerMin: 4, pk: { infantry: 0.2 }, indirect: false, roundKg: 10 },
+  howitzer: { name: "Howitzer", minRangeM: 3000, maxRangeM: 20000, ratePerMin: 2, pk: { "heavy-armor": 0.05, infantry: 0.1 }, indirect: true, roundKg: 10 },
+  aam: { name: "AAM", minRangeM: 1000, maxRangeM: 40000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false, roundKg: 10 },
+  bomb: { name: "Bomb", minRangeM: 0, maxRangeM: 10000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.5 }, indirect: false, roundKg: 10 },
+  sam: { name: "SAM", minRangeM: 2000, maxRangeM: 30000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false, roundKg: 10 },
+};
+
+/** Round numbers: 1 km supply range, a minute per handover, full in an hour, low at 25 %. */
+export const TEST_SUPPLY: SupplyModel = {
+  intervalSeconds: 60,
+  rangeM: 1000,
+  refillPerHour: 1,
+  lowLevel: 0.25,
+  maxSuppression: 0.05,
 };
 
 /** Round numbers: aircraft at 5 km, 10 min turnarounds, every shot aimed. */
@@ -140,8 +149,14 @@ export function makeGrid(cols: number, rows: number, { cellSizeM = 500, terrain,
   };
 }
 
-export function ctxWith(grid: TheaterGrid | null, detection: DetectionModel = TEST_DETECTION, combat: CombatModel = TEST_COMBAT, air: AirModel = TEST_AIR): SimContext {
-  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat, air };
+export function ctxWith(
+  grid: TheaterGrid | null,
+  detection: DetectionModel = TEST_DETECTION,
+  combat: CombatModel = TEST_COMBAT,
+  air: AirModel = TEST_AIR,
+  supply: SupplyModel = TEST_SUPPLY,
+): SimContext {
+  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat, air, supply };
 }
 
 export function at(grid: TheaterGrid, col: number, row: number): GeoPoint {
@@ -171,7 +186,7 @@ export function samplePath(path: readonly GeoPoint[], stepsPerSegment = 200): Ge
 
 /** A land unit as it is inside a world: no orders, unsuppressed. */
 export function live(spec: UnitSpec): UnitState {
-  return { ...spec, orders: [], suppression: 0, broken: false, firing: [], flight: null };
+  return { ...spec, orders: [], suppression: 0, broken: false, firing: [], flight: null, fuelRangeKm: null, fuel: null, cargo: null, resupplying: null, shortages: {} };
 }
 
 export function landUnit(id: string, position: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {

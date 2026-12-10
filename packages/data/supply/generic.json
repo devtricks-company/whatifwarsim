@@ -1,0 +1,17 @@
+[
+  {
+    "id": "standard",
+    "name": "Standard resupply model",
+    "intervalSeconds": { "value": 60, "confidence": "unverified" },
+    "resupplyRangeKm": { "value": 2, "confidence": "unverified" },
+    "fullRefillMinutes": { "value": 30, "confidence": "unverified" },
+    "lowLevel": { "value": 0.25, "confidence": "unverified" },
+    "maxSuppression": { "value": 0.05, "confidence": "unverified" },
+    "fuelDensityKgPerL": { "value": 0.84, "confidence": "unverified" },
+    "generic": true,
+    "sources": [{ "citation": "Development placeholder written for WhatIfSim; not yet checked against a published source." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A deliberately simple model: supplies are handed over by weight, whatever the mix of ammunition and fuel, at one rate for every unit. Units resupply only out of contact, from a source standing still nearby. Loads count shots as each weapon's ratePerMin counts them, so a weapon runs dry after as many aimed shots as its load."
+  }
+]

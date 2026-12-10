@@ -3,6 +3,7 @@ import { flight } from "./flight";
 import { movement } from "./movement";
 import { combat } from "./combat";
 import { sensors } from "./sensors";
+import { supply } from "./supply";
 
 /**
  * Simulation systems, run in this order every tick:
@@ -18,12 +19,13 @@ import { sensors } from "./sensors";
  *
  * Milestone 2 so far: terrain-aware land movement (slice 1), sensors and fog of war (slice 2),
  * ground combat with direct and indirect fire (slice 3), flights: strikes, patrols and
- * air defence (slice 4; `flight` runs right after land movement).
+ * air defence (slice 4; `flight` runs right after land movement), supply: counted
+ * ammunition and fuel, supply units and depots (slice 5; `supply` runs last, after the shooting).
  * The rest arrive in later slices and milestone 3.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [movement, flight, sensors, combat];
+export const SYSTEMS: readonly System[] = [movement, flight, sensors, combat, supply];
 
-export { combat, flight, movement, sensors };
+export { combat, flight, movement, sensors, supply };
 export { isMoving } from "./combat";
 export { sightChance } from "./sensors";

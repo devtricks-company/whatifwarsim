@@ -44,13 +44,20 @@ export interface UnitView {
   id: string;
   side: SideId;
   name: string;
-  /** How it moves over the ground; null for aircraft. */
+  /** How it moves over the ground; null for aircraft and fixed installations. */
   mobility: MobilityClass | null;
   maxSpeedKph: number;
   /** Aircraft only: its base, fuel and where it is in its sortie. Null for land units. */
   flight: FlightState | null;
-  /** Weapons with a counted load (an aircraft's missiles and bombs): rounds left, and a full load for the platforms left. */
+  /** Weapons with a counted load: shots left, and a full load for the platforms left. */
   stores: { weapon: string; name: string; rounds: number; full: number }[];
+  /** Land vehicles: share of full tanks left (0–1), and how far full tanks take it, km. Null when it burns no fuel moving. */
+  fuel: number | null;
+  fuelRangeKm: number | null;
+  /** Supply units and depots: supplies left, and what the platforms left can carry, tonnes. Null for units that carry none. */
+  cargo: { tonnes: number; capacity: number } | null;
+  /** The supply source it drew on in the latest handover (possibly itself), or null. */
+  resupplying: string | null;
   /** What it counts as for enemy sensors. */
   targetClass: TargetClass;
   signature: Signature;

@@ -1,3 +1,4 @@
+import { isFixed } from "../supply/levels";
 import { attackRangeM } from "../combat/strength";
 import type { GeoPoint, Order, SimContext, SimEvent, UnitState, WorldState } from "../core/types";
 import { cloneData, emit } from "../core/world";
@@ -45,7 +46,7 @@ export interface TimedCommand {
  * orders are for land units, patrols for aircraft), or an attack cannot be
  * carried out: the target is unknown, on the same side, not spotted by the
  * unit's side, beyond the unit's weapons (or rounds left), an aircraft that a
- * land unit cannot chase, or the unit is broken.
+ * land unit cannot chase, or the unit is broken. Fixed installations take no orders.
  * Flights fly straight lines: their orders are planned without the terrain.
  */
 export function applyCommand(world: WorldState, ctx: SimContext, command: Command): boolean {
@@ -77,6 +78,7 @@ function planOrder(world: WorldState, ctx: SimContext, unit: UnitState, spec: Or
 
 /** Why the orders cannot be given, or null if they can. */
 function firstProblem(world: WorldState, ctx: SimContext, unit: UnitState, specs: readonly OrderSpec[]): string | null {
+  if (specs.length > 0 && isFixed(unit)) return `${unit.name} is a fixed installation and cannot move or attack`;
   for (const spec of specs) {
     if (spec?.kind === "move" || spec?.kind === "patrol") {
       if (spec.kind === "move" && unit.flight) return `${unit.name} is a flight: send it on patrol or to attack instead`;

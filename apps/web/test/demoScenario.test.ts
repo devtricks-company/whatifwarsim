@@ -31,7 +31,7 @@ describe("demo scenario", () => {
   it("places every land unit and every destination on land when there is a grid", () => {
     const grid = coastalGrid();
     const world = createDemoWorld({ grid, ...SIM_RULES });
-    expect(world.units).toHaveLength(10);
+    expect(world.units).toHaveLength(14);
     for (const u of world.units) {
       // Flights start at their airbase, outside the area.
       if (!u.flight) expect(onLand(grid, u.position)).toBe(true);
@@ -53,6 +53,10 @@ describe("demo scenario", () => {
       "d-armour": "",
       "d-infantry": "",
       "d-sam": "",
+      "a-supply": "",
+      "a-depot": "",
+      "d-supply": "",
+      "d-depot": "",
       "a-fighters": "patrol",
       "a-strike": "",
       "d-fighters": "patrol",
@@ -77,6 +81,17 @@ describe("demo scenario", () => {
     const count = (id: string) => world.units.find((u) => u.id === id)!.elements.reduce((n, e) => n + e.count, 0);
     expect([count("a-armour"), count("a-recon"), count("a-infantry"), count("a-artillery"), count("d-armour"), count("d-infantry")]).toEqual([14, 4, 23, 6, 4, 23]);
     expect([count("d-sam"), count("a-fighters"), count("a-strike"), count("d-fighters")]).toEqual([4, 4, 4, 4]);
+  });
+
+  it("parks each side's supply platoon within reach of its rearmost unit, and its depot near its own edge", () => {
+    const world = createDemoWorld({ grid: null, ...SIM_RULES });
+    const unit = (id: string) => world.units.find((u) => u.id === id)!;
+    expect(distanceM(unit("a-supply").position, unit("a-artillery").position)).toBeLessThan(SIM_RULES.supply.rangeM);
+    expect(distanceM(unit("d-supply").position, unit("d-sam").position)).toBeLessThan(SIM_RULES.supply.rangeM);
+    expect(unit("a-supply")).toMatchObject({ cargo: 100, fuel: 1 });
+    expect(unit("a-depot")).toMatchObject({ mobility: null, flight: null, cargo: 2000, fuel: null });
+    expect(unit("a-depot").position.lon).toBeLessThan(unit("a-artillery").position.lon);
+    expect(unit("d-depot").position.lon).toBeGreaterThan(unit("d-sam").position.lon);
   });
 
   it("puts the defenders within range of the attacker's artillery", () => {

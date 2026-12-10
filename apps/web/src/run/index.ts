@@ -13,5 +13,9 @@
  * flight waits for orders, a SAM battery covers the defender; flights take off,
  * fight, turn for home on low fuel or empty racks, and are refuelled and rearmed.
  * Pick a flight under Air, right-click the map to patrol or a spotted enemy to strike.
+ * Milestone 2 slice 5 (done): supply. Land weapons carry counted ammunition and
+ * vehicles burn fuel; units at a halt and out of the fight refill from a nearby
+ * supply platoon or depot (solid ring), and supply platoons reload at depots.
+ * The unit panel shows fuel, ammunition and supplies; labels flag shortages.
  */
 export {};

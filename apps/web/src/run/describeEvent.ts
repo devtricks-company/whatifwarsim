@@ -1,21 +1,23 @@
 import type { Command, SimEvent } from "@whatifsim/sim";
 import { formatSimTime } from "./format";
 
-/** Name of a platform type, for loss reports. */
-export type PlatformNamer = (platformId: string) => string;
+/** What the log knows besides unit names. */
+export interface DescribeOptions {
+  /** Name of a platform type, for loss reports. */
+  platformName?: (platformId: string) => string;
+  /** Name of a weapon, for ammunition reports. */
+  weaponName?: (weaponId: string) => string;
+  /** Whether the reader may know who fired; when not, enemy fire is reported without its shooter. */
+  shooterKnown?: (unitId: unknown) => boolean;
+  /** Whether a unit is a flight (told to hold, it flies home). */
+  isFlight?: (unitId: unknown) => boolean;
+}
 
 const sideName = (side: unknown) => (side === "attacker" ? "Attacker" : side === "defender" ? "Defender" : String(side));
 
 /** One line of the event log. */
-export function describeEvent(
-  e: SimEvent,
-  nameOf: (id: unknown) => string,
-  platformName: PlatformNamer = (id) => id,
-  /** Whether the reader may know who fired; when not, enemy fire is reported without its shooter. */
-  shooterKnown: (unitId: unknown) => boolean = () => true,
-  /** Whether a unit is a flight (told to hold, it flies home). */
-  isFlight: (unitId: unknown) => boolean = () => false,
-): string {
+export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, options: DescribeOptions = {}): string {
+  const { platformName = (id) => id, weaponName = (id) => id, shooterKnown = () => true, isFlight = () => false } = options;
   const p = e.payload ?? {};
   switch (e.type) {
     case "command": {
@@ -64,6 +66,20 @@ export function describeEvent(
       return `${nameOf(p.unit)} landed; refuelled and rearmed by ${formatSimTime(Number(p.readyAt))}`;
     case "flightReady":
       return `${nameOf(p.unit)} is refuelled, rearmed and ready to fly`;
+    case "ammoLow":
+      return `${nameOf(p.unit)} is running low on ${weaponName(String(p.weapon))} ammunition`;
+    case "ammoOut":
+      return `${nameOf(p.unit)} is out of ${weaponName(String(p.weapon))} ammunition`;
+    case "fuelLow":
+      return `${nameOf(p.unit)} is running low on fuel`;
+    case "fuelOut":
+      return `${nameOf(p.unit)} is out of fuel and has stopped`;
+    case "resupplyStarted":
+      return `${nameOf(p.unit)} is being resupplied by ${nameOf(p.by)}`;
+    case "resupplied":
+      return `${nameOf(p.unit)} is fully resupplied`;
+    case "supplyExhausted":
+      return `${nameOf(p.unit)} has run out of supplies`;
     default:
       return e.type;
   }

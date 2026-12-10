@@ -15,6 +15,8 @@ import {
 import type { GeoPoint, SideId } from "@whatifsim/sim";
 import { useEffect, useRef } from "react";
 import { flightLabelSuffix } from "../run/flights";
+import { SIM_RULES } from "../run/simRules";
+import { isFixed, supplyLabelSuffix } from "../run/supply";
 import { capitalize, contactName, unitSight, type UnitSight } from "../run/fogView";
 import { formatSimTime } from "../run/format";
 import { labelMaxDistanceM, operationBBox } from "../run/operationArea";
@@ -56,7 +58,7 @@ export function UnitLayer({ viewer }: { viewer: Viewer }) {
         id: `unit:${u.id}`,
         name: u.name,
         position: new CallbackPositionProperty((_time, result) => displayPosition(u.id, result), false),
-        ...(u.flight ? { billboard: aircraftBillboard(u) } : { point: landPoint(u) }),
+        ...(u.flight ? { billboard: aircraftBillboard(u) } : isFixed(u) ? { billboard: installationBillboard(u) } : { point: landPoint(u) }),
         label: {
           show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
           text: new CallbackProperty(() => labelText(u, sightOf(u.id)), false),
@@ -116,7 +118,33 @@ function aircraftBillboard(u: UnitView) {
   };
 }
 
+/** A fixed installation (a depot): a square instead of a dot. */
+function installationBillboard(u: UnitView) {
+  return {
+    show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
+    image: new CallbackProperty(() => installationIcon(u.side, isSelected(u.id), sightOf(u.id).kind === "lastKnown"), false),
+    heightReference: HeightReference.CLAMP_TO_GROUND,
+    disableDepthTestDistance: Number.POSITIVE_INFINITY,
+  };
+}
+
 const iconCache = new Map<string, string>();
+
+/** A square in the side's colour; larger with a white outline when selected, faded at a last known position. */
+export function installationIcon(side: SideId, selected: boolean, faded: boolean): string {
+  const key = `installation:${side}:${selected}:${faded}`;
+  let url = iconCache.get(key);
+  if (!url) {
+    const size = selected ? 20 : 16;
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 16 16">` +
+      `<rect x="2" y="2" width="12" height="12" fill="${SIDE_COLORS[side].toCssHexString()}" fill-opacity="${faded ? LAST_KNOWN_ALPHA : 1}" ` +
+      `stroke="${selected ? "#ffffff" : "#000000"}" stroke-width="2"/></svg>`;
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    iconCache.set(key, url);
+  }
+  return url;
+}
 
 /** A delta wing pointing up, in the side's colour; larger with a white outline when selected, faded at a last known position. */
 export function aircraftIcon(side: SideId, selected: boolean, faded: boolean): string {
@@ -170,7 +198,7 @@ function labelText(u: UnitView, sight: UnitSight): string {
       // Strength is read from the latest snapshot: the label updates as the unit takes losses.
       const now = currentUnit(u.id) ?? u;
       if (now.elements.length === 0) return u.name;
-      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}${flightLabelSuffix(now)}`;
+      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}${flightLabelSuffix(now)}${supplyLabelSuffix(now, SIM_RULES.supply.lowLevel)}`;
     }
   }
 }

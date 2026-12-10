@@ -47,7 +47,7 @@ export function SensorRingLayer({ viewer }: { viewer: Viewer }) {
   return null;
 }
 
-function ringPositions(id: string, rangeM: number): Cartesian3[] {
+export function ringPositions(id: string, rangeM: number): Cartesian3[] {
   const center = displayLonLat(id);
   if (!center) return [];
   const theater = useRunStore.getState().theater;

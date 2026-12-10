@@ -61,13 +61,15 @@ describe("fog of war view", () => {
       ev("tookOff", { unit: "a1" }),
       ev("returning", { unit: "d1", reason: "fuel" }),
       ev("landed", { unit: "d1", readyAt: 60 }),
+      ev("ammoOut", { unit: "a1", weapon: "gun" }),
+      ev("resupplyStarted", { unit: "d1", by: "d2" }),
     ];
     const kept = (view: "all" | "attacker" | "defender") => events.filter((e) => eventInView(e, view, sideOf)).map((e) => events.indexOf(e));
-    expect(kept("all")).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(kept("all")).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     // Both sides know about the fire between them and about units destroyed; only the defender counts its own losses.
-    // Each side follows only its own flights.
-    expect(kept("attacker")).toEqual([0, 3, 5, 7, 8]);
-    expect(kept("defender")).toEqual([1, 2, 4, 5, 6, 7, 9, 10]);
+    // Each side follows only its own flights and its own supplies.
+    expect(kept("attacker")).toEqual([0, 3, 5, 7, 8, 11]);
+    expect(kept("defender")).toEqual([1, 2, 4, 5, 6, 7, 9, 10, 12]);
   });
 });
 

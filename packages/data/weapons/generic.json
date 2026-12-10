@@ -6,6 +6,7 @@
     "minRangeKm": { "value": 0, "confidence": "unverified" },
     "maxRangeKm": { "value": 3, "confidence": "unverified" },
     "ratePerMin": { "value": 3, "confidence": "unverified" },
+    "roundWeightKg": { "value": 20, "confidence": "unverified" },
     "pk": {
       "heavy-armor": { "value": 0.5, "confidence": "unverified" },
       "light-armor": { "value": 0.7, "confidence": "unverified" },
@@ -24,6 +25,7 @@
     "minRangeKm": { "value": 0, "confidence": "unverified" },
     "maxRangeKm": { "value": 1.5, "confidence": "unverified" },
     "ratePerMin": { "value": 10, "confidence": "unverified" },
+    "roundWeightKg": { "value": 0.6, "confidence": "unverified" },
     "pk": {
       "infantry": { "value": 0.1, "confidence": "unverified" },
       "soft-vehicle": { "value": 0.1, "confidence": "unverified" }
@@ -40,6 +42,7 @@
     "minRangeKm": { "value": 0, "confidence": "unverified" },
     "maxRangeKm": { "value": 2, "confidence": "unverified" },
     "ratePerMin": { "value": 6, "confidence": "unverified" },
+    "roundWeightKg": { "value": 2.7, "confidence": "unverified" },
     "pk": {
       "light-armor": { "value": 0.4, "confidence": "unverified" },
       "soft-vehicle": { "value": 0.6, "confidence": "unverified" },
@@ -58,6 +61,7 @@
     "minRangeKm": { "value": 0.1, "confidence": "unverified" },
     "maxRangeKm": { "value": 4, "confidence": "unverified" },
     "ratePerMin": { "value": 1, "confidence": "unverified" },
+    "roundWeightKg": { "value": 25, "confidence": "unverified" },
     "pk": {
       "heavy-armor": { "value": 0.6, "confidence": "unverified" },
       "light-armor": { "value": 0.7, "confidence": "unverified" },
@@ -75,6 +79,7 @@
     "minRangeKm": { "value": 0, "confidence": "unverified" },
     "maxRangeKm": { "value": 0.5, "confidence": "unverified" },
     "ratePerMin": { "value": 10, "confidence": "unverified" },
+    "roundWeightKg": { "value": 0.4, "confidence": "unverified" },
     "pk": {
       "infantry": { "value": 0.05, "confidence": "unverified" },
       "soft-vehicle": { "value": 0.02, "confidence": "unverified" }
@@ -91,6 +96,7 @@
     "minRangeKm": { "value": 3, "confidence": "unverified" },
     "maxRangeKm": { "value": 24, "confidence": "unverified" },
     "ratePerMin": { "value": 2, "confidence": "unverified" },
+    "roundWeightKg": { "value": 45, "confidence": "unverified" },
     "pk": {
       "infantry": { "value": 0.06, "confidence": "unverified" },
       "soft-vehicle": { "value": 0.1, "confidence": "unverified" },
@@ -111,6 +117,7 @@
     "minRangeKm": { "value": 3, "confidence": "unverified" },
     "maxRangeKm": { "value": 40, "confidence": "unverified" },
     "ratePerMin": { "value": 2, "confidence": "unverified" },
+    "roundWeightKg": { "value": 300, "confidence": "unverified" },
     "pk": {
       "fixed-wing": { "value": 0.35, "confidence": "unverified" },
       "rotary-wing": { "value": 0.6, "confidence": "unverified" },
@@ -128,6 +135,7 @@
     "minRangeKm": { "value": 1, "confidence": "unverified" },
     "maxRangeKm": { "value": 60, "confidence": "unverified" },
     "ratePerMin": { "value": 2, "confidence": "unverified" },
+    "roundWeightKg": { "value": 160, "confidence": "unverified" },
     "pk": {
       "fixed-wing": { "value": 0.4, "confidence": "unverified" },
       "rotary-wing": { "value": 0.5, "confidence": "unverified" },
@@ -145,6 +153,7 @@
     "minRangeKm": { "value": 0, "confidence": "unverified" },
     "maxRangeKm": { "value": 15, "confidence": "unverified" },
     "ratePerMin": { "value": 8, "confidence": "unverified" },
+    "roundWeightKg": { "value": 250, "confidence": "unverified" },
     "pk": {
       "infantry": { "value": 0.15, "confidence": "unverified" },
       "soft-vehicle": { "value": 0.6, "confidence": "unverified" },

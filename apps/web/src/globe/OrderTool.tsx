@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { simClient } from "../run/simClient";
 import { useAppStore } from "../state/appStore";
 import { useRunStore } from "../state/runStore";
+import { isFixed } from "../run/supply";
 import { pickLonLat } from "./createViewer";
 import { sightOf } from "./UnitLayer";
 
@@ -14,6 +15,7 @@ import { sightOf } from "./UnitLayer";
  *   patrols over the point instead; on an enemy unit the side has spotted:
  *   attack it
  * - Shift + right-click: add the order after its current orders
+ * Fixed installations (depots) take no orders.
  * Camera controls stay on: Cesium reports a click only when the mouse did not drag.
  */
 export function OrderTool({ viewer }: { viewer: Viewer }) {
@@ -50,6 +52,10 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
       }
       const kind = append ? "addOrders" : "setOrders";
       const selected = snapshot?.units.find((u) => u.id === selectedUnitId);
+      if (selected && isFixed(selected)) {
+        setNotice(`${selected.name} is a fixed installation: it cannot be given orders.`);
+        return;
+      }
       const enemy = unitAt(e.position);
       if (selected && enemy && enemy.side !== selected.side && sightOf(enemy.id).kind !== "hidden") {
         // The engine checks the rest (spotted by the side, weapons that can hurt it) and says why if not.

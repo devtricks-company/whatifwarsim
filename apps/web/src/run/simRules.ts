@@ -4,6 +4,7 @@ import {
   DetectionModel as DetectionRecord,
   Platform,
   Sensor,
+  SupplyModel as SupplyRecord,
   UnitTemplate,
   Weapon,
   type SensorKind,
@@ -13,6 +14,7 @@ import combatRecords from "@whatifsim/data/combat/generic.json";
 import detectionRecords from "@whatifsim/data/detection/generic.json";
 import platformRecords from "@whatifsim/data/platforms/generic.json";
 import sensorRecords from "@whatifsim/data/sensors/generic.json";
+import supplyRecords from "@whatifsim/data/supply/generic.json";
 import templateRecords from "@whatifsim/data/unit-templates/generic.json";
 import weaponRecords from "@whatifsim/data/weapons/generic.json";
 import {
@@ -26,13 +28,14 @@ import {
   type FlightSpec,
   type SensorSpec,
   type Signature,
+  type SupplyModel,
   type UnitSpec,
   type WeaponTable,
 } from "@whatifsim/sim";
 import type { SimRules } from "../workers/protocol";
 import { MOVEMENT_TABLE } from "./movementTable";
 
-/** Id of the detection and combat records the engine uses. */
+/** Id of the model records (detection, combat, air, supply) the engine uses. */
 export const STANDARD_RECORD = "standard";
 
 /**
@@ -91,6 +94,25 @@ export function airModelFromRecords(input: unknown, id = STANDARD_RECORD): AirMo
 const INDIRECT_KINDS = new Set(["mortar", "howitzer", "rocket-artillery"]);
 
 /** Weapon records as plain numbers, by id. */
+/**
+ * The standard supply record as the engine's plain numbers, plus the density
+ * that turns a platform's litres of fuel into the tonnes resupply hauls.
+ */
+export function supplyModelFromRecords(input: unknown, id = STANDARD_RECORD): { model: SupplyModel; fuelDensityKgPerL: number } {
+  const r = SupplyRecord.array().parse(input).find((d) => d.id === id);
+  if (!r) throw new Error(`The data has no supply model "${id}".`);
+  return {
+    model: {
+      intervalSeconds: r.intervalSeconds.value,
+      rangeM: r.resupplyRangeKm.value * 1000,
+      refillPerHour: 60 / r.fullRefillMinutes.value,
+      lowLevel: r.lowLevel.value,
+      maxSuppression: r.maxSuppression.value,
+    },
+    fuelDensityKgPerL: r.fuelDensityKgPerL.value,
+  };
+}
+
 export function weaponTableFromRecords(input: unknown): WeaponTable {
   const table: WeaponTable = {};
   for (const w of Weapon.array().parse(input)) {
@@ -106,6 +128,7 @@ export function weaponTableFromRecords(input: unknown): WeaponTable {
       ratePerMin: w.ratePerMin.value,
       pk,
       indirect: INDIRECT_KINDS.has(w.kind),
+      roundKg: w.roundWeightKg?.value ?? 0,
     };
   }
   return table;
@@ -129,24 +152,33 @@ export type PlatformProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targe
   weapons: ElementState["weapons"];
   /** Aircraft only (`mobility` is then null): cruise speed and flying time on full tanks. */
   flight: Omit<FlightSpec, "base"> | null;
+  /** Land vehicles: distance on full tanks, km, and the fuel that takes, tonnes. Null for anything that burns none moving. */
+  fuel: { rangeKm: number; tonnes: number } | null;
+  /** Supplies it carries for others, tonnes (a supply truck, a depot site); 0 for none. */
+  cargoT: number;
 };
 
 export interface PlatformData {
   platforms: unknown;
   sensors: unknown;
+  /** Turns a vehicle's litres of fuel into tonnes. */
+  fuelDensityKgPerL: number;
 }
 
 /**
  * Build the profiles of every platform a unit can be made of, by platform id:
- * land platforms with a mobility class, and aircraft (whose flying time is
- * their range at cruise speed).
+ * land platforms with a mobility class, fixed installations (land, no mobility
+ * class, top speed 0), and aircraft (whose flying time is their range at
+ * cruise speed).
  */
 export function platformProfilesFromRecords(input: PlatformData): Map<string, PlatformProfile> {
   const sensors = new Map(Sensor.array().parse(input.sensors).map((s) => [s.id, s]));
   const profiles = new Map<string, PlatformProfile>();
   for (const p of Platform.array().parse(input.platforms)) {
     const air = p.domain === "air" && p.cruiseSpeedKph && p.rangeKm;
-    if (!p.mobility && !air) continue;
+    const fixed = p.domain === "land" && !p.mobility;
+    if (!p.mobility && !air && !fixed) continue;
+    const vehicle = p.mobility === "tracked" || p.mobility === "wheeled";
     const specs: SensorSpec[] = p.sensors.map((id) => {
       const s = sensors.get(id);
       if (!s) throw new Error(`Platform "${p.id}" lists sensor "${id}", which the data does not have.`);
@@ -154,13 +186,18 @@ export function platformProfilesFromRecords(input: PlatformData): Map<string, Pl
     });
     profiles.set(p.id, {
       name: p.name,
-      mobility: air ? null : p.mobility!,
+      mobility: p.mobility ?? null,
       maxSpeedKph: p.maxSpeedKph.value,
       targetClass: p.targetClass,
       signature: p.signature,
       sensors: specs,
       weapons: p.weapons.map((w) => (w.load === undefined ? { weapon: w.weaponId, count: w.count } : { weapon: w.weaponId, count: w.count, load: w.load })),
       flight: air ? { cruiseKph: p.cruiseSpeedKph!.value, enduranceSeconds: (p.rangeKm!.value / p.cruiseSpeedKph!.value) * 3600 } : null,
+      fuel:
+        vehicle && p.rangeKm && p.fuelCapacityL
+          ? { rangeKm: p.rangeKm.value, tonnes: (p.fuelCapacityL.value * input.fuelDensityKgPerL) / 1000 }
+          : null,
+      cargoT: p.cargoCapacityT?.value ?? 0,
     });
   }
   return profiles;
@@ -169,8 +206,17 @@ export function platformProfilesFromRecords(input: PlatformData): Map<string, Pl
 /** Detection model bundled with the app (packages/data/detection). */
 export const DETECTION_MODEL: DetectionModel = detectionModelFromRecords(detectionRecords);
 
+const SUPPLY = supplyModelFromRecords(supplyRecords);
+
+/** Supply model bundled with the app (packages/data/supply). */
+export const SUPPLY_MODEL: SupplyModel = SUPPLY.model;
+
 /** Platforms bundled with the app (packages/data/platforms and sensors). */
-export const PLATFORM_PROFILES = platformProfilesFromRecords({ platforms: platformRecords, sensors: sensorRecords });
+export const PLATFORM_PROFILES = platformProfilesFromRecords({
+  platforms: platformRecords,
+  sensors: sensorRecords,
+  fuelDensityKgPerL: SUPPLY.fuelDensityKgPerL,
+});
 
 export function platformProfile(id: string): PlatformProfile {
   const p = PLATFORM_PROFILES.get(id);
@@ -181,6 +227,8 @@ export function platformProfile(id: string): PlatformProfile {
 /** What a unit built from a template takes from the data. A flight also needs a base before it goes into a world. */
 export type UnitProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetClass" | "signature" | "sensors" | "elements"> & {
   flight: Omit<FlightSpec, "base"> | null;
+  /** How far it drives on full tanks, km (its shortest-legged vehicle); null if it burns no fuel moving. */
+  fuelRangeKm: number | null;
 };
 
 const SIGNATURE_RANK = Object.fromEntries(SIGNATURES.map((s, i) => [s, i])) as Record<Signature, number>;
@@ -191,7 +239,9 @@ const SIGNATURE_RANK = Object.fromEntries(SIGNATURES.map((s, i) => [s, i])) as R
  * slowest. A flight (all aircraft) flies at its slowest aircraft's cruise
  * speed and stays up as long as the one with the least endurance. Enemy
  * sensors see it as its most visible platforms (highest signature; the larger
- * group on a tie). It has every sensor its platforms carry.
+ * group on a tie). It has every sensor its platforms carry. It drives as far
+ * on full tanks as its shortest-legged vehicle. A fixed installation (a depot)
+ * is made only of platforms that never move.
  */
 export function unitFromTemplate(composition: readonly { platformId: string; count: number }[], profiles = PLATFORM_PROFILES): UnitProfile {
   const parts = composition.map((c) => {
@@ -202,6 +252,8 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
   if (parts.length === 0) throw new Error("A unit needs at least one platform.");
   const aircraft = parts.filter((x) => x.p.flight !== null);
   if (aircraft.length > 0 && aircraft.length < parts.length) throw new Error("A unit is either all aircraft or all land platforms.");
+  const fixed = parts.filter((x) => x.p.mobility === null && x.p.flight === null);
+  if (fixed.length > 0 && fixed.length < parts.length) throw new Error("A fixed installation cannot include platforms that move.");
   const vehicles = parts.filter((x) => x.p.mobility !== "foot");
   const movers = vehicles.length > 0 ? vehicles : parts;
   const slowest = movers.reduce((a, b) => (b.p.maxSpeedKph < a.p.maxSpeedKph ? b : a));
@@ -218,14 +270,28 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
           enduranceSeconds: Math.min(...aircraft.map((x) => x.p.flight!.enduranceSeconds)),
         }
       : null;
+  const tanks = parts.filter((x) => x.p.fuel !== null).map((x) => x.p.fuel!.rangeKm);
   return {
     mobility: slowest.p.mobility,
     maxSpeedKph: slowest.p.maxSpeedKph,
     flight,
+    fuelRangeKm: tanks.length > 0 ? Math.min(...tanks) : null,
     targetClass: visible.p.targetClass,
     signature: visible.p.signature,
     sensors,
-    elements: parts.map((x) => ({ platform: x.id, name: x.p.name, targetClass: x.p.targetClass, count: x.count, initial: x.count, weapons: x.p.weapons })),
+    elements: parts.map((x) => {
+      const e: ElementState = {
+        platform: x.id,
+        name: x.p.name,
+        targetClass: x.p.targetClass,
+        count: x.count,
+        initial: x.count,
+        weapons: x.p.weapons.map((m) => ({ ...m })),
+      };
+      if (x.p.fuel) e.fuelT = x.p.fuel.tonnes;
+      if (x.p.cargoT > 0) e.cargoT = x.p.cargoT;
+      return e;
+    }),
   };
 }
 
@@ -248,4 +314,11 @@ export const WEAPONS: WeaponTable = weaponTableFromRecords(weaponRecords);
 export const AIR_MODEL: AirModel = airModelFromRecords(airRecords);
 
 /** Everything the engine needs besides the world and the baked grid. */
-export const SIM_RULES: SimRules = { movement: MOVEMENT_TABLE, detection: DETECTION_MODEL, weapons: WEAPONS, combat: COMBAT_MODEL, air: AIR_MODEL };
+export const SIM_RULES: SimRules = {
+  movement: MOVEMENT_TABLE,
+  detection: DETECTION_MODEL,
+  weapons: WEAPONS,
+  combat: COMBAT_MODEL,
+  air: AIR_MODEL,
+  supply: SUPPLY_MODEL,
+};

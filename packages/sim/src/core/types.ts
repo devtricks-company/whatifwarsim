@@ -112,6 +112,8 @@ export interface WeaponSpec {
   pk: Partial<Record<TargetClass, number>>;
   /** Fires over hills at targets other units see (artillery, mortars), instead of at targets in its own line of sight. */
   indirect: boolean;
+  /** Weight of one shot as `ratePerMin` counts them, kg: what resupply hauls for it. 0 if unknown (resupplied for nothing). */
+  roundKg: number;
 }
 
 /** Weapon types by id. */
@@ -157,6 +159,20 @@ export interface AirModel {
   airDefenseShare: number;
 }
 
+/** How land units are kept supplied, as plain numbers (from the data package's SupplyModel). */
+export interface SupplyModel {
+  /** How often supplies are handed over, seconds. */
+  intervalSeconds: number;
+  /** A unit within this distance of a friendly supply source can draw on it, metres. */
+  rangeM: number;
+  /** Share of a full load a unit takes on per hour (of each weapon's ammunition, of its fuel, of a supply unit's cargo). */
+  refillPerHour: number;
+  /** Share of a full load below which a unit reports it is running low. */
+  lowLevel: number;
+  /** Suppression above which a unit cannot take on supplies (a unit that is firing cannot either). */
+  maxSuppression: number;
+}
+
 /** What a side knows about one enemy unit. */
 export interface Contact {
   /** The enemy unit's id. */
@@ -188,6 +204,8 @@ export interface SimContext {
   combat: CombatModel;
   /** How flights are run. */
   air: AirModel;
+  /** How land units are resupplied. */
+  supply: SupplyModel;
 }
 
 /** Go to a point, following the fastest route over the terrain. */
@@ -262,8 +280,8 @@ export interface WeaponMount {
   /** How many each platform carries (that can fire at once). */
   count: number;
   /**
-   * Rounds each weapon carries when full (an aircraft's missiles or bombs).
-   * Omitted: ammunition is not counted (land units, until supply is modelled).
+   * Shots each weapon carries when full (as the weapon's `ratePerMin` counts them).
+   * Omitted: ammunition is not counted (unlimited).
    */
   load?: number;
   /** With a `load`: rounds left in the whole element for this mount. Set by `createWorld` and on rearming. */
@@ -281,6 +299,10 @@ export interface ElementState {
   /** Platforms at the start. */
   initial: number;
   weapons: WeaponMount[];
+  /** Land vehicles: fuel in each platform's tanks when full, tonnes. Omitted: uses none (soldiers on foot, installations, aircraft). */
+  fuelT?: number;
+  /** Supplies each platform carries for others when full (a truck's payload, a depot site's storage), tonnes. */
+  cargoT?: number;
 }
 
 /** A target a unit is engaging: one of its weapons had it in reach in the latest combat round (whether or not a shot came off). */
@@ -325,8 +347,8 @@ export type FlightSpec = Pick<FlightState, "base" | "cruiseKph" | "enduranceSeco
 
 /**
  * A unit: an aggregate of platforms. A land unit moves over the terrain; an
- * aircraft unit (a flight, with `flight` set) flies from its base. Fuel for
- * land units, ammunition for land units and posture arrive with supply and the AI.
+ * aircraft unit (a flight, with `flight` set) flies from its base; a fixed
+ * installation (no mobility class and no flight, e.g. a supply depot) never moves.
  */
 export interface UnitState {
   id: string;
@@ -334,7 +356,7 @@ export interface UnitState {
   name: string;
   /** Where it is; for a flight on the ground, its base. */
   position: GeoPoint;
-  /** How it moves over the ground; null for aircraft. */
+  /** How it moves over the ground; null for aircraft and fixed installations. */
   mobility: MobilityClass | null;
   /** Top speed of the unit's slowest vehicle (or soldiers), km/h. Caps every march rate. */
   maxSpeedKph: number;
@@ -354,14 +376,38 @@ export interface UnitState {
   orders: Order[];
   /** Aircraft only: its base, fuel and sortie. Null for land units. */
   flight: FlightState | null;
+  /** Distance it can drive on full tanks (its shortest-legged vehicle), km; null when it burns no fuel moving. */
+  fuelRangeKm: number | null;
+  /** Share of full tanks left, 0–1; null when it burns no fuel (on foot, installations; a flight's fuel is in `flight`). */
+  fuel: number | null;
+  /** Supplies carried for others, tonnes (a supply unit or depot); null for units that carry none. */
+  cargo: number | null;
+  /**
+   * The supply source it is drawing on (possibly itself), or null: set at a
+   * handover, kept while fighting pauses it, cleared once it is full, moves
+   * off or has no source in reach.
+   */
+  resupplying: string | null;
+  /**
+   * What it has reported running short of, and how short: keyed "fuel" or
+   * "ammo:<weapon id>". An entry stays until the level is back above the low
+   * mark, so a unit kept going on a trickle of supplies reports it only once.
+   */
+  shortages: Record<string, "low" | "out">;
 }
 
 /**
  * A unit as given to `createWorld`: orders are added afterwards with commands,
  * it starts unsuppressed, a flight starts ready at its base, and weapons with
- * a load start full.
+ * a load, fuel tanks and cargo start full.
  */
-export type UnitSpec = Omit<UnitState, "orders" | "suppression" | "broken" | "firing" | "flight"> & { flight?: FlightSpec | null };
+export type UnitSpec = Omit<
+  UnitState,
+  "orders" | "suppression" | "broken" | "firing" | "flight" | "fuelRangeKm" | "fuel" | "cargo" | "resupplying" | "shortages"
+> & {
+  flight?: FlightSpec | null;
+  fuelRangeKm?: number | null;
+};
 
 /** Complete simulation state. Must stay JSON-serialisable. */
 export interface WorldState {

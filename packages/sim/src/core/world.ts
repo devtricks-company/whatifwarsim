@@ -1,4 +1,5 @@
 import { createRng } from "./rng";
+import { cargoCapacityT } from "../supply/levels";
 import type { FlightState, SimContext, System, UnitSpec, WorldState } from "./types";
 
 export const DEFAULT_TICK_SECONDS = 5;
@@ -22,7 +23,22 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
         ? { ...u.flight, status: "ready", fuelSeconds: u.flight.enduranceSeconds, returnReason: null, readyAt: 0 }
         : null;
       const position = flight ? { lon: flight.base.lon, lat: flight.base.lat } : u.position;
-      return { ...u, position, orders: [], suppression: 0, broken: false, firing: [], flight };
+      const fuelRangeKm = flight ? null : (u.fuelRangeKm ?? null);
+      const cargo = cargoCapacityT(u);
+      return {
+        ...u,
+        position,
+        orders: [],
+        suppression: 0,
+        broken: false,
+        firing: [],
+        flight,
+        fuelRangeKm,
+        fuel: fuelRangeKm === null ? null : 1,
+        cargo: cargo > 0 ? cargo : null,
+        resupplying: null,
+        shortages: {},
+      };
     }),
     events: [],
     nextOrderId: 1,

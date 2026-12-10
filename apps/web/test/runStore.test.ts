@@ -69,10 +69,10 @@ describe("event log wording", () => {
     expect(describeEvent(ev("fireOpened", { unit: "g", target: "d", indirect: true }), name)).toBe("Unit g fired on Unit d");
     // In a side's log, enemy fire does not name its shooter.
     const ownOnly = (id: unknown) => id !== "a" && id !== "g";
-    expect(describeEvent(ev("fireOpened", { unit: "a", target: "d", indirect: false }), name, undefined, ownOnly)).toBe("Unit d came under fire");
-    expect(describeEvent(ev("fireOpened", { unit: "g", target: "d", indirect: true }), name, undefined, ownOnly)).toBe("Unit d came under artillery fire");
-    expect(describeEvent(ev("fireOpened", { unit: "d", target: "a", indirect: false }), name, undefined, ownOnly)).toBe("Unit d opened fire on Unit a");
-    expect(describeEvent(ev("losses", { unit: "d", lost: { tank: 2, ifv: 1 }, by: ["a"] }), name, (id) => id.toUpperCase())).toBe("Unit d lost 2 × TANK, 1 × IFV");
+    expect(describeEvent(ev("fireOpened", { unit: "a", target: "d", indirect: false }), name, { shooterKnown: ownOnly })).toBe("Unit d came under fire");
+    expect(describeEvent(ev("fireOpened", { unit: "g", target: "d", indirect: true }), name, { shooterKnown: ownOnly })).toBe("Unit d came under artillery fire");
+    expect(describeEvent(ev("fireOpened", { unit: "d", target: "a", indirect: false }), name, { shooterKnown: ownOnly })).toBe("Unit d opened fire on Unit a");
+    expect(describeEvent(ev("losses", { unit: "d", lost: { tank: 2, ifv: 1 }, by: ["a"] }), name, { platformName: (id) => id.toUpperCase() })).toBe("Unit d lost 2 × TANK, 1 × IFV");
     expect(describeEvent(ev("unitBroken", { unit: "d" }), name)).toBe("Unit d is no longer combat effective");
     expect(describeEvent(ev("unitDestroyed", { unit: "d" }), name)).toBe("Unit d destroyed");
     expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "a", orders: [{ kind: "attack", target: "d" }] } }), name)).toBe(
@@ -84,13 +84,13 @@ describe("event log wording", () => {
 
   it("describes flights coming and going", () => {
     const flights = (id: unknown) => id === "f";
-    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "f", orders: [{ kind: "patrol", to: p(1) }] } }), name, undefined, undefined, flights)).toBe(
+    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "f", orders: [{ kind: "patrol", to: p(1) }] } }), name, { isFlight: flights })).toBe(
       "Unit f ordered to patrol",
     );
-    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "f", orders: [] } }), name, undefined, undefined, flights)).toBe(
+    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "f", orders: [] } }), name, { isFlight: flights })).toBe(
       "Unit f ordered back to base",
     );
-    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "a", orders: [] } }), name, undefined, undefined, flights)).toBe("Unit a ordered to hold");
+    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "a", orders: [] } }), name, { isFlight: flights })).toBe("Unit a ordered to hold");
     expect(describeEvent(ev("tookOff", { unit: "f" }), name)).toBe("Unit f took off");
     expect(describeEvent(ev("onStation", { unit: "f" }), name)).toBe("Unit f is on its patrol station");
     expect(describeEvent(ev("returning", { unit: "f", reason: "fuel" }), name)).toBe("Unit f is low on fuel and heads back to base");
@@ -98,6 +98,17 @@ describe("event log wording", () => {
     expect(describeEvent(ev("returning", { unit: "f", reason: "orders" }), name)).toBe("Unit f heads back to base");
     expect(describeEvent(ev("landed", { unit: "f", readyAt: 5400 }), name)).toBe("Unit f landed; refuelled and rearmed by H+01:30:00");
     expect(describeEvent(ev("flightReady", { unit: "f" }), name)).toBe("Unit f is refuelled, rearmed and ready to fly");
+  });
+
+  it("describes supplies running short and being refilled", () => {
+    const weaponName = (id: string) => (id === "gun" ? "Tank gun" : id);
+    expect(describeEvent(ev("ammoLow", { unit: "a", weapon: "gun" }), name, { weaponName })).toBe("Unit a is running low on Tank gun ammunition");
+    expect(describeEvent(ev("ammoOut", { unit: "a", weapon: "gun" }), name, { weaponName })).toBe("Unit a is out of Tank gun ammunition");
+    expect(describeEvent(ev("fuelLow", { unit: "a" }), name)).toBe("Unit a is running low on fuel");
+    expect(describeEvent(ev("fuelOut", { unit: "a" }), name)).toBe("Unit a is out of fuel and has stopped");
+    expect(describeEvent(ev("resupplyStarted", { unit: "a", by: "s" }), name)).toBe("Unit a is being resupplied by Unit s");
+    expect(describeEvent(ev("resupplied", { unit: "a", by: "s" }), name)).toBe("Unit a is fully resupplied");
+    expect(describeEvent(ev("supplyExhausted", { unit: "s" }), name)).toBe("Unit s has run out of supplies");
   });
 
   it("describes sightings", () => {

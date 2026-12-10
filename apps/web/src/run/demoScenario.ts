@@ -37,6 +37,11 @@ interface DemoUnit {
  * defender (a tank platoon and a mechanised infantry company) holds, covered
  * by a SAM battery further back.
  *
+ * Each side has a supply depot near its own edge of the area and a supply
+ * platoon parked by its rearmost fighting unit (the attacker's artillery, the
+ * defender's SAM battery), to refill fuel and ammunition; send the platoon to
+ * the depot to reload it.
+ *
  * In the air, each side has a fighter flight patrolling over its own half,
  * close enough for their missiles to reach each other; the attacker also has
  * a strike flight waiting at its base for the player to send it. Each side's
@@ -60,6 +65,10 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
     { id: "d-armour", side: "defender", name: "Defender armour", template: "generic-tank-platoon", position: point(0.6, 0.6) },
     { id: "d-infantry", side: "defender", name: "Defender mech infantry", template: "generic-mech-infantry-company", position: point(0.55, 0.35) },
     { id: "d-sam", side: "defender", name: "Defender SAM battery", template: "generic-sam-battery", position: point(0.72, 0.5) },
+    { id: "a-supply", side: "attacker", name: "Attacker supply platoon", template: "generic-supply-platoon", position: point(0.3, 0.53) },
+    { id: "a-depot", side: "attacker", name: "Attacker supply depot", template: "generic-supply-depot", position: point(0.03, 0.5) },
+    { id: "d-supply", side: "defender", name: "Defender supply platoon", template: "generic-supply-platoon", position: point(0.72, 0.53) },
+    { id: "d-depot", side: "defender", name: "Defender supply depot", template: "generic-supply-depot", position: point(0.97, 0.5) },
     { id: "a-fighters", side: "attacker", name: "Attacker fighters", template: "generic-fighter-flight", position: base(-0.3), patrol: point(0.15, 0.5) },
     { id: "a-strike", side: "attacker", name: "Attacker strike aircraft", template: "generic-strike-flight", position: base(-0.3) },
     { id: "d-fighters", side: "defender", name: "Defender fighters", template: "generic-fighter-flight", position: base(1.3), patrol: point(0.8, 0.5) },

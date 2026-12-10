@@ -3,6 +3,7 @@ import { platformsAlive, strength } from "../combat/strength";
 import { chance, nextInt } from "../core/rng";
 import type { ElementState, SimContext, System, UnitState, WeaponSpec, WorldState } from "../core/types";
 import { emit } from "../core/world";
+import { capCargo, reportShortages } from "../supply/levels";
 import { lineOfSight, terrainFactorAt } from "../terrain/sight";
 
 /** Shots that landed on one unit in a combat round, and what they killed. */
@@ -41,8 +42,13 @@ interface Incoming {
  * ordered to attack; it can still be ordered to move, e.g. to pull back.
  * A unit with nothing left is removed from the world.
  *
+ * Ammunition: weapons with a load fire only the shots they have left. A land
+ * unit reports `ammoLow` / `ammoOut` (with the `weapon`) when one of its
+ * weapons falls below the supply model's low level or runs dry. Platforms lost
+ * take their share of a supply unit's cargo with them.
+ *
  * Events: `fireOpened` (a unit starts firing at a target), `losses` (with the
- * platforms lost and who fired), `unitBroken`, `unitDestroyed`.
+ * platforms lost and who fired), `unitBroken`, `unitDestroyed`, `ammoLow`, `ammoOut`.
  */
 export const combat: System = (world, ctx) => {
   const model = ctx.combat;
@@ -52,7 +58,11 @@ export const combat: System = (world, ctx) => {
 
   const byId = new Map(world.units.map((u) => [u.id, u]));
   const incoming = new Map<string, Incoming>();
-  for (const shooter of world.units) fire(world, ctx, shooter, byId, incoming, roundSeconds);
+  for (const shooter of world.units) {
+    fire(world, ctx, shooter, byId, incoming, roundSeconds);
+    // Flights rearm at their base and say so when they turn for home; land units report running short.
+    if (shooter.firing.length > 0) reportShortages(world, shooter, ctx.supply);
+  }
 
   const decay = Math.pow(0.5, roundSeconds / model.suppressionHalfLifeSeconds);
   const destroyed = new Set<string>();
@@ -70,6 +80,7 @@ export const combat: System = (world, ctx) => {
       capRounds(e);
       lost[e.platform] = (lost[e.platform] ?? 0) + k;
     });
+    capCargo(unit);
     if (!airborne) unit.suppression = Math.min(1, unit.suppression + (hit.shots * model.suppressionPerShot) / Math.max(1, aliveBefore));
     if (Object.keys(lost).length > 0) emit(world, "losses", { unit: unit.id, lost, by: hit.by });
     if (platformsAlive(unit) === 0) {

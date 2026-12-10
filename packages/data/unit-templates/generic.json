@@ -89,5 +89,27 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-supply-platoon",
+    "name": "Generic supply platoon",
+    "echelon": "platoon",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-supply-truck", "count": 10 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-supply-depot",
+    "name": "Generic field supply depot",
+    "echelon": "company",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-supply-depot", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

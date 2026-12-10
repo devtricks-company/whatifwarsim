@@ -9,6 +9,8 @@ import {
   detectionModelFromRecords,
   platformProfile,
   platformProfilesFromRecords,
+  SIM_RULES,
+  SUPPLY_MODEL,
   templateUnit,
   unitFromTemplate,
   WEAPONS,
@@ -38,6 +40,7 @@ describe("weapons and combat model from the data package", () => {
       ratePerMin: 3,
       pk: { "heavy-armor": 0.5, "light-armor": 0.7, "soft-vehicle": 0.8, structure: 0.4 },
       indirect: false,
+      roundKg: 20,
     });
     expect(WEAPONS["generic-howitzer"]).toMatchObject({ minRangeM: 3000, maxRangeM: 24000, indirect: true });
   });
@@ -49,6 +52,11 @@ describe("weapons and combat model from the data package", () => {
   it("turns the standard air record into plain numbers, in seconds", () => {
     expect(AIR_MODEL).toEqual({ cruiseAltitudeM: 5000, turnaroundSeconds: 3600, fuelReserve: 0.2, airborneFireShare: 0.25, airDefenseShare: 0.25 });
     expect(WEAPONS["generic-sam"]).toMatchObject({ minRangeM: 3000, maxRangeM: 40000, indirect: false });
+  });
+
+  it("turns the standard supply record into plain numbers: metres, and a share of a full load per hour", () => {
+    expect(SUPPLY_MODEL).toEqual({ intervalSeconds: 60, rangeM: 2000, refillPerHour: 2, lowLevel: 0.25, maxSuppression: 0.05 });
+    expect(SIM_RULES.supply).toBe(SUPPLY_MODEL);
   });
 });
 
@@ -83,6 +91,8 @@ describe("units from templates", () => {
     expect(fighters.elements).toEqual([
       { platform: "generic-fighter", name: "Generic fighter", targetClass: "fixed-wing", count: 4, initial: 4, weapons: [{ weapon: "generic-aam", count: 1, load: 4 }] },
     ]);
+    // A flight's fuel is its flying time.
+    expect(fighters.fuelRangeKm).toBeNull();
     expect(templateUnit("generic-sam-battery")).toMatchObject({ mobility: "wheeled", flight: null });
     expect(() =>
       unitFromTemplate([
@@ -91,6 +101,41 @@ describe("units from templates", () => {
       ]),
     ).toThrow(/either all aircraft or all land/);
   });
+
+  it("fills vehicles' tanks by weight and drives as far as the shortest-legged vehicle", () => {
+    const mech = templateUnit("generic-mech-infantry-company");
+    // 600 L of diesel at 0.84 kg/L; the squads ride and carry no fuel.
+    expect(mech.fuelRangeKm).toBe(500);
+    expect(mech.elements[0]!.fuelT).toBeCloseTo(0.504, 9);
+    expect(mech.elements[1]!.fuelT).toBeUndefined();
+    const mixed = unitFromTemplate([
+      { platformId: "generic-mbt", count: 1 },
+      { platformId: "generic-recon-vehicle", count: 1 },
+    ]);
+    expect(mixed.fuelRangeKm).toBe(450);
+    expect(unitFromTemplate([{ platformId: "generic-infantry-squad", count: 3 }]).fuelRangeKm).toBeNull();
+  });
+
+  it("makes supply units that carry cargo, and depots that never move", () => {
+    const trucks = templateUnit("generic-supply-platoon");
+    expect(trucks).toMatchObject({ mobility: "wheeled", fuelRangeKm: 600, flight: null });
+    expect(trucks.elements[0]).toMatchObject({ count: 10, cargoT: 10, weapons: [] });
+    const depot = templateUnit("generic-supply-depot");
+    expect(depot).toMatchObject({ mobility: null, maxSpeedKph: 0, flight: null, fuelRangeKm: null, targetClass: "structure" });
+    expect(depot.elements[0]).toMatchObject({ count: 4, cargoT: 500 });
+    expect(() =>
+      unitFromTemplate([
+        { platformId: "generic-supply-depot", count: 1 },
+        { platformId: "generic-supply-truck", count: 2 },
+      ]),
+    ).toThrow(/fixed installation/);
+  });
+
+  it("gives each unit its own copy of its weapons, so one unit firing does not empty another", () => {
+    const a = templateUnit("generic-armor-company");
+    const b = templateUnit("generic-armor-company");
+    expect(a.elements[0]!.weapons[0]).not.toBe(b.elements[0]!.weapons[0]);
+  });
 });
 
 describe("platform profiles", () => {
@@ -98,8 +143,8 @@ describe("platform profiles", () => {
     expect(platformProfile("generic-mbt")).toEqual({
       name: "Generic main battle tank",
       weapons: [
-        { weapon: "generic-tank-gun", count: 1 },
-        { weapon: "generic-machine-gun", count: 1 },
+        { weapon: "generic-tank-gun", count: 1, load: 40 },
+        { weapon: "generic-machine-gun", count: 1, load: 500 },
       ],
       mobility: "tracked",
       maxSpeedKph: 60,
@@ -107,12 +152,14 @@ describe("platform profiles", () => {
       signature: "high",
       sensors: [{ name: "Generic vehicle day/thermal sight", rangeM: 4000, detects: expect.arrayContaining(["heavy-armor", "infantry"]), lineOfSight: true }],
       flight: null,
+      fuel: { rangeKm: 450, tonnes: 1.008 },
+      cargoT: 0,
     });
     expect(() => platformProfile("no-such-platform")).toThrow(/no-such-platform/);
   });
 
   it("refuses a platform that lists a sensor the data does not have", () => {
     const platforms = platformRecords.map((p) => (p.id === "generic-mbt" ? { ...p, sensors: ["missing-sensor"] } : p));
-    expect(() => platformProfilesFromRecords({ platforms, sensors: sensorRecords })).toThrow(/missing-sensor/);
+    expect(() => platformProfilesFromRecords({ platforms, sensors: sensorRecords, fuelDensityKgPerL: 0.84 })).toThrow(/missing-sensor/);
   });
 });

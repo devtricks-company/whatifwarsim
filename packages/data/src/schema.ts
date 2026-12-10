@@ -169,12 +169,17 @@ export const Platform = z
     category: PlatformCategory,
     targetClass: TargetClass,
     signature: Signature,
-    maxSpeedKph: sourced(z.number().positive()),
+    /** Top speed; 0 for a fixed installation (a land platform with no mobility class, e.g. a supply depot). */
+    maxSpeedKph: sourced(z.number().nonnegative()),
     /** Aircraft: speed on a mission (transit and patrol), well below top speed. */
     cruiseSpeedKph: sourced(z.number().positive()).optional(),
     /** Distance it can fly or drive on internal fuel. For aircraft, with the cruise speed, this sets how long a flight can stay up. */
     rangeKm: sourced(z.number().positive()).optional(),
-    /** Land platforms only: which march rates apply. */
+    /** Land vehicles: fuel in their own tanks when full, litres (with `rangeKm`, what refuelling has to haul). */
+    fuelCapacityL: sourced(z.number().positive()).optional(),
+    /** Supplies it can carry for others (a supply truck's payload, a depot's storage), tonnes. */
+    cargoCapacityT: sourced(z.number().positive()).optional(),
+    /** Land platforms only: which march rates apply. None: a fixed installation that cannot move. */
     mobility: MobilityClass.optional(),
     crew: z.number().int().nonnegative().optional(),
     weapons: z
@@ -184,8 +189,8 @@ export const Platform = z
           /** Weapons of this type on one platform that can fire at the same time (guns, launch rails, hardpoints in use). */
           count: z.number().int().positive(),
           /**
-           * Rounds each weapon carries when full (an aircraft's missiles or bombs), refilled at base.
-           * Omitted: not counted (land units have unlimited ammunition until supply is modelled).
+           * Shots each weapon carries when full, counted as `ratePerMin` counts them (rounds, bursts or
+           * salvos). Aircraft rearm at their base; land units are resupplied. Omitted: not counted (unlimited).
            */
           load: z.number().int().positive().optional(),
         }),
@@ -201,6 +206,14 @@ export const Platform = z
   .refine((p) => p.cruiseSpeedKph === undefined || p.cruiseSpeedKph.value <= p.maxSpeedKph.value, {
     message: "cruiseSpeedKph must be ≤ maxSpeedKph",
     path: ["cruiseSpeedKph"],
+  })
+  .refine((p) => (p.domain === "land" && p.mobility === undefined) === (p.maxSpeedKph.value === 0), {
+    message: "a land platform with no mobility class is a fixed installation with maxSpeedKph 0; anything else moves (maxSpeedKph > 0)",
+    path: ["maxSpeedKph"],
+  })
+  .refine((p) => (p.mobility !== "tracked" && p.mobility !== "wheeled") || (p.rangeKm !== undefined && p.fuelCapacityL !== undefined), {
+    message: "land vehicles need rangeKm and fuelCapacityL (they decide how far it drives and how much fuel it takes)",
+    path: ["fuelCapacityL"],
   });
 export type Platform = z.infer<typeof Platform>;
 
@@ -214,6 +227,11 @@ export const Weapon = z
     speedMps: sourced(z.number().positive()).optional(),
     /** Sustained rate of fire per weapon: shots (or rounds, bursts, salvos) per minute. */
     ratePerMin: sourced(z.number().positive()),
+    /**
+     * Weight of one shot as `ratePerMin` counts them (one round, or a whole burst or salvo), kg, packing included:
+     * what resupply has to haul. Needed for every weapon a land platform carries a counted load of.
+     */
+    roundWeightKg: sourced(z.number().positive()).optional(),
     /** Probability of kill per shot (or per salvo) against each target class it can engage. */
     pk: z.partialRecord(TargetClass, sourced(z.number().min(0).max(1))),
     salvo: z.number().int().positive().default(1),
@@ -362,6 +380,31 @@ export const AirModel = z.object({
   ...recordMeta,
 });
 export type AirModel = z.infer<typeof AirModel>;
+
+/**
+ * How land units are kept supplied. Units carry counted ammunition and fuel;
+ * firing and driving use them up. A unit near a friendly supply source (a
+ * supply unit at a halt, or a depot) takes them on again, paid for by weight
+ * out of the source's stock; supply units reload at depots.
+ */
+export const SupplyModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** How often supplies are handed over, seconds. */
+  intervalSeconds: sourced(z.number().positive()),
+  /** Distance from a supply source within which a unit can draw on it, km. */
+  resupplyRangeKm: sourced(z.number().positive()),
+  /** Time to fill a unit up from empty (ammunition and fuel at once; a supply unit's cargo at a depot), minutes. */
+  fullRefillMinutes: sourced(z.number().positive()),
+  /** Share of a full load below which a unit reports it is running low. */
+  lowLevel: Fraction,
+  /** Suppression above which a unit is too busy under fire to take on supplies (a unit that is firing cannot either). */
+  maxSuppression: Fraction,
+  /** Weight of a litre of vehicle fuel, kg (diesel is about 0.84). */
+  fuelDensityKgPerL: sourced(z.number().positive()),
+  ...recordMeta,
+});
+export type SupplyModel = z.infer<typeof SupplyModel>;
 
 export const CountryInventory = z.object({
   country: CountryCode,

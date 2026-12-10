@@ -9,7 +9,8 @@ import { atBase, flightStatusText, formatDuration, formatStores } from "./flight
 import { eventInView, nameInView } from "./fogView";
 import { formatSensors } from "./sensorView";
 import { formatLatLon, formatMobility, formatSimTime } from "./format";
-import { PLATFORM_PROFILES, SIM_RULES } from "./simRules";
+import { formatCargo, formatFuel, isFixed, resupplyText } from "./supply";
+import { PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
 import { simClient } from "./simClient";
 import { TimeControls } from "./TimeControls";
 
@@ -141,13 +142,19 @@ function SelectedUnit() {
         <p className="hint">
           Click a unit on the globe to select it (flights waiting at their airbase: pick one under Air). Then right-click the map to send it there, or
           right-click an enemy unit your side has spotted to attack it; Shift + right-click adds the order after the current ones. Orders can be given
-          while paused (at H-hour this is your plan) or while the run plays. Units fire on their own at any enemy their side sees in range.
+          while paused (at H-hour this is your plan) or while the run plays. Units fire on their own at any enemy their side sees in range, and refill
+          their fuel and ammunition when they halt, out of the fight, near a friendly supply unit or depot.
         </p>
       </section>
     );
   }
   const hold = () => simClient.command({ kind: "setOrders", unit: unit.id, orders: [] });
   const f = unit.flight;
+  const fixed = isFixed(unit);
+  const fuel = formatFuel(unit);
+  const cargo = formatCargo(unit);
+  const resupply = resupplyText(unit, (id) => (known[id] ? nameInView(view, known[id]) : id));
+  const supplyKm = SIM_RULES.supply.rangeM / 1000;
   const targetName = (id: string | null) => {
     const t = id ? known[id] : undefined;
     return t ? nameInView(view, t) : "an enemy unit";
@@ -178,7 +185,37 @@ function SelectedUnit() {
         ) : (
           <>
             <dt>Moves</dt>
-            <dd>{formatMobility(unit.mobility, unit.maxSpeedKph)}</dd>
+            <dd>{fixed ? "Never: a fixed installation" : formatMobility(unit.mobility, unit.maxSpeedKph)}</dd>
+            {fuel && (
+              <>
+                <dt>Fuel</dt>
+                <dd>{fuel}</dd>
+              </>
+            )}
+            {unit.stores.length > 0 && (
+              <>
+                <dt>Ammunition</dt>
+                <dd>
+                  {unit.stores.map((s) => (
+                    <div key={s.weapon} className="element">
+                      {s.name}: {s.rounds.toLocaleString("en-US")} of {s.full.toLocaleString("en-US")}
+                    </div>
+                  ))}
+                </dd>
+              </>
+            )}
+            {cargo && (
+              <>
+                <dt>Supplies</dt>
+                <dd>{cargo}</dd>
+              </>
+            )}
+            {resupply && (
+              <>
+                <dt>Supply</dt>
+                <dd>{resupply}</dd>
+              </>
+            )}
           </>
         )}
         <dt>Sees</dt>
@@ -204,11 +241,16 @@ function SelectedUnit() {
             : "No longer combat effective: it has halted and will not attack or fire. Order it to move to pull it back out of range."}
         </p>
       )}
+      {unit.fuel === 0 && (
+        <p className="warning">Out of fuel: it cannot move until a friendly supply unit or depot within {supplyKm} km refuels it.</p>
+      )}
       {!unit.broken && unit.suppression >= 0.25 && (
         <p className="warning">Suppressed ({Math.round(unit.suppression * 100)}%): incoming fire is slowing its own fire.</p>
       )}
       {unit.orders.length === 0 ? (
-        <p>{!f ? "Holding position." : atBase(unit) ? "Waiting at its airbase for orders." : "No orders: flying back to base."}</p>
+        <p>
+          {fixed ? "A fixed installation: it takes no orders." : !f ? "Holding position." : atBase(unit) ? "Waiting at its airbase for orders." : "No orders: flying back to base."}
+        </p>
       ) : (
         <ol className="order-list">
           {unit.orders.map((o, k) => (
@@ -235,15 +277,17 @@ function SelectedUnit() {
         </ol>
       )}
       <div className="row">
-        <button
-          type="button"
-          className="btn"
-          disabled={unit.orders.length === 0}
-          onClick={hold}
-          title={f ? "Clear all orders: in the air it flies back to base" : "Stop and clear all orders"}
-        >
-          {f ? "Recall" : "Hold"}
-        </button>
+        {!fixed && (
+          <button
+            type="button"
+            className="btn"
+            disabled={unit.orders.length === 0}
+            onClick={hold}
+            title={f ? "Clear all orders: in the air it flies back to base" : "Stop and clear all orders"}
+          >
+            {f ? "Recall" : "Hold"}
+          </button>
+        )}
         <button type="button" className="btn" onClick={() => useRunStore.getState().selectUnit(null)} title="Deselect (Esc)">
           Done
         </button>
@@ -254,10 +298,17 @@ function SelectedUnit() {
           on fuel or out of weapons; then it lands, is refuelled and rearmed ({Math.round(SIM_RULES.air.turnaroundSeconds / 60)} min) and flies back.
           Right-click an enemy unit your side has spotted: attack it. Shift + right-click: add after the current orders. Esc: deselect.
         </p>
+      ) : fixed ? (
+        <p className="hint">
+          Friendly units within {supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its stock, and supply
+          units reload their cargo here. Esc: deselect.
+        </p>
       ) : (
         <p className="hint">
           Right-click: new destination, or attack an enemy unit. Shift + right-click: add after the current orders. Esc: deselect. The dashed ring is the
           furthest it can spot a large target in the open; cover, smaller targets and hills bring that in.
+          {unit.cargo &&
+            ` Friendly units within ${supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its cargo; send it to a depot to reload.`}
         </p>
       )}
     </section>
@@ -296,6 +347,10 @@ function platformName(id: string): string {
   return PLATFORM_PROFILES.get(id)?.name ?? id;
 }
 
+function weaponName(id: string): string {
+  return WEAPONS[id]?.name ?? id;
+}
+
 function EventLog() {
   const allEvents = useRunStore((s) => s.log);
   const known = useRunStore((s) => s.knownUnits);
@@ -319,7 +374,7 @@ function EventLog() {
           .reverse()
           .map((e, i) => (
             <li key={`${e.tick}-${log.length - i}`}>
-              <span className="mono">{formatSimTime(e.time)}</span> {describeEvent(e, nameOf, platformName, shooterKnown, isFlight)}
+              <span className="mono">{formatSimTime(e.time)}</span> {describeEvent(e, nameOf, { platformName, weaponName, shooterKnown, isFlight })}
             </li>
           ))}
       </ol>

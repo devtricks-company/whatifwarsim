@@ -90,7 +90,14 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
     case "returning":
     case "landed":
     case "flightReady":
-      // Its own flights' comings and goings; the enemy's airbases are not watched.
+    case "ammoLow":
+    case "ammoOut":
+    case "fuelLow":
+    case "fuelOut":
+    case "resupplyStarted":
+    case "resupplied":
+    case "supplyExhausted":
+      // Its own flights' comings and goings and its own supplies; the enemy's airbases and depots are not watched.
       return sideOf(p.unit) === view;
     case "fireOpened":
       // A side knows when its units fire and when they are fired on.

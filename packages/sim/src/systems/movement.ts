@@ -2,6 +2,7 @@ import { distanceM, interpolateGreatCircle } from "../core/geo";
 import { attackRangeM } from "../combat/strength";
 import type { AttackOrder, GeoPoint, Order, SimContext, System, UnitState, WorldState } from "../core/types";
 import { emit } from "../core/world";
+import { isFixed, reportShortages } from "../supply/levels";
 import { planRoute } from "../terrain/route";
 import { crawlSpeedKph, landMobility, unitSpeedKphAt } from "../terrain/speed";
 
@@ -20,39 +21,56 @@ import { crawlSpeedKph, landMobility, unitSpeedKphAt } from "../terrain/speed";
  * position moves away from the end of its route. It ends when the target is
  * destroyed, the side forgets it, or the unit has nothing left that can hurt it.
  *
+ * Fuel: a unit with fuel (`fuel` not null) burns one full tank per
+ * `fuelRangeKm` driven and stops where it runs dry, keeping its orders until
+ * it is refuelled. Fixed installations never move.
+ *
  * Events: `routeBlocked` (an order starts whose destination cannot be reached),
  * `orderCompleted` (with `remaining`: orders still queued; `blocked`: it ended
  * at the closest reachable point rather than the destination; and for an attack
- * order `outcome`: "destroyed", "lost" or "noWeapons").
+ * order `outcome`: "destroyed", "lost" or "noWeapons"), `fuelLow` and `fuelOut`
+ * (its fuel fell below the supply model's low level, or ran out).
  */
 export const movement: System = (world, ctx) => {
   for (const unit of world.units) {
-    if (unit.flight) continue;
-    let budget = world.tickSeconds;
-    while (unit.orders.length > 0) {
-      const order = unit.orders[0]!;
-      if (order.kind === "attack") {
-        const outcome = attackOutcome(world, ctx, unit, order);
-        if (outcome) {
-          unit.orders.shift();
-          emit(world, "orderCompleted", { unit: unit.id, order: order.id, remaining: unit.orders.length, blocked: false, target: order.target, outcome });
-          continue;
-        }
-        if (order.engaged) break;
-        if (order.next === 0) startOrder(world, ctx, unit, order);
-        advance(ctx, unit, order, budget);
-        // Attack orders never end by arriving: the unit waits at the end of its route for the target to come into range.
-        break;
-      }
-      if (order.next === 0) startOrder(world, ctx, unit, order);
-      budget = advance(ctx, unit, order, budget);
-      if (order.next < order.path.length) break;
-      unit.orders.shift();
-      emit(world, "orderCompleted", { unit: unit.id, order: order.id, remaining: unit.orders.length, blocked: order.blocked });
-      if (!(budget > 0)) break;
-    }
+    if (unit.flight || isFixed(unit)) continue;
+    const rangeM = unit.fuel === null || unit.fuelRangeKm === null ? null : unit.fuelRangeKm * 1000;
+    // Distance its fuel still takes it, metres.
+    const reach = { m: rangeM === null ? Infinity : unit.fuel! * rangeM };
+    const before = reach.m;
+    moveUnit(world, ctx, unit, reach);
+    if (rangeM === null || !(reach.m < before)) continue;
+    unit.fuel = reach.m <= 1e-6 ? 0 : reach.m / rangeM;
+    reportShortages(world, unit, ctx.supply);
   }
 };
+
+/** Carry out the unit's orders for one tick, driving at most `reach.m` metres (what its fuel allows). */
+function moveUnit(world: WorldState, ctx: SimContext, unit: UnitState, reach: { m: number }): void {
+  let budget = world.tickSeconds;
+  while (unit.orders.length > 0) {
+    const order = unit.orders[0]!;
+    if (order.kind === "attack") {
+      const outcome = attackOutcome(world, ctx, unit, order);
+      if (outcome) {
+        unit.orders.shift();
+        emit(world, "orderCompleted", { unit: unit.id, order: order.id, remaining: unit.orders.length, blocked: false, target: order.target, outcome });
+        continue;
+      }
+      if (order.engaged) break;
+      if (order.next === 0) startOrder(world, ctx, unit, order);
+      advance(ctx, unit, order, budget, reach);
+      // Attack orders never end by arriving: the unit waits at the end of its route for the target to come into range.
+      break;
+    }
+    if (order.next === 0) startOrder(world, ctx, unit, order);
+    budget = advance(ctx, unit, order, budget, reach);
+    if (order.next < order.path.length) break;
+    unit.orders.shift();
+    emit(world, "orderCompleted", { unit: unit.id, order: order.id, remaining: unit.orders.length, blocked: order.blocked });
+    if (!(budget > 0)) break;
+  }
+}
 
 /**
  * Why an attack order is over, or null while it goes on. Also decides whether
@@ -91,8 +109,12 @@ function startOrder(world: WorldState, ctx: SimContext, unit: UnitState, order: 
   if (order.blocked) emit(world, "routeBlocked", { unit: unit.id, order: order.id });
 }
 
-/** Move the unit along the order's path for up to `budget` seconds; returns the seconds left. */
-function advance(ctx: SimContext, unit: UnitState, order: Order, budget: number): number {
+/**
+ * Move the unit along the order's path for up to `budget` seconds and at most
+ * `reach.m` metres (its fuel), taking the distance off `reach`; returns the
+ * seconds left (0 once out of fuel).
+ */
+function advance(ctx: SimContext, unit: UnitState, order: Order, budget: number, reach: { m: number }): number {
   const maxStepM = ctx.grid ? ctx.grid.cellSizeM / 2 : Infinity;
   while (budget > 0 && order.next < order.path.length) {
     const target = order.path[order.next]!;
@@ -101,10 +123,11 @@ function advance(ctx: SimContext, unit: UnitState, order: Order, budget: number)
       order.next++;
       continue;
     }
+    if (reach.m <= 1e-6) return 0;
     const kph = marchRateKph(ctx, unit, target);
     if (!(kph > 0)) return 0;
     const v = kph / 3.6;
-    const stepM = Math.min(remaining, maxStepM);
+    const stepM = Math.min(remaining, maxStepM, reach.m);
     const t = stepM / v;
     if (t <= budget) {
       if (stepM === remaining) {
@@ -114,8 +137,10 @@ function advance(ctx: SimContext, unit: UnitState, order: Order, budget: number)
         unit.position = interpolateGreatCircle(unit.position, target, stepM / remaining);
       }
       budget -= t;
+      reach.m -= stepM;
     } else {
       unit.position = interpolateGreatCircle(unit.position, target, (budget * v) / remaining);
+      reach.m -= budget * v;
       budget = 0;
     }
   }

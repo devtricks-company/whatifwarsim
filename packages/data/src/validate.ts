@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { AirModel, CombatModel, CountryInventory, DetectionModel, MobilityProfile, Platform, Sensor, UnitTemplate, Weapon } from "./schema";
+import { AirModel, CombatModel, CountryInventory, DetectionModel, MobilityProfile, Platform, Sensor, SupplyModel, UnitTemplate, Weapon } from "./schema";
 
 export const COLLECTION_SCHEMAS = {
   platforms: Platform,
@@ -11,6 +11,7 @@ export const COLLECTION_SCHEMAS = {
   detection: DetectionModel,
   combat: CombatModel,
   air: AirModel,
+  supply: SupplyModel,
 } as const;
 
 export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
@@ -26,6 +27,7 @@ export const COLLECTION_DIRS: Record<CollectionName, string> = {
   detection: "detection",
   combat: "combat",
   air: "air",
+  supply: "supply",
 };
 
 export interface RawFile {
@@ -47,6 +49,7 @@ export interface Database {
   detection: DetectionModel[];
   combat: CombatModel[];
   air: AirModel[];
+  supply: SupplyModel[];
 }
 
 export interface ValidationIssue {
@@ -78,6 +81,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   const detection = parseFiles(raw.detection, DetectionModel, issues);
   const combat = parseFiles(raw.combat, CombatModel, issues);
   const air = parseFiles(raw.air, AirModel, issues);
+  const supply = parseFiles(raw.supply, SupplyModel, issues);
 
   const platformIds = uniqueKeys(platforms, (r) => r.id, "platform id", issues);
   const weaponIds = uniqueKeys(weapons, (r) => r.id, "weapon id", issues);
@@ -88,10 +92,16 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   uniqueKeys(detection, (r) => r.id, "detection model", issues);
   uniqueKeys(combat, (r) => r.id, "combat model", issues);
   uniqueKeys(air, (r) => r.id, "air model", issues);
+  uniqueKeys(supply, (r) => r.id, "supply model", issues);
+  const weaponById = new Map(weapons.map((w) => [w.record.id, w.record]));
 
   for (const { file, record } of platforms) {
     for (const w of record.weapons) {
       if (!weaponIds.has(w.weaponId)) issues.push({ file, record: record.id, message: `unknown weapon "${w.weaponId}"` });
+      // Land units are resupplied by weight.
+      else if (record.domain === "land" && w.load !== undefined && !weaponById.get(w.weaponId)?.roundWeightKg) {
+        issues.push({ file, record: record.id, message: `weapon "${w.weaponId}" has a counted load but no roundWeightKg to resupply it by` });
+      }
     }
     for (const s of record.sensors) {
       if (!sensorIds.has(s)) issues.push({ file, record: record.id, message: `unknown sensor "${s}"` });
@@ -123,6 +133,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
       detection: strip(detection),
       combat: strip(combat),
       air: strip(air),
+      supply: strip(supply),
     },
     issues,
   };

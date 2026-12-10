@@ -12,6 +12,7 @@ mobility/         march rates by mobility class and ground       (MobilityProfil
 detection/        how units spot each other (fog of war)         (DetectionModel)
 combat/           how ground fire is resolved                    (CombatModel)
 air/              how flights are run (fuel, turnaround, fire)   (AirModel)
+supply/           how land units are resupplied                  (SupplyModel)
 ```
 
 Each folder holds any number of `*.json` files; each file is a JSON array of records. Ids are lower-case kebab-case and unique within their collection. Country codes are ISO 3166-1 alpha-3 (`USA`, `IRN`, …).

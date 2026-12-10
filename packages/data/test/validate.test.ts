@@ -4,8 +4,10 @@ import { loadRawDatabase } from "../src/node/load";
 
 const SOURCE = [{ citation: "test" }];
 
+/** No records except the real march rates (every land vehicle needs those). */
 function emptyDb(): RawDatabase {
-  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility: [], detection: [], combat: [], air: [] };
+  const mobility = loadRawDatabase().mobility;
+  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility, detection: [], combat: [], air: [], supply: [] };
 }
 
 const weapon = {
@@ -15,6 +17,7 @@ const weapon = {
   minRangeKm: { value: 0, confidence: "low" },
   maxRangeKm: { value: 3, confidence: "low" },
   ratePerMin: { value: 3, confidence: "low" },
+  roundWeightKg: { value: 20, confidence: "low" },
   pk: { "heavy-armor": { value: 0.5, confidence: "low" } },
   sources: SOURCE,
   confidence: "low",
@@ -29,6 +32,9 @@ const platform = {
   targetClass: "heavy-armor",
   signature: "high",
   maxSpeedKph: { value: 60, confidence: "low" },
+  rangeKm: { value: 400, confidence: "low" },
+  fuelCapacityL: { value: 1000, confidence: "low" },
+  mobility: "tracked",
   weapons: [{ weaponId: "w1", count: 1 }],
   sources: SOURCE,
   confidence: "low",
@@ -84,11 +90,28 @@ describe("data validation", () => {
     expect(db.mobility.map((m) => m.id).sort()).toEqual([...MobilityClass.options].sort());
   });
 
-  it("has the standard detection, combat and air models", () => {
+  it("has the standard detection, combat, air and supply models", () => {
     const { db } = validateDatabase(loadRawDatabase());
     expect(db.detection.map((d) => d.id)).toContain("standard");
     expect(db.combat.map((d) => d.id)).toContain("standard");
     expect(db.air.map((d) => d.id)).toContain("standard");
+    expect(db.supply.map((d) => d.id)).toContain("standard");
+  });
+
+  it("requires a land vehicle's range and fuel, and a top speed of 0 for fixed installations only", () => {
+    const raw = emptyDb();
+    raw.weapons.push({ file: "w.json", data: [weapon] });
+    const { rangeKm: _r, fuelCapacityL: _f, ...noFuel } = platform;
+    raw.platforms.push({ file: "p.json", data: [noFuel] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("land vehicles need rangeKm and fuelCapacityL")]);
+
+    const { mobility: _m, ...noMobility } = platform;
+    raw.platforms[0] = { file: "p.json", data: [noMobility] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("fixed installation with maxSpeedKph 0")]);
+    raw.platforms[0] = { file: "p.json", data: [{ ...noMobility, maxSpeedKph: { value: 0, confidence: "low" }, cargoCapacityT: { value: 500, confidence: "low" } }] };
+    expect(validateDatabase(raw).issues).toEqual([]);
+    raw.platforms[0] = { file: "p.json", data: [{ ...platform, maxSpeedKph: { value: 0, confidence: "low" } }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("fixed installation with maxSpeedKph 0")]);
   });
 
   it("requires a cruise speed and range for aircraft, and a cruise speed within top speed", () => {
@@ -113,9 +136,24 @@ describe("data validation", () => {
     expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("weapons.0.load")]);
   });
 
+  it("needs a round weight to resupply a land platform's counted load by", () => {
+    const raw = emptyDb();
+    const { roundWeightKg: _w, ...weightless } = weapon;
+    raw.weapons.push({ file: "w.json", data: [weightless] });
+    raw.platforms.push({ file: "p.json", data: [{ ...platform, weapons: [{ weaponId: "w1", count: 1, load: 40 }] }] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['weapon "w1" has a counted load but no roundWeightKg to resupply it by']);
+    // Aircraft rearm at their base: no weight needed.
+    raw.platforms[0] = {
+      file: "p.json",
+      data: [{ ...platform, domain: "air", category: "fighter", cruiseSpeedKph: { value: 50, confidence: "low" }, mobility: undefined, weapons: [{ weaponId: "w1", count: 1, load: 4 }] }],
+    };
+    expect(validateDatabase(raw).issues).toEqual([]);
+  });
+
   it("reports a platform whose mobility class has no march rates", () => {
     const raw = emptyDb();
     raw.weapons.push({ file: "w.json", data: [weapon] });
+    raw.mobility = [];
     raw.platforms.push({ file: "p.json", data: [{ ...platform, mobility: "wheeled" }] });
     expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['no mobility profile for "wheeled"']);
   });

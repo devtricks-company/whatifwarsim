@@ -2,7 +2,7 @@
  * Live-play simulation worker. Owns the WorldState, advances it in fixed ticks
  * paced by the wall clock and the chosen speed, and posts snapshots to the UI.
  */
-import { applyCommand, strength, SYSTEMS, step, ticksDue, type GeoPoint, type SimContext, type WorldState } from "@whatifsim/sim";
+import { applyCommand, cargoCapacityT, fullRounds, strength, SYSTEMS, step, ticksDue, type GeoPoint, type SimContext, type WorldState } from "@whatifsim/sim";
 import { MAX_SPEED, type SimToUi, type UiToSim, type UnitView } from "./protocol";
 
 /** Wall-clock milliseconds between simulation frames. */
@@ -136,6 +136,10 @@ function post(): void {
     maxSpeedKph: u.maxSpeedKph,
     flight: u.flight ? { ...u.flight, base: { lon: u.flight.base.lon, lat: u.flight.base.lat } } : null,
     stores: storesOf(u),
+    fuel: u.fuel,
+    fuelRangeKm: u.fuelRangeKm,
+    cargo: u.cargo === null ? null : { tonnes: u.cargo, capacity: cargoCapacityT(u) },
+    resupplying: u.resupplying,
     targetClass: u.targetClass,
     signature: u.signature,
     sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
@@ -193,7 +197,7 @@ function storesOf(u: WorldState["units"][number]): UnitView["stores"] {
       if (m.load === undefined) continue;
       const s = byWeapon.get(m.weapon) ?? { weapon: m.weapon, name: ctx?.weapons[m.weapon]?.name ?? m.weapon, rounds: 0, full: 0 };
       s.rounds += m.rounds ?? 0;
-      s.full += m.load * m.count * e.count;
+      s.full += fullRounds(e, m);
       byWeapon.set(m.weapon, s);
     }
   }
