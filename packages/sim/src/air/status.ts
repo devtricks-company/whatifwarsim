@@ -22,14 +22,24 @@ export function altitudeM(ctx: SimContext, unit: Pick<UnitState, "flight">): num
   return inTheAir(unit) ? ctx.air.cruiseAltitudeM : 0;
 }
 
-/** Height of a unit's eyes and sensors above the ground, metres. */
-export function eyeHeightM(ctx: SimContext, unit: Pick<UnitState, "flight">): number {
-  return inTheAir(unit) ? ctx.air.cruiseAltitudeM : ctx.detection.observerHeightM;
+/**
+ * Height of a unit's eyes and sensors above the ground (or the sea), metres:
+ * the cruise altitude in the air, a ship's mast height, otherwise the
+ * detection model's observer height.
+ */
+export function eyeHeightM(ctx: SimContext, unit: Pick<UnitState, "flight" | "heightM">): number {
+  if (inTheAir(unit)) return ctx.air.cruiseAltitudeM;
+  return unit.heightM ?? ctx.detection.observerHeightM;
 }
 
-/** Height above the ground of what has to be visible to see a unit, metres. */
-export function bodyHeightM(ctx: SimContext, unit: Pick<UnitState, "flight">): number {
-  return inTheAir(unit) ? ctx.air.cruiseAltitudeM : ctx.detection.targetHeightM;
+/**
+ * Height above the ground (or the sea) of what has to be visible to see a
+ * unit, metres: the cruise altitude in the air, a ship's mast height,
+ * otherwise the detection model's target height.
+ */
+export function bodyHeightM(ctx: SimContext, unit: Pick<UnitState, "flight" | "heightM">): number {
+  if (inTheAir(unit)) return ctx.air.cruiseAltitudeM;
+  return unit.heightM ?? ctx.detection.targetHeightM;
 }
 
 /**

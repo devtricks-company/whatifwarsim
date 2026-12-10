@@ -193,5 +193,44 @@
     "confidence": "unverified",
     "review": "draft",
     "notes": "One storage site of a depot: stacks of ammunition and fuel bladders, spread out against air attack. A fixed installation: it cannot move."
+  },
+  {
+    "id": "generic-frigate",
+    "name": "Generic frigate",
+    "domain": "sea",
+    "category": "frigate",
+    "targetClass": "surface-ship",
+    "signature": "very-high",
+    "maxSpeedKph": { "value": 55, "confidence": "unverified" },
+    "cruiseSpeedKph": { "value": 33, "confidence": "unverified" },
+    "heightM": { "value": 30, "confidence": "unverified" },
+    "crew": 180,
+    "weapons": [
+      { "weaponId": "generic-naval-gun", "count": 1, "load": 400 },
+      { "weaponId": "generic-sam", "count": 1, "load": 16 }
+    ],
+    "sensors": ["generic-surface-search-radar", "generic-air-search-radar"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A general-purpose frigate of about 4,000 t: a medium-calibre gun for surface targets and shore fire, and vertical-launch SAMs for air defence. Anti-ship missiles come with milestone 3 slice 2. Top speed about 30 kn, cruise speed about 18 kn. It rearms alongside a naval base."
+  },
+  {
+    "id": "generic-naval-base",
+    "name": "Generic naval base berth",
+    "domain": "land",
+    "category": "logistics",
+    "targetClass": "structure",
+    "signature": "very-high",
+    "maxSpeedKph": { "value": 0, "confidence": "unverified" },
+    "cargoCapacityT": { "value": 1500, "confidence": "unverified" },
+    "weapons": [],
+    "sensors": [],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "One berth of a naval base: a pier with its magazines and stores. A fixed installation: ships within resupply range rearm from it, and land units nearby can draw on it like a depot."
   }
 ]

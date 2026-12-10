@@ -1,0 +1,13 @@
+[
+  {
+    "id": "standard",
+    "name": "Standard naval fire model",
+    "fireShare": { "value": 0.1, "confidence": "unverified" },
+    "movingFireFactor": { "value": 0.8, "confidence": "unverified" },
+    "generic": true,
+    "sources": [{ "citation": "Development placeholder written for WhatIfSim; not yet checked against a published source." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A deliberately simple model: a ship fires like any other unit, with its own share of aimed shots and a small penalty for firing under way. Ships are not suppressed. The fire share is a calibration factor like those of the combat model, set so that a gun duel between frigates takes ten minutes or more rather than seconds."
+  }
+]

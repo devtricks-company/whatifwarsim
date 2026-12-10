@@ -1,6 +1,6 @@
 import { cellCenter, cellIndexAt } from "@whatifsim/geo/grid";
 import type { GeoPoint, SimContext, UnitState } from "../core/types";
-import { speedField, topProfileSpeedKph, landMobility } from "./speed";
+import { topSpeedKph, unitSpeedField } from "./speed";
 
 export interface RoutePlan {
   /** From the start point to the destination, or to the closest reachable point when `blocked`. */
@@ -24,13 +24,14 @@ const STEPS: readonly (readonly [number, number])[] = [
 
 /**
  * Fastest route for a unit from `from` to `to` over the baked grid (A*, 8 neighbours).
+ * Land units keep to the land (and bridges), ships to the water.
  *
  * - The cost of a step is travel time: half the step at the speed of each cell
- *   (see `speedField`), with the unit's top speed as a cap.
+ *   (see `unitSpeedField`), with the unit's top speed as a cap.
  * - No diagonal step squeezes between two impassable cells.
  * - If the destination cannot be reached, the route ends at the reachable cell
  *   closest to it and `blocked` is set.
- * - A unit standing on ground it cannot cross (e.g. dropped in the sea) may still step off it.
+ * - A unit standing on a cell it cannot cross (a land unit dropped in the sea, a ship at a quay) may still step off it.
  * - Straight runs of cells are merged into one segment.
  *
  * Without a grid, or when either point is outside it, the route is a straight line.
@@ -46,13 +47,12 @@ export function planRoute(ctx: SimContext, unit: Pick<UnitState, "mobility" | "m
 
   const { cols, rows, cellSizeM } = grid;
   const n = cols * rows;
-  const profile = ctx.movement[landMobility(unit)];
-  const kph = speedField(grid, profile);
+  const kph = unitSpeedField(ctx, grid, unit);
   const cap = unit.maxSpeedKph;
   /** Metres per second in each cell, capped by the unit's top speed. */
   const mps = new Float64Array(n);
   for (let i = 0; i < n; i++) mps[i] = Math.min(kph[i]!, cap) / 3.6;
-  const vmax = Math.min(cap, topProfileSpeedKph(profile)) / 3.6;
+  const vmax = topSpeedKph(ctx, unit) / 3.6;
   if (!(vmax > 0)) return { path: [copy(from)], blocked: true };
 
   const goalCol = goal % cols;

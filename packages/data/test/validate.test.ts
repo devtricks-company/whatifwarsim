@@ -7,7 +7,7 @@ const SOURCE = [{ citation: "test" }];
 /** No records except the real march rates (every land vehicle needs those). */
 function emptyDb(): RawDatabase {
   const mobility = loadRawDatabase().mobility;
-  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility, detection: [], combat: [], air: [], supply: [], ai: [] };
+  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility, detection: [], combat: [], air: [], naval: [], supply: [], ai: [] };
 }
 
 const weapon = {
@@ -90,11 +90,12 @@ describe("data validation", () => {
     expect(db.mobility.map((m) => m.id).sort()).toEqual([...MobilityClass.options].sort());
   });
 
-  it("has the standard detection, combat, air, supply and AI models", () => {
+  it("has the standard detection, combat, air, naval, supply and AI models", () => {
     const { db } = validateDatabase(loadRawDatabase());
     expect(db.detection.map((d) => d.id)).toContain("standard");
     expect(db.combat.map((d) => d.id)).toContain("standard");
     expect(db.air.map((d) => d.id)).toContain("standard");
+    expect(db.naval.map((d) => d.id)).toContain("standard");
     expect(db.supply.map((d) => d.id)).toContain("standard");
     expect(db.ai.map((d) => d.id)).toContain("standard");
   });
@@ -124,7 +125,8 @@ describe("data validation", () => {
 
   it("requires a cruise speed and range for aircraft, and a cruise speed within top speed", () => {
     const raw = emptyDb();
-    const aircraft = { ...platform, id: "a1", domain: "air", category: "fighter", targetClass: "fixed-wing", weapons: [] };
+    const { mobility: _m, ...airframe } = platform;
+    const aircraft = { ...airframe, id: "a1", domain: "air", category: "fighter", targetClass: "fixed-wing", weapons: [] };
     raw.platforms.push({ file: "a.json", data: [aircraft] });
     expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("aircraft need cruiseSpeedKph and rangeKm")]);
 
@@ -133,6 +135,24 @@ describe("data validation", () => {
       data: [{ ...aircraft, cruiseSpeedKph: { value: 900, confidence: "low" }, rangeKm: { value: 2000, confidence: "low" } }],
     };
     expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["cruiseSpeedKph: cruiseSpeedKph must be ≤ maxSpeedKph"]);
+  });
+
+  it("requires a ship's cruise speed and mast height, and keeps mobility classes for land and heights for ships", () => {
+    const raw = emptyDb();
+    raw.weapons.push({ file: "w.json", data: [weapon] });
+    const { mobility: _m, rangeKm: _r, fuelCapacityL: _f, ...hull } = platform;
+    const ship = { ...hull, id: "s1", domain: "sea", category: "frigate", targetClass: "surface-ship", weapons: [] };
+    raw.platforms.push({ file: "s.json", data: [ship] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("ships need cruiseSpeedKph and heightM")]);
+
+    const sailing = { ...ship, cruiseSpeedKph: { value: 30, confidence: "low" }, heightM: { value: 25, confidence: "low" } };
+    raw.platforms[0] = { file: "s.json", data: [sailing] };
+    expect(validateDatabase(raw).issues).toEqual([]);
+
+    raw.platforms[0] = { file: "s.json", data: [{ ...sailing, mobility: "foot" }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["mobility: only land platforms have a mobility class"]);
+    raw.platforms[0] = { file: "p.json", data: [{ ...platform, heightM: { value: 3, confidence: "low" } }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["heightM: only ships have a heightM"]);
   });
 
   it("accepts a weapon load (rounds carried) and rejects a zero one", () => {
@@ -149,6 +169,23 @@ describe("data validation", () => {
     const { roundWeightKg: _w, ...weightless } = weapon;
     raw.weapons.push({ file: "w.json", data: [weightless] });
     raw.platforms.push({ file: "p.json", data: [{ ...platform, weapons: [{ weaponId: "w1", count: 1, load: 40 }] }] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['weapon "w1" has a counted load but no roundWeightKg to resupply it by']);
+    // Ships rearm by weight too, alongside a naval base.
+    const { mobility: _m, rangeKm: _r, fuelCapacityL: _f, ...hull } = platform;
+    raw.platforms[0] = {
+      file: "p.json",
+      data: [
+        {
+          ...hull,
+          domain: "sea",
+          category: "frigate",
+          targetClass: "surface-ship",
+          cruiseSpeedKph: { value: 30, confidence: "low" },
+          heightM: { value: 25, confidence: "low" },
+          weapons: [{ weaponId: "w1", count: 1, load: 40 }],
+        },
+      ],
+    };
     expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['weapon "w1" has a counted load but no roundWeightKg to resupply it by']);
     // Aircraft rearm at their base: no weight needed.
     raw.platforms[0] = {

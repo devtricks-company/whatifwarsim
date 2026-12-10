@@ -134,6 +134,7 @@ function post(): void {
     name: u.name,
     mobility: u.mobility,
     maxSpeedKph: u.maxSpeedKph,
+    heightM: u.heightM,
     flight: u.flight ? { ...u.flight, base: { lon: u.flight.base.lon, lat: u.flight.base.lat } } : null,
     stores: storesOf(u),
     fuel: u.fuel,

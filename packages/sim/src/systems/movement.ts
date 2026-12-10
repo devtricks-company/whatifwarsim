@@ -4,15 +4,16 @@ import type { AttackOrder, GeoPoint, Order, SimContext, System, UnitState, World
 import { emit } from "../core/world";
 import { isFixed, reportShortages } from "../supply/levels";
 import { planRoute } from "../terrain/route";
-import { crawlSpeedKph, landMobility, unitSpeedKphAt } from "../terrain/speed";
+import { unitCrawlKph, unitSpeedKphAt } from "../terrain/speed";
 
 /**
- * Land movement along planned routes (flights fly in the `flight` system).
+ * Land and sea movement along planned routes (flights fly in the `flight` system).
  *
  * Each tick a unit carries out its first order: it follows the order's path at
  * the march rate of the cell it is in (re-read at least every half cell), so it
- * speeds up on roads and slows in forest, wetland and on slopes. Time left over
- * when an order finishes goes to the next order in the queue.
+ * speeds up on roads and slows in forest, wetland and on slopes. A ship keeps
+ * its own speed on the water. Time left over when an order finishes goes to the
+ * next order in the queue.
  *
  * An attack order follows a route toward where the side last saw the target
  * until within `standoff` × the unit's weapon range against it, then halts
@@ -148,16 +149,17 @@ function advance(ctx: SimContext, unit: UnitState, order: Order, budget: number,
 }
 
 /**
- * Rate for the next stretch: that of the cell the unit is in. On ground it
- * cannot normally cross (e.g. a corner of a lake cut by a straight segment)
- * it uses the rate of the cell it is heading for, or else its slowest rate.
+ * Rate for the next stretch: that of the cell the unit is in. On a cell it
+ * cannot normally cross (e.g. a corner of a lake, or for a ship a corner of
+ * a headland, cut by a straight segment) it uses the rate of the cell it is
+ * heading for, or else its crawl rate (`unitCrawlKph`).
  */
 function marchRateKph(ctx: SimContext, unit: UnitState, target: GeoPoint): number {
   const here = unitSpeedKphAt(ctx, unit, unit.position);
   if (here > 0) return here;
   const there = unitSpeedKphAt(ctx, unit, target);
   if (there > 0) return there;
-  return Math.min(crawlSpeedKph(ctx.movement[landMobility(unit)]), unit.maxSpeedKph);
+  return unitCrawlKph(ctx, unit);
 }
 
 function copy(p: GeoPoint): GeoPoint {

@@ -1,5 +1,20 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo/grid";
-import type { AiModel, AirModel, SupplyModel, CombatModel, DetectionModel, ElementState, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec, UnitState, WeaponTable } from "../src";
+import type {
+  AiModel,
+  AirModel,
+  SupplyModel,
+  CombatModel,
+  DetectionModel,
+  ElementState,
+  GeoPoint,
+  MovementTable,
+  NavalModel,
+  SensorSpec,
+  SimContext,
+  UnitSpec,
+  UnitState,
+  WeaponTable,
+} from "../src";
 
 /** Round numbers: 36 km/h = 10 m/s, 18 = 5 m/s, 7.2 = 2 m/s, 3.6 = 1 m/s. */
 export const TEST_TABLE: MovementTable = {
@@ -29,7 +44,14 @@ export const TEST_WEAPONS: WeaponTable = {
   aam: { name: "AAM", minRangeM: 1000, maxRangeM: 40000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false, roundKg: 10 },
   bomb: { name: "Bomb", minRangeM: 0, maxRangeM: 10000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.5 }, indirect: false, roundKg: 10 },
   sam: { name: "SAM", minRangeM: 2000, maxRangeM: 30000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false, roundKg: 10 },
+  naval: { name: "Naval gun", minRangeM: 0, maxRangeM: 15000, ratePerMin: 4, pk: { "surface-ship": 0.1, "heavy-armor": 0.1 }, indirect: false, roundKg: 10 },
 };
+
+/** Round numbers: half of a ship's rate of fire is aimed, and under way it hits half as often. */
+export const TEST_NAVAL: NavalModel = { fireShare: 0.5, movingFireFactor: 0.5 };
+
+/** 60 km surface search radar that sees ships. */
+export const SURFACE_RADAR: SensorSpec = { name: "surface radar", rangeM: 60000, detects: ["surface-ship"], lineOfSight: true };
 
 /** Round numbers: 1 km supply range, a minute per handover, full in an hour, low at 25 %. */
 export const TEST_SUPPLY: SupplyModel = {
@@ -106,6 +128,29 @@ export function strikers(count: number): ElementState {
   return { platform: "striker", name: "Striker", targetClass: "fixed-wing", count, initial: count, weapons: [{ weapon: "bomb", count: 1, load: 2 }] };
 }
 
+/** `count` frigates with one naval gun each. */
+export function frigates(count: number): ElementState {
+  return { platform: "frigate", name: "Frigate", targetClass: "surface-ship", count, initial: count, weapons: [{ weapon: "naval", count: 1 }] };
+}
+
+/** A ship unit: 36 km/h (10 m/s), a 25 m mast. */
+export function shipUnit(id: string, position: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {
+  return {
+    id,
+    side: "attacker",
+    name: id,
+    position,
+    mobility: "sea",
+    maxSpeedKph: 36,
+    heightM: 25,
+    targetClass: "surface-ship",
+    signature: "high",
+    sensors: [],
+    elements: [],
+    ...extra,
+  };
+}
+
 /** `count` SAM launchers (ammunition not counted, as for every land weapon). */
 export function sams(count: number): ElementState {
   return { platform: "launcher", name: "Launcher", targetClass: "light-armor", count, initial: count, weapons: [{ weapon: "sam", count: 1 }] };
@@ -167,8 +212,9 @@ export function ctxWith(
   air: AirModel = TEST_AIR,
   supply: SupplyModel = TEST_SUPPLY,
   ai: AiModel = TEST_AI,
+  naval: NavalModel = TEST_NAVAL,
 ): SimContext {
-  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat, air, supply, ai };
+  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat, air, naval, supply, ai };
 }
 
 export function at(grid: TheaterGrid, col: number, row: number): GeoPoint {
@@ -198,7 +244,20 @@ export function samplePath(path: readonly GeoPoint[], stepsPerSegment = 200): Ge
 
 /** A land unit as it is inside a world: no orders, unsuppressed. */
 export function live(spec: UnitSpec): UnitState {
-  return { ...spec, orders: [], suppression: 0, broken: false, firing: [], flight: null, fuelRangeKm: null, fuel: null, cargo: null, resupplying: null, shortages: {} };
+  return {
+    ...spec,
+    heightM: spec.heightM ?? null,
+    orders: [],
+    suppression: 0,
+    broken: false,
+    firing: [],
+    flight: null,
+    fuelRangeKm: null,
+    fuel: null,
+    cargo: null,
+    resupplying: null,
+    shortages: {},
+  };
 }
 
 export function landUnit(id: string, position: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {

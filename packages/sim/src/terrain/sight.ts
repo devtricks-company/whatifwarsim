@@ -1,6 +1,7 @@
 import { cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo/grid";
-import { EARTH_RADIUS_M } from "../core/geo";
-import type { GeoPoint, TerrainKey } from "../core/types";
+import { bodyHeightM, eyeHeightM } from "../air/status";
+import { distanceM, EARTH_RADIUS_M } from "../core/geo";
+import type { GeoPoint, SimContext, TerrainKey, UnitState } from "../core/types";
 import { terrainKeyOf } from "./speed";
 
 /** Standard atmospheric refraction bends sight lines as if the Earth were 4/3 as large. */
@@ -60,6 +61,37 @@ export function lineOfSight(
     if (ground(i) + cover(i) + bulge > za + (zb - za) * f) return false;
   }
   return true;
+}
+
+/**
+ * Furthest apart two points at these heights above a smooth sea-level Earth
+ * can be and still see each other, metres: each sees √(2 × R × h) to its
+ * horizon, with R the Earth's radius stretched by standard refraction. Two
+ * 30 m masts see each other at about 45 km; a 3 m observer sees a 2.5 m
+ * target at about 14 km.
+ */
+export function horizonM(fromHeightM: number, toHeightM: number): number {
+  return Math.sqrt(2 * EFFECTIVE_EARTH_RADIUS_M * Math.max(0, fromHeightM)) + Math.sqrt(2 * EFFECTIVE_EARTH_RADIUS_M * Math.max(0, toHeightM));
+}
+
+type Viewpoint = Pick<UnitState, "position" | "flight" | "heightM">;
+
+/**
+ * Whether `observer` has a clear sight line to `target`, from its eyes (a
+ * ship's mast, an aircraft's altitude) to the part of it that has to show.
+ * Where the baked grid covers both, `lineOfSight` decides (terrain, cover and
+ * the Earth's curvature). Elsewhere, or without a grid, the Earth is taken as
+ * a smooth sphere at sea level, so only the horizon can hide a unit
+ * (`horizonM`, over the great-circle distance like every range).
+ */
+export function clearSight(ctx: SimContext, observer: Viewpoint, target: Viewpoint): boolean {
+  const from = eyeHeightM(ctx, observer);
+  const to = bodyHeightM(ctx, target);
+  const grid = ctx.grid;
+  if (grid && cellIndexAt(grid, observer.position) >= 0 && cellIndexAt(grid, target.position) >= 0) {
+    return lineOfSight(grid, ctx.detection.clutterHeightM, observer.position, from, target.position, to);
+  }
+  return distanceM(observer.position, target.position) <= horizonM(from, to);
 }
 
 /**

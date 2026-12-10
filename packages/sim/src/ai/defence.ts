@@ -1,6 +1,7 @@
 import { strength } from "../combat/strength";
 import { distanceM, interpolateGreatCircle } from "../core/geo";
 import type { Contact, GeoPoint, SideAi, SideId, SimContext, UnitState, WorldState } from "../core/types";
+import { isShip } from "../naval/status";
 import { applyCommand, orderProblem, plannedEnd, type AiReason, type OrderSpec } from "../orders/commands";
 import { cargoCapacityT, isFixed, isShort, lowestLevel } from "../supply/levels";
 
@@ -113,14 +114,15 @@ function reviewSupplyUnit(
     order(unit, [{ kind: "move", to }], "resupply", client.id);
     return;
   }
-  const busy = own.some((u) => u !== unit && !u.flight && !isFixed(u) && isShort(u) && distanceM(u.position, unit.position) <= ctx.supply.rangeM);
+  const busy = own.some((u) => u !== unit && !u.flight && !isFixed(u) && !isShip(u) && isShort(u) && distanceM(u.position, unit.position) <= ctx.supply.rangeM);
   if (!busy && distanceM(unit.position, post) > ctx.ai.postToleranceM) order(unit, [{ kind: "move", to: post }], "return");
 }
 
 /**
  * Land units (not supply units or installations) at a halt, not broken, whose
  * fuel or any ammunition is below the resupply level and that no supply
- * source with stock reaches, or will reach once its orders are done.
+ * source with stock reaches, or will reach once its orders are done. Ships
+ * are left out: only a naval base can rearm them.
  */
 function unitsToResupply(world: WorldState, ctx: SimContext, own: readonly UnitState[]): UnitState[] {
   const sources = own.filter((u) => u.cargo !== null && u.cargo > 0 && !u.broken && !u.flight);
@@ -128,6 +130,7 @@ function unitsToResupply(world: WorldState, ctx: SimContext, own: readonly UnitS
     (u) =>
       !u.flight &&
       !isFixed(u) &&
+      !isShip(u) &&
       u.cargo === null &&
       !u.broken &&
       u.orders.length === 0 &&

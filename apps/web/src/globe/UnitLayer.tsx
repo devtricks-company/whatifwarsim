@@ -34,7 +34,8 @@ const LAST_KNOWN_TEXT = Color.fromCssColorString("#b8c0cc");
 
 /**
  * Draws the current run's units, interpolated smoothly between simulation
- * ticks: land units as dots, flights as a delta wing pointing where they fly.
+ * ticks: land units as dots, flights as a delta wing pointing where they fly,
+ * ships as a hull pointing where they sail, installations as squares.
  * The selected unit is drawn larger with a white outline. Flights on the
  * ground are not drawn (the airbase layer marks their base).
  *
@@ -58,7 +59,13 @@ export function UnitLayer({ viewer }: { viewer: Viewer }) {
         id: `unit:${u.id}`,
         name: u.name,
         position: new CallbackPositionProperty((_time, result) => displayPosition(u.id, result), false),
-        ...(u.flight ? { billboard: aircraftBillboard(u) } : isFixed(u) ? { billboard: installationBillboard(u) } : { point: landPoint(u) }),
+        ...(u.flight
+          ? { billboard: headingBillboard(u, aircraftIcon) }
+          : u.mobility === "sea"
+            ? { billboard: headingBillboard(u, shipIcon) }
+            : isFixed(u)
+              ? { billboard: installationBillboard(u) }
+              : { point: landPoint(u) }),
         label: {
           show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
           text: new CallbackProperty(() => labelText(u, sightOf(u.id)), false),
@@ -103,11 +110,12 @@ function landPoint(u: UnitView) {
   };
 }
 
-function aircraftBillboard(u: UnitView) {
+/** An icon that points the way the unit last moved (a flight, a ship), turning as it turns. */
+function headingBillboard(u: UnitView, icon: (side: SideId, selected: boolean, faded: boolean) => string) {
   let heading = 0;
   return {
     show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
-    image: new CallbackProperty(() => aircraftIcon(u.side, isSelected(u.id), sightOf(u.id).kind === "lastKnown"), false),
+    image: new CallbackProperty(() => icon(u.side, isSelected(u.id), sightOf(u.id).kind === "lastKnown"), false),
     // Cesium turns billboards counter-clockwise; a heading turns clockwise from north.
     rotation: new CallbackProperty(() => {
       heading = headingOf(u.id) ?? heading;
@@ -155,6 +163,22 @@ export function aircraftIcon(side: SideId, selected: boolean, faded: boolean): s
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">` +
       `<path d="M12 2 L21 20 L12 16 L3 20 Z" fill="${SIDE_COLORS[side].toCssHexString()}" fill-opacity="${faded ? LAST_KNOWN_ALPHA : 1}" ` +
+      `stroke="${selected ? "#ffffff" : "#000000"}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    iconCache.set(key, url);
+  }
+  return url;
+}
+
+/** A ship's hull seen from above, bow up, in the side's colour; larger with a white outline when selected, faded at a last known position. */
+export function shipIcon(side: SideId, selected: boolean, faded: boolean): string {
+  const key = `ship:${side}:${selected}:${faded}`;
+  let url = iconCache.get(key);
+  if (!url) {
+    const size = selected ? 30 : 24;
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">` +
+      `<path d="M12 1 L17 8 L17 21 Q12 23.5 7 21 L7 8 Z" fill="${SIDE_COLORS[side].toCssHexString()}" fill-opacity="${faded ? LAST_KNOWN_ALPHA : 1}" ` +
       `stroke="${selected ? "#ffffff" : "#000000"}" stroke-width="2" stroke-linejoin="round"/></svg>`;
     url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     iconCache.set(key, url);

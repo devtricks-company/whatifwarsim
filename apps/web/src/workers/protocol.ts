@@ -1,12 +1,12 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { Command, Contact, FireRecord, FlightState, GeoPoint, MobilityClass, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
+import type { Command, Contact, FireRecord, FlightState, GeoPoint, Mobility, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
 
 /** Speed multipliers offered in the UI (simulated seconds per wall-clock second). */
 export const SPEEDS = [1, 10, 60, 300, 900, 3600] as const;
 export const DEFAULT_SPEED = 60;
 export const MAX_SPEED = 3600;
 
-/** Static rules the engine needs besides the world and the baked grid (march rates, detection, weapons, combat, flights). */
+/** Static rules the engine needs besides the world and the baked grid (march rates, detection, weapons, combat, flights, ships, supply, AI). */
 export type SimRules = Omit<SimContext, "grid">;
 
 /** Messages from the UI to the simulation worker. */
@@ -44,9 +44,12 @@ export interface UnitView {
   id: string;
   side: SideId;
   name: string;
-  /** How it moves over the ground; null for aircraft and fixed installations. */
-  mobility: MobilityClass | null;
+  /** How it moves: over the ground by its mobility class, or by sea; null for aircraft and fixed installations. */
+  mobility: Mobility | null;
+  /** Top speed; for a ship, the speed it sails at. */
   maxSpeedKph: number;
+  /** Ships: mast height above the waterline, metres (decides its horizon); null for anything else. */
+  heightM: number | null;
   /** Aircraft only: its base, fuel and where it is in its sortie. Null for land units. */
   flight: FlightState | null;
   /** Weapons with a counted load: shots left, and a full load for the platforms left. */

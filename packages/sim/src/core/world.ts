@@ -28,6 +28,7 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
       return {
         ...u,
         position,
+        heightM: u.heightM ?? null,
         orders: [],
         suppression: 0,
         broken: false,

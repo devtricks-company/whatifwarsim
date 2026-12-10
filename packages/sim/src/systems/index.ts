@@ -23,7 +23,9 @@ import { supply } from "./supply";
  * air defence (slice 4; `flight` runs right after land movement), supply: counted
  * ammunition and fuel, supply units and depots (slice 5; `supply` runs last, after the shooting),
  * a computer opponent playing a basic defence (slice 6; `ai` runs first, so its orders apply at once).
- * The rest arrive in later slices and milestone 3.
+ * Milestone 3 slice 1: ships sail on water routes in the `movement` system, see as far as the
+ * horizon from their masts, fire with the naval model's shares and rearm at naval bases.
+ * The rest arrive in later slices.
  * Each system is a `System` from ../core/types.
  */
 export const SYSTEMS: readonly System[] = [ai, movement, flight, sensors, combat, supply];

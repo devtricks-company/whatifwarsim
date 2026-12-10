@@ -12,9 +12,9 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - **Plain data.** `WorldState` must stay JSON-serialisable so it can be posted to/from workers, saved, and hashed.
 - **Fixed step.** Each `step()` advances `world.tickSeconds` of simulated time (default 5 s). Rendering interpolates between ticks.
 - **Speed never changes results.** In live play the wall clock and speed only decide *how many* ticks run (`ticksDue`), never what happens in them; a test checks that pauses and speed changes give the same state hash.
-- **Static data stays outside the world.** Systems get a `SimContext` beside `WorldState`: the baked `TheaterGrid`, the march-rate table, the detection model, the weapon table, the combat model, the air model, the supply model and the AI model. They are not cloned or hashed every tick; a run is reproducible only with the same context.
+- **Static data stays outside the world.** Systems get a `SimContext` beside `WorldState`: the baked `TheaterGrid`, the march-rate table, the detection model, the weapon table, the combat model, the air model, the naval model, the supply model and the AI model. They are not cloned or hashed every tick; a run is reproducible only with the same context.
 - **Orders enter only through commands.** `applyCommand` is called between ticks and logs a `command` event, so a run replays exactly from its start state and `commandsFromEvents(world.events)`. The computer gives orders the same way, marked `by: "ai"`; `commandsFromEvents` leaves those out, because a replay makes them again.
-- **No trigonometry in route planning or line of sight.** Both use only + − × ÷ and √ with fixed tie-breaks, so every machine plans the same route and sees the same things.
+- **No trigonometry in route planning or line of sight over the grid.** Both use only + − × ÷ and √ with fixed tie-breaks, so every machine plans the same route and sees the same things. Off the grid, sight is limited by the horizon over the great-circle distance, like every range.
 - **Fog of war is part of the world.** Each side's contacts live in `WorldState.contacts` (hashed and replayed like everything else). Spotting draws from the world RNG at fixed scan times; which side the UI shows is display only.
 - **Units fire only at what their side sees.** Combat targets are contacts in sight; direct fire also needs the shooter's own line of sight, artillery does not. All units fire in the same round and losses land together afterwards, so the order units are listed in never decides who shoots first.
 
@@ -37,6 +37,16 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - Sight and range between a flight and anything else are **slant**: √(ground distance² + height difference²). Line of sight is taken from and to the aircraft's altitude. Aircraft get no cover or concealment from the ground below, are not suppressed, and do not suffer the moving-fire penalty.
 - Shots from the air use `airborneFireShare`; ground fire at aircraft uses `airDefenseShare`, both in place of the direct/indirect shares.
 - A broken flight drops its orders, flies home and cannot be sent out again.
+
+## Naval model
+
+- A **ship unit** (`mobility: "sea"`) is one ship or a group sailing together. It moves in the `movement` system like a land unit, but its routes keep to **water** cells (a bridge does not stop it), and it sails at its own speed everywhere, `maxSpeedKph`: its slowest ship's cruise speed. Sent to a point on land it stops at the closest water it can reach; a ship on a cell the grid calls land (a quay) can still put to sea. Without a grid it sails in straight lines, as land units then drive.
+- Ships burn no fuel: their range is thousands of kilometres, far beyond any theater.
+- Each ship unit has a **mast height**, `heightM` (its tallest ship's main radar above the waterline). Its sensors look from there, and it is also how high the ship shows above the horizon. Other units use the detection model's observer and target heights; aircraft their cruise altitude.
+- **The horizon.** Over the baked grid, sight lines already follow the Earth's curvature (standard refraction: 4/3 of the Earth's radius), with water flat at sea level. Off the grid, or without one, the Earth is a smooth sphere: two units see each other up to `horizonM(eye, body)` = √(2R·h₁) + √(2R·h₂) apart. Two 30 m masts see each other at about 45 km, so the horizon, not the radar, usually decides when ships find each other; aircraft at altitude see ships much further.
+- **Fire.** Ships fire through the combat system like any unit: at ships, boats, aircraft and targets ashore within reach. Their shots use the naval model's `fireShare` (at aircraft, the air model's `airDefenseShare`), and under way the naval `movingFireFactor` in place of the combat model's. A ship has no cover at sea and is never suppressed; a group whose strength falls below the breakpoint is broken like any unit.
+- **Naval bases.** A naval base is a fixed installation with cargo, like a depot, on the coast. A ship at a halt and out of combat rearms from the nearest depot or base within the supply range (by weight, as land units do); supply units cannot reach ships, and the computer never sends them.
+- Known limits: no water depth or draught (the terrain tiles' sea floor is too coarse near the coast), no sea state, no submarines, and a ship's mast height stands in for its whole silhouette.
 
 ## Supply model
 
@@ -67,11 +77,12 @@ src/core/      world state, fixed-step loop, seeded RNG, events, state hash,
                wall-clock tick scheduling for live play (clock.ts), great-circle helpers
 src/air/       flight status helpers: in play, altitude, slant range, rounds left, rearming, time home
 src/supply/    supply levels: fixed installations, full loads, cargo and fuel capacity, shortage reports
+src/naval/     ship status (isShip)
 src/combat/    unit strength and weapon reach
-src/terrain/   march rate per grid cell (land cover, roads, slope), A* route planning,
-               line of sight (terrain, forest and buildings, Earth curvature)
+src/terrain/   march rate per grid cell (land cover, roads, slope; water for ships), A* route planning,
+               line of sight (terrain, forest and buildings, Earth curvature), the horizon
 src/orders/    orders (move, attack, patrol) and commands (setOrders / addOrders / setAi), replay from the event log
-src/systems/   ai (the computer's orders for the sides it plays), movement (land units along
+src/systems/   ai (the computer's orders for the sides it plays), movement (land units and ships along
                planned routes, closing on attack targets), flight (take-off, patrols, strikes, fuel,
                landing and turnaround), sensors and fog of war (each side's contacts), combat (direct
                and indirect fire, air-to-air, air-to-ground and air defence, suppression, breaking),

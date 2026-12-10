@@ -9,9 +9,9 @@ const TERRAIN_KEY: Record<Exclude<TerrainClass, typeof TerrainClass.Water>, Terr
   [TerrainClass.Rough]: "rough",
 };
 
-/** A land unit's mobility class. Aircraft have none: they never move over the ground, and asking is a bug. */
+/** A land unit's mobility class. Aircraft, ships and installations have none: they never move over the ground, and asking is a bug. */
 export function landMobility(unit: Pick<UnitState, "mobility">): MobilityClass {
-  if (unit.mobility === null) throw new Error("Aircraft do not move over the ground.");
+  if (unit.mobility === null || unit.mobility === "sea") throw new Error("Only land units move over the ground.");
   return unit.mobility;
 }
 
@@ -27,6 +27,7 @@ export function terrainKeyOf(t: TerrainClass): TerrainKey | null {
  */
 const slopeCache = new WeakMap<TheaterGrid, Float64Array>();
 const speedCache = new WeakMap<TheaterGrid, WeakMap<MobilityProfile, Float64Array>>();
+const seaCache = new WeakMap<TheaterGrid, Float64Array>();
 
 /**
  * Steepness of every land cell (rise over run), from the elevation of its land
@@ -89,6 +90,46 @@ export function speedField(grid: TheaterGrid, profile: MobilityProfile): Float64
   return speed;
 }
 
+/**
+ * Where ships can sail: no limit of its own on every water cell (a ship keeps
+ * its own speed there, bridge or not), 0 on land. A ship's speed is applied
+ * as the cap, as a land unit's top speed caps its march rates.
+ */
+export function seaField(grid: TheaterGrid): Float64Array {
+  let sea = seaCache.get(grid);
+  if (sea) return sea;
+  const n = grid.cols * grid.rows;
+  sea = new Float64Array(n);
+  for (let i = 0; i < n; i++) sea[i] = grid.terrain[i] === TerrainClass.Water ? Infinity : 0;
+  seaCache.set(grid, sea);
+  return sea;
+}
+
+/**
+ * Speed in every cell for a unit, km/h, before its own top speed caps it:
+ * the march rates of its mobility class for a land unit (`speedField`), the
+ * water for a ship (`seaField`).
+ */
+export function unitSpeedField(ctx: SimContext, grid: TheaterGrid, unit: Pick<UnitState, "mobility">): Float64Array {
+  return unit.mobility === "sea" ? seaField(grid) : speedField(grid, ctx.movement[landMobility(unit)]);
+}
+
+/** Fastest a unit can go anywhere, km/h: its top speed, or less if its march rates never reach it. */
+export function topSpeedKph(ctx: SimContext, unit: Pick<UnitState, "mobility" | "maxSpeedKph">): number {
+  if (unit.mobility === "sea") return unit.maxSpeedKph;
+  return Math.min(unit.maxSpeedKph, topProfileSpeedKph(ctx.movement[landMobility(unit)]));
+}
+
+/**
+ * Speed for getting a unit off a cell it cannot normally cross, km/h: a land
+ * unit's slowest rate (`crawlSpeedKph`); a ship's own speed (a quay, or a
+ * sliver of coast the grid calls land).
+ */
+export function unitCrawlKph(ctx: SimContext, unit: Pick<UnitState, "mobility" | "maxSpeedKph">): number {
+  if (unit.mobility === "sea") return unit.maxSpeedKph;
+  return Math.min(crawlSpeedKph(ctx.movement[landMobility(unit)]), unit.maxSpeedKph);
+}
+
 /** Fastest rate a profile allows anywhere, km/h. */
 export function topProfileSpeedKph(profile: MobilityProfile): number {
   return Math.max(profile.roadKph, ...Object.values(profile.terrainKph));
@@ -101,12 +142,12 @@ export function crawlSpeedKph(profile: MobilityProfile): number {
 }
 
 /**
- * March rate of a unit at a point, km/h (capped by its top speed). Without a
- * grid, or outside it, the unit moves at its open-ground rate.
+ * March rate of a unit at a point, km/h (capped by its top speed); for a
+ * ship, its speed on water and 0 on land. Without a grid, or outside it, a
+ * land unit moves at its open-ground rate and a ship as if on open water.
  */
 export function unitSpeedKphAt(ctx: SimContext, unit: Pick<UnitState, "mobility" | "maxSpeedKph">, p: GeoPoint): number {
-  const profile = ctx.movement[landMobility(unit)];
   const index = ctx.grid ? cellIndexAt(ctx.grid, p) : -1;
-  const kph = index >= 0 ? speedField(ctx.grid!, profile)[index]! : profile.terrainKph.open;
-  return Math.min(kph, unit.maxSpeedKph);
+  if (index < 0) return unit.mobility === "sea" ? unit.maxSpeedKph : Math.min(ctx.movement[landMobility(unit)].terrainKph.open, unit.maxSpeedKph);
+  return Math.min(unitSpeedField(ctx, ctx.grid!, unit)[index]!, unit.maxSpeedKph);
 }

@@ -33,5 +33,6 @@ describe("formatMobility", () => {
     expect(formatMobility("foot", 5)).toBe("On foot, up to 5 km/h");
     expect(formatMobility("tracked", 60)).toBe("Tracked, up to 60 km/h");
     expect(formatMobility(null, 2000)).toBe("Flies, up to 2,000 km/h");
+    expect(formatMobility("sea", 33)).toBe("Sails at 33 km/h (18 kn), on water only");
   });
 });

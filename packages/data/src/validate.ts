@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { AiDoctrine, AirModel, CombatModel, CountryInventory, DetectionModel, MobilityProfile, Platform, Sensor, SupplyModel, UnitTemplate, Weapon } from "./schema";
+import { AiDoctrine, AirModel, CombatModel, CountryInventory, DetectionModel, MobilityProfile, NavalModel, Platform, Sensor, SupplyModel, UnitTemplate, Weapon } from "./schema";
 
 export const COLLECTION_SCHEMAS = {
   platforms: Platform,
@@ -11,6 +11,7 @@ export const COLLECTION_SCHEMAS = {
   detection: DetectionModel,
   combat: CombatModel,
   air: AirModel,
+  naval: NavalModel,
   supply: SupplyModel,
   ai: AiDoctrine,
 } as const;
@@ -28,6 +29,7 @@ export const COLLECTION_DIRS: Record<CollectionName, string> = {
   detection: "detection",
   combat: "combat",
   air: "air",
+  naval: "naval",
   supply: "supply",
   ai: "ai",
 };
@@ -51,6 +53,7 @@ export interface Database {
   detection: DetectionModel[];
   combat: CombatModel[];
   air: AirModel[];
+  naval: NavalModel[];
   supply: SupplyModel[];
   ai: AiDoctrine[];
 }
@@ -84,6 +87,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   const detection = parseFiles(raw.detection, DetectionModel, issues);
   const combat = parseFiles(raw.combat, CombatModel, issues);
   const air = parseFiles(raw.air, AirModel, issues);
+  const naval = parseFiles(raw.naval, NavalModel, issues);
   const supply = parseFiles(raw.supply, SupplyModel, issues);
   const ai = parseFiles(raw.ai, AiDoctrine, issues);
 
@@ -96,6 +100,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   uniqueKeys(detection, (r) => r.id, "detection model", issues);
   uniqueKeys(combat, (r) => r.id, "combat model", issues);
   uniqueKeys(air, (r) => r.id, "air model", issues);
+  uniqueKeys(naval, (r) => r.id, "naval model", issues);
   uniqueKeys(supply, (r) => r.id, "supply model", issues);
   uniqueKeys(ai, (r) => r.id, "AI doctrine", issues);
   const weaponById = new Map(weapons.map((w) => [w.record.id, w.record]));
@@ -103,8 +108,8 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   for (const { file, record } of platforms) {
     for (const w of record.weapons) {
       if (!weaponIds.has(w.weaponId)) issues.push({ file, record: record.id, message: `unknown weapon "${w.weaponId}"` });
-      // Land units are resupplied by weight.
-      else if (record.domain === "land" && w.load !== undefined && !weaponById.get(w.weaponId)?.roundWeightKg) {
+      // Land units and ships are resupplied by weight (ships at a depot or naval base); aircraft rearm at their base.
+      else if ((record.domain === "land" || record.domain === "sea") && w.load !== undefined && !weaponById.get(w.weaponId)?.roundWeightKg) {
         issues.push({ file, record: record.id, message: `weapon "${w.weaponId}" has a counted load but no roundWeightKg to resupply it by` });
       }
     }
@@ -138,6 +143,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
       detection: strip(detection),
       combat: strip(combat),
       air: strip(air),
+      naval: strip(naval),
       supply: strip(supply),
       ai: strip(ai),
     },

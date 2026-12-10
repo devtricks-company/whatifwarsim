@@ -1,4 +1,4 @@
-import type { FlightState } from "@whatifsim/sim";
+import { horizonM, type FlightState } from "@whatifsim/sim";
 import { useEffect } from "react";
 import { unitIndex } from "../globe/UnitLayer";
 import { useRunStore, type ViewMode } from "../state/runStore";
@@ -188,6 +188,7 @@ function SelectedUnit() {
   const hold = () => simClient.command({ kind: "setOrders", unit: unit.id, orders: [] });
   const f = unit.flight;
   const fixed = isFixed(unit);
+  const ship = unit.mobility === "sea";
   const byComputer = ai?.[unit.side] ?? false;
   const sideName = unit.side === "attacker" ? "attacker" : "defender";
   const fuel = formatFuel(unit);
@@ -225,6 +226,12 @@ function SelectedUnit() {
           <>
             <dt>Moves</dt>
             <dd>{fixed ? "Never: a fixed installation" : formatMobility(unit.mobility, unit.maxSpeedKph)}</dd>
+            {ship && unit.heightM !== null && (
+              <>
+                <dt>Horizon</dt>
+                <dd>About {Math.round(horizonM(unit.heightM, unit.heightM) / 1000)} km against a ship of its height: its radar reaches further, but not past the curve of the sea</dd>
+              </>
+            )}
             {fuel && (
               <>
                 <dt>Fuel</dt>
@@ -343,8 +350,15 @@ function SelectedUnit() {
         </p>
       ) : fixed ? (
         <p className="hint">
-          Friendly units within {supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its stock, and supply
-          units reload their cargo here. Esc: deselect.
+          Friendly units within {supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its stock (ships
+          rearm here too), and supply units reload their cargo here. Esc: deselect.
+        </p>
+      ) : ship ? (
+        <p className="hint">
+          Right-click open water: sail there, on a route that keeps to the water (a point on land: the closest water it can reach). Right-click an enemy unit
+          your side has spotted: attack it. Shift + right-click: add after the current orders. Esc: deselect. The dashed ring is the reach of its best sensor
+          against a large target; at sea the horizon cuts that short. It fires on its own at any enemy its side sees in range, and rearms at a halt, out of
+          the fight, within {supplyKm} km of a friendly naval base or depot.
         </p>
       ) : (
         <p className="hint">

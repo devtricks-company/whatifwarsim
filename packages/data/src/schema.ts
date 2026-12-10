@@ -171,7 +171,7 @@ export const Platform = z
     signature: Signature,
     /** Top speed; 0 for a fixed installation (a land platform with no mobility class, e.g. a supply depot). */
     maxSpeedKph: sourced(z.number().nonnegative()),
-    /** Aircraft: speed on a mission (transit and patrol), well below top speed. */
+    /** Aircraft: speed on a mission (transit and patrol), well below top speed. Ships: the economical speed they sail at. */
     cruiseSpeedKph: sourced(z.number().positive()).optional(),
     /** Distance it can fly or drive on internal fuel. For aircraft, with the cruise speed, this sets how long a flight can stay up. */
     rangeKm: sourced(z.number().positive()).optional(),
@@ -181,6 +181,11 @@ export const Platform = z
     cargoCapacityT: sourced(z.number().positive()).optional(),
     /** Land platforms only: which march rates apply. None: a fixed installation that cannot move. */
     mobility: MobilityClass.optional(),
+    /**
+     * Ships only: height of its main radar above the waterline, metres. Its sensors look from there, and it is also the
+     * height an enemy has to see over the horizon (a simplification: the mast shows before the hull does).
+     */
+    heightM: sourced(z.number().positive()).optional(),
     crew: z.number().int().nonnegative().optional(),
     weapons: z
       .array(
@@ -214,6 +219,18 @@ export const Platform = z
   .refine((p) => (p.mobility !== "tracked" && p.mobility !== "wheeled") || (p.rangeKm !== undefined && p.fuelCapacityL !== undefined), {
     message: "land vehicles need rangeKm and fuelCapacityL (they decide how far it drives and how much fuel it takes)",
     path: ["fuelCapacityL"],
+  })
+  .refine((p) => p.domain === "land" || p.mobility === undefined, {
+    message: "only land platforms have a mobility class",
+    path: ["mobility"],
+  })
+  .refine((p) => p.domain !== "sea" || (p.cruiseSpeedKph !== undefined && p.heightM !== undefined), {
+    message: "ships need cruiseSpeedKph and heightM (the speed they sail at, and how far over the horizon they see and are seen)",
+    path: ["heightM"],
+  })
+  .refine((p) => p.domain === "sea" || p.heightM === undefined, {
+    message: "only ships have a heightM",
+    path: ["heightM"],
   });
 export type Platform = z.infer<typeof Platform>;
 
@@ -380,6 +397,25 @@ export const AirModel = z.object({
   ...recordMeta,
 });
 export type AirModel = z.infer<typeof AirModel>;
+
+/**
+ * How ships fight: the assumptions behind naval fire. Ships sail on water only,
+ * at their cruise speed; their sensors look from their mast height, so the
+ * horizon limits what they see. The engine uses the record with id "standard".
+ */
+export const NavalModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /**
+   * Share of a ship's weapons' rate of fire that becomes aimed shots at ships, boats and targets ashore (fire at
+   * aircraft uses the air model's air defence share instead).
+   */
+  fireShare: Fraction,
+  /** Kill-chance factor when a ship fires under way (stabilised mounts and fire control lose little). */
+  movingFireFactor: Fraction,
+  ...recordMeta,
+});
+export type NavalModel = z.infer<typeof NavalModel>;
 
 /**
  * How land units are kept supplied. Units carry counted ammunition and fuel;

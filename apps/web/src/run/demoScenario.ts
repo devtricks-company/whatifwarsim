@@ -1,5 +1,5 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
-import { applyCommand, createWorld, type GeoPoint, type SideId, type SimContext, type WorldState } from "@whatifsim/sim";
+import { applyCommand, createWorld, distanceM, type GeoPoint, type SideId, type SimContext, type WorldState } from "@whatifsim/sim";
 import { templateUnit } from "./simRules";
 
 export interface DemoArea {
@@ -20,9 +20,9 @@ interface DemoUnit {
   name: string;
   /** Unit template in packages/data: its platforms decide how it moves, fights, is seen and sees. */
   template: string;
-  /** Where a land unit starts; a flight's base. */
+  /** Where a land unit or ship starts; a flight's base. */
   position: GeoPoint;
-  /** Land units: where it is sent at H-hour. */
+  /** Land units and ships: where it is sent at H-hour. */
   to?: GeoPoint;
   /** Flights: where it patrols from H-hour. */
   patrol?: GeoPoint;
@@ -47,13 +47,19 @@ interface DemoUnit {
  * a strike flight waiting at its base for the player to send it. Each side's
  * airbase lies outside the area, beyond its own edge.
  *
+ * At sea (only with a baked theater that has a sea of at least
+ * `MIN_SEA_KM2`), each side has a naval base on the stretch of that sea's
+ * coast nearest its own side, and its ships start on the open water off it:
+ * the attacker's surface action group of two frigates, sent at H-hour toward
+ * the defender's frigate, which waits off its own base.
+ *
  * The computer plays the defender (a basic defence: it holds its positions,
  * engages attackers that come near, falls back when broken and keeps its
  * units supplied); the player can take it over at any time.
  *
  * Units fire at whatever enemy their side sees in range. With a baked grid,
- * every land unit and destination is moved onto the nearest land. Real forces
- * come with the full editor (milestone 4).
+ * every land unit and destination is moved onto the nearest land, and ships
+ * onto open water. Real forces come with the full editor (milestone 4).
  */
 export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_AREA, seed = DEMO_SEED): WorldState {
   const at = (fx: number, fy: number): GeoPoint => ({ lon: area.west + fx * (area.east - area.west), lat: area.south + fy * (area.north - area.south) });
@@ -76,6 +82,7 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
     { id: "a-fighters", side: "attacker", name: "Attacker fighters", template: "generic-fighter-flight", position: base(-0.3), patrol: point(0.15, 0.5) },
     { id: "a-strike", side: "attacker", name: "Attacker strike aircraft", template: "generic-strike-flight", position: base(-0.3) },
     { id: "d-fighters", side: "defender", name: "Defender fighters", template: "generic-fighter-flight", position: base(1.3), patrol: point(0.8, 0.5) },
+    ...navalUnits(ctx.grid, at(0, 0.5), at(1, 0.5)),
   ];
 
   const world = createWorld({
@@ -91,6 +98,117 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
     if (u.patrol) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "patrol", to: u.patrol }] });
   }
   return world;
+}
+
+/** Smallest sea the demo puts ships on, km². */
+export const MIN_SEA_KM2 = 50;
+/** The two sides' ships start at least this far apart, metres. */
+const MIN_SEA_SEPARATION_M = 20_000;
+
+/**
+ * The demo's ships and naval bases, on the largest sea in the grid: each
+ * side's base on the coast nearest its side's point, its ships on the open
+ * water nearest the base. None without a grid, without a large enough sea, or
+ * when the two sides' ships would start too close together.
+ */
+function navalUnits(grid: TheaterGrid | null, attackerSide: GeoPoint, defenderSide: GeoPoint): DemoUnit[] {
+  const sea = grid ? largestSea(grid) : null;
+  if (!grid || !sea) return [];
+  const aBase = nearestCoast(grid, sea, attackerSide);
+  const dBase = nearestCoast(grid, sea, defenderSide);
+  if (!aBase || !dBase) return [];
+  const a = nearestOpenWater(grid, sea, aBase);
+  const d = nearestOpenWater(grid, sea, dBase);
+  if (distanceM(a, d) < MIN_SEA_SEPARATION_M) return [];
+  return [
+    { id: "a-ships", side: "attacker", name: "Attacker surface group", template: "generic-surface-group", position: a, to: d },
+    { id: "a-naval-base", side: "attacker", name: "Attacker naval base", template: "generic-naval-base", position: aBase },
+    { id: "d-frigate", side: "defender", name: "Defender frigate", template: "generic-frigate", position: d },
+    { id: "d-naval-base", side: "defender", name: "Defender naval base", template: "generic-naval-base", position: dBase },
+  ];
+}
+
+/**
+ * The cells of the largest body of water in the grid, as a mask (1 = in it),
+ * or null if it is smaller than `MIN_SEA_KM2`. Cells count as joined only
+ * side by side, as ships cannot slip between two land cells that touch at a
+ * corner. Ties go to the body found first, scanning from the north-west.
+ */
+export function largestSea(grid: TheaterGrid): Uint8Array | null {
+  const { cols, rows, terrain } = grid;
+  const label = new Int32Array(cols * rows).fill(-1);
+  let best = -1;
+  let bestSize = 0;
+  const queue: number[] = [];
+  for (let start = 0; start < cols * rows; start++) {
+    if (terrain[start] !== TerrainClass.Water || label[start] !== -1) continue;
+    label[start] = start;
+    queue.length = 0;
+    queue.push(start);
+    for (let k = 0; k < queue.length; k++) {
+      const i = queue[k]!;
+      const col = i % cols;
+      const row = (i - col) / cols;
+      for (const [dc, dr] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+        const c = col + dc;
+        const r = row + dr;
+        if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+        const j = r * cols + c;
+        if (terrain[j] !== TerrainClass.Water || label[j] !== -1) continue;
+        label[j] = start;
+        queue.push(j);
+      }
+    }
+    if (queue.length > bestSize) {
+      best = start;
+      bestSize = queue.length;
+    }
+  }
+  if (best < 0 || (bestSize * grid.cellSizeM * grid.cellSizeM) / 1e6 < MIN_SEA_KM2) return null;
+  const mask = new Uint8Array(cols * rows);
+  for (let i = 0; i < mask.length; i++) if (label[i] === best) mask[i] = 1;
+  return mask;
+}
+
+/**
+ * Centre of the cell of `sea` nearest to `p` that is open water (its eight
+ * neighbours are in the sea too), or of the nearest cell of it if none is.
+ */
+export function nearestOpenWater(grid: TheaterGrid, sea: Uint8Array, p: GeoPoint): GeoPoint {
+  const inSea = (c: number, r: number) => c >= 0 && r >= 0 && c < grid.cols && r < grid.rows && sea[r * grid.cols + c] === 1;
+  const open = (col: number, row: number) => {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (!inSea(col + dc, row + dr)) return false;
+    return true;
+  };
+  return (nearestCell(grid, p, open) ?? nearestCell(grid, p, inSea))!;
+}
+
+/** Centre of the land cell nearest to `p` with a side on `sea`, or null if the sea has no coast in the grid. */
+export function nearestCoast(grid: TheaterGrid, sea: Uint8Array, p: GeoPoint): GeoPoint | null {
+  const { cols, rows } = grid;
+  const inSea = (c: number, r: number) => c >= 0 && r >= 0 && c < cols && r < rows && sea[r * cols + c] === 1;
+  return nearestCell(grid, p, (col, row) => {
+    if (grid.terrain[row * cols + col] === TerrainClass.Water) return false;
+    return inSea(col, row - 1) || inSea(col + 1, row) || inSea(col, row + 1) || inSea(col - 1, row);
+  });
+}
+
+/** Centre of the cell nearest to `p` (in cells) that passes `test`, or null if none does; ties go to the first from the north-west. */
+function nearestCell(grid: TheaterGrid, p: GeoPoint, test: (col: number, row: number) => boolean): GeoPoint | null {
+  const { cols, rows, bbox } = grid;
+  const x = ((p.lon - bbox.west) / (bbox.east - bbox.west)) * cols;
+  const y = ((bbox.north - p.lat) / (bbox.north - bbox.south)) * rows;
+  let best: { col: number; row: number; d2: number } | null = null;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const d2 = (col + 0.5 - x) ** 2 + (row + 0.5 - y) ** 2;
+      if (best && d2 >= best.d2) continue;
+      if (test(col, row)) best = { col, row, d2 };
+    }
+  }
+  if (!best) return null;
+  const c = cellCenter(grid, best.col, best.row);
+  return { lon: c.lon, lat: c.lat };
 }
 
 /**

@@ -1,8 +1,8 @@
-import { bodyHeightM, eyeHeightM, inPlay, inTheAir, rangeBetweenM } from "../air/status";
+import { inPlay, inTheAir, rangeBetweenM } from "../air/status";
 import { chance } from "../core/rng";
 import { SIDES, type Contact, type GeoPoint, type SideId, type SimContext, type System, type UnitState, type WorldState } from "../core/types";
 import { emit } from "../core/world";
-import { terrainFactorAt, lineOfSight } from "../terrain/sight";
+import { clearSight, terrainFactorAt } from "../terrain/sight";
 
 /**
  * Sensors and fog of war.
@@ -19,7 +19,9 @@ import { terrainFactorAt, lineOfSight } from "../terrain/sight";
  *
  * Flights on the ground at their base neither look nor can be seen. Aircraft
  * in the air look from, and are seen at, the cruise altitude, so hills hide
- * them less; ground cover does not hide them at all.
+ * them less; ground cover does not hide them at all. Ships look from, and
+ * show up to, their mast height, so the horizon decides how far ships see
+ * each other (see `clearSight`).
  *
  * Events: `contactGained` and `contactLost`, with the side that gained or lost
  * sight and the enemy unit.
@@ -72,7 +74,8 @@ function scan(world: WorldState, ctx: SimContext, side: SideId): void {
  * sensor. For each sensor that can detect the target's class, the range is
  * its listed range × the target's signature factor × (for line-of-sight
  * sensors, and a target on the ground) the concealment of the target's
- * ground. Out of range or out of sight: 0. Within range:
+ * ground (none at sea). Out of range or out of sight (`clearSight`: hills,
+ * cover, the horizon): 0. Within range:
  * 1 − (distance ÷ range)², so 75 % at half range. Distance counts the height
  * of aircraft (see `rangeBetweenM`).
  */
@@ -92,7 +95,7 @@ export function sightChance(ctx: SimContext, observer: UnitState, target: UnitSt
     }
     if (!(range > 0) || d >= range) continue;
     if (sensor.lineOfSight) {
-      clear ??= lineOfSight(ctx.grid, model.clutterHeightM, observer.position, eyeHeightM(ctx, observer), target.position, bodyHeightM(ctx, target));
+      clear ??= clearSight(ctx, observer, target);
       if (!clear) continue;
     }
     const r = d / range;

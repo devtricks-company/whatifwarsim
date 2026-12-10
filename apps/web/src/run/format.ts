@@ -22,7 +22,15 @@ export function formatLatLon(p: { lon: number; lat: number }): string {
 
 const MOBILITY_LABELS = { tracked: "Tracked", wheeled: "Wheeled", foot: "On foot" } as const;
 
-/** `Tracked, up to 60 km/h`; `Flies, up to 2,000 km/h` for aircraft (no mobility class). */
-export function formatMobility(mobility: keyof typeof MOBILITY_LABELS | null, maxSpeedKph: number): string {
-  return `${mobility ? MOBILITY_LABELS[mobility] : "Flies"}, up to ${maxSpeedKph.toLocaleString("en-US")} km/h`;
+/** Kilometres per nautical mile. */
+const KM_PER_NM = 1.852;
+
+/**
+ * `Tracked, up to 60 km/h`; `Flies, up to 2,000 km/h` for aircraft (no mobility class);
+ * `Sails at 33 km/h (18 kn), on water only` for ships, whose speed is the one they keep.
+ */
+export function formatMobility(mobility: keyof typeof MOBILITY_LABELS | "sea" | null, maxSpeedKph: number): string {
+  const kph = maxSpeedKph.toLocaleString("en-US");
+  if (mobility === "sea") return `Sails at ${kph} km/h (${Math.round(maxSpeedKph / KM_PER_NM)} kn), on water only`;
+  return `${mobility ? MOBILITY_LABELS[mobility] : "Flies"}, up to ${kph} km/h`;
 }

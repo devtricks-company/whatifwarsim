@@ -21,5 +21,10 @@
  * to the computer (a basic defence: hold posts, engage attackers that come
  * near, fall back when broken, keep units supplied); take it over or hand it
  * back under Sides. Its orders show in the log with their reasons.
+ * Milestone 3 slice 1: ships. With a baked theater that has a sea, each side
+ * gets a naval base on its stretch of coast and ships off it (a surface group
+ * sent at the defender's frigate). Ships sail water-only routes, see as far as
+ * the horizon from their masts, fire with guns and SAMs, and rearm at a
+ * naval base. Select one and right-click open water to send it.
  */
 export {};

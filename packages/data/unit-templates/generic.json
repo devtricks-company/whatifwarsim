@@ -111,5 +111,38 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-frigate",
+    "name": "Generic frigate",
+    "echelon": "ship",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-frigate", "count": 1 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-surface-group",
+    "name": "Generic surface action group",
+    "echelon": "task-group",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-frigate", "count": 2 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-naval-base",
+    "name": "Generic naval base",
+    "echelon": "company",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-naval-base", "count": 2 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

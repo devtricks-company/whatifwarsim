@@ -1,10 +1,11 @@
-import { bodyHeightM, capRounds, eyeHeightM, inPlay, inTheAir, rangeBetweenM, roundsLeft } from "../air/status";
+import { capRounds, inPlay, inTheAir, rangeBetweenM, roundsLeft } from "../air/status";
 import { platformsAlive, strength } from "../combat/strength";
 import { chance, nextInt } from "../core/rng";
 import type { ElementState, SimContext, System, UnitState, WeaponSpec, WorldState } from "../core/types";
 import { emit } from "../core/world";
+import { isShip } from "../naval/status";
 import { capCargo, reportShortages } from "../supply/levels";
-import { lineOfSight, terrainFactorAt } from "../terrain/sight";
+import { clearSight, terrainFactorAt } from "../terrain/sight";
 
 /** Shots that landed on one unit in a combat round, and what they killed. */
 interface Incoming {
@@ -34,6 +35,11 @@ interface Incoming {
  * `airborneFireShare`, ground fire at aircraft `airDefenseShare`; ground
  * cover and moving fire do not apply in the air, and aircraft are not
  * suppressed. Weapons with a load fire only the rounds they have left.
+ *
+ * Ships: sight lines run from and to their mast height. A ship's shots follow
+ * the naval model's `fireShare` (at aircraft, `airDefenseShare`), and under
+ * way its `movingFireFactor` applies instead of the combat model's. A ship
+ * at sea has no cover, and ships are not suppressed.
  *
  * All units fire before losses are applied, so fire is simultaneous within a
  * round. Every shot received adds suppression, which wears off with a
@@ -81,7 +87,7 @@ export const combat: System = (world, ctx) => {
       lost[e.platform] = (lost[e.platform] ?? 0) + k;
     });
     capCargo(unit);
-    if (!airborne) unit.suppression = Math.min(1, unit.suppression + (hit.shots * model.suppressionPerShot) / Math.max(1, aliveBefore));
+    if (!airborne && !isShip(unit)) unit.suppression = Math.min(1, unit.suppression + (hit.shots * model.suppressionPerShot) / Math.max(1, aliveBefore));
     if (Object.keys(lost).length > 0) emit(world, "losses", { unit: unit.id, lost, by: hit.by });
     if (platformsAlive(unit) === 0) {
       destroyed.add(unit.id);
@@ -116,14 +122,14 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
   const first = shooter.orders[0];
   const preferred = first?.kind === "attack" ? first.target : null;
   const flying = inTheAir(shooter);
-  const moving = !flying && isMoving(shooter);
+  const ship = isShip(shooter);
+  const movingFactor = !flying && isMoving(shooter) ? (ship ? ctx.naval.movingFireFactor : model.movingFireFactor) : 1;
   const rateFactor = 1 - (1 - model.suppressedFireFactor) * shooter.suppression;
   const sight = new Map<string, boolean>();
   const inSight = (t: UnitState) => {
     let clear = sight.get(t.id);
     if (clear === undefined) {
-      const d = ctx.detection;
-      clear = lineOfSight(ctx.grid, d.clutterHeightM, shooter.position, eyeHeightM(ctx, shooter), t.position, bodyHeightM(ctx, t));
+      clear = clearSight(ctx, shooter, t);
       sight.set(t.id, clear);
     }
     return clear;
@@ -151,9 +157,11 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
         ? ctx.air.airborneFireShare
         : targetFlying
           ? ctx.air.airDefenseShare
-          : w.indirect
-            ? model.indirectFireShare
-            : model.directFireShare;
+          : ship
+            ? ctx.naval.fireShare
+            : w.indirect
+              ? model.indirectFireShare
+              : model.directFireShare;
       const expected = (element.count * mount.count * w.ratePerMin * share * roundSeconds * rateFactor) / 60;
       let shots = Math.floor(expected);
       if (chance(world.rng, expected - shots)) shots++;
@@ -171,7 +179,7 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
 
       const rangeFactor = 1 - (1 - model.pkAtMaxRange) * (target.distanceM / w.maxRangeM);
       const cover = targetFlying ? 1 : terrainFactorAt(ctx.grid, model.cover, target.unit.position);
-      const factor = rangeFactor * cover * (moving ? model.movingFireFactor : 1);
+      const factor = rangeFactor * cover * movingFactor;
       for (let s = 0; s < shots; s++) {
         const i = w.indirect ? randomElement(world, target.unit.elements, hit.kills) : bestElement(w, target.unit.elements, hit.kills);
         if (i < 0) break;
@@ -244,7 +252,7 @@ function randomElement(world: WorldState, elements: readonly ElementState[], kil
   return -1;
 }
 
-/** A land unit on the road: carrying out a move, or closing on an attack target. */
+/** A land unit or ship on the move: carrying out a move, or closing on an attack target. */
 export function isMoving(unit: UnitState): boolean {
   const o = unit.orders[0];
   if (!o || o.next === 0 || o.next >= o.path.length) return false;

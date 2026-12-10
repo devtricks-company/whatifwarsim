@@ -1,4 +1,5 @@
 import detectionRecords from "@whatifsim/data/detection/generic.json";
+import navalRecords from "@whatifsim/data/naval/generic.json";
 import platformRecords from "@whatifsim/data/platforms/generic.json";
 import sensorRecords from "@whatifsim/data/sensors/generic.json";
 import { describe, expect, it } from "vitest";
@@ -8,6 +9,8 @@ import {
   COMBAT_MODEL,
   DETECTION_MODEL,
   detectionModelFromRecords,
+  NAVAL_MODEL,
+  navalModelFromRecords,
   platformProfile,
   platformProfilesFromRecords,
   SIM_RULES,
@@ -66,6 +69,13 @@ describe("weapons and combat model from the data package", () => {
       postToleranceM: 500,
     });
     expect(SIM_RULES.ai).toBe(AI_MODEL);
+  });
+
+  it("turns the standard naval record into plain numbers", () => {
+    expect(NAVAL_MODEL).toEqual({ fireShare: 0.1, movingFireFactor: 0.8 });
+    expect(SIM_RULES.naval).toBe(NAVAL_MODEL);
+    expect(() => navalModelFromRecords(navalRecords, "other")).toThrow(/other/);
+    expect(WEAPONS["generic-naval-gun"]).toMatchObject({ maxRangeM: 16000, indirect: false, roundKg: 12 });
   });
 
   it("turns the standard supply record into plain numbers: metres, and a share of a full load per hour", () => {
@@ -145,6 +155,24 @@ describe("units from templates", () => {
     ).toThrow(/fixed installation/);
   });
 
+  it("makes ships that sail at their cruise speed, look from their mast, burn no fuel and rearm by weight", () => {
+    const frigate = templateUnit("generic-frigate");
+    expect(frigate).toMatchObject({ mobility: "sea", maxSpeedKph: 33, heightM: 30, flight: null, fuelRangeKm: null, targetClass: "surface-ship" });
+    expect(frigate.sensors.map((s) => s.rangeM)).toEqual([60000, 60000]);
+    expect(frigate.elements[0]!.weapons).toEqual([
+      { weapon: "generic-naval-gun", count: 1, load: 400 },
+      { weapon: "generic-sam", count: 1, load: 16 },
+    ]);
+    expect(templateUnit("generic-surface-group").elements[0]!.count).toBe(2);
+    expect(templateUnit("generic-naval-base")).toMatchObject({ mobility: null, maxSpeedKph: 0, heightM: null, targetClass: "structure" });
+    expect(() =>
+      unitFromTemplate([
+        { platformId: "generic-frigate", count: 1 },
+        { platformId: "generic-mbt", count: 1 },
+      ]),
+    ).toThrow(/all ships or has none/);
+  });
+
   it("gives each unit its own copy of its weapons, so one unit firing does not empty another", () => {
     const a = templateUnit("generic-armor-company");
     const b = templateUnit("generic-armor-company");
@@ -168,6 +196,7 @@ describe("platform profiles", () => {
       flight: null,
       fuel: { rangeKm: 450, tonnes: 1.008 },
       cargoT: 0,
+      heightM: null,
     });
     expect(() => platformProfile("no-such-platform")).toThrow(/no-such-platform/);
   });

@@ -21,6 +21,9 @@ export interface SimEvent {
 export type MobilityClass = "tracked" | "wheeled" | "foot";
 export const MOBILITY_CLASSES: readonly MobilityClass[] = ["tracked", "wheeled", "foot"];
 
+/** How a unit moves: over land by a mobility class (see MovementTable), or by sea: on water only, at its own speed. */
+export type Mobility = MobilityClass | "sea";
+
 /** Land-cover classes of the baked grid that have their own off-road speed. */
 export type TerrainKey = "open" | "rough" | "forest" | "urban" | "wetland";
 export const TERRAIN_KEYS: readonly TerrainKey[] = ["open", "rough", "forest", "urban", "wetland"];
@@ -159,6 +162,14 @@ export interface AirModel {
   airDefenseShare: number;
 }
 
+/** How ships fight, as plain numbers (from the data package's NavalModel). */
+export interface NavalModel {
+  /** Share of a ship's weapons' rate of fire that becomes aimed shots at ships, boats and targets ashore (at aircraft, `airDefenseShare` applies). */
+  fireShare: number;
+  /** Kill-chance factor when a ship fires under way (in place of the combat model's `movingFireFactor`). */
+  movingFireFactor: number;
+}
+
 /** How land units are kept supplied, as plain numbers (from the data package's SupplyModel). */
 export interface SupplyModel {
   /** How often supplies are handed over, seconds. */
@@ -233,7 +244,9 @@ export interface SimContext {
   combat: CombatModel;
   /** How flights are run. */
   air: AirModel;
-  /** How land units are resupplied. */
+  /** How ships fight. */
+  naval: NavalModel;
+  /** How land units and ships are resupplied. */
   supply: SupplyModel;
   /** How the computer plays a side. */
   ai: AiModel;
@@ -299,7 +312,8 @@ export interface PatrolOrder {
 
 /**
  * Orders. Land units take move and attack orders and follow routes over the
- * terrain. Aircraft take attack orders (a strike on a ground unit, or an
+ * terrain; ships take the same orders and follow routes over the water.
+ * Aircraft take attack orders (a strike on a ground unit or a ship, or an
  * intercept of an enemy flight) and patrol orders, and fly straight lines.
  */
 export type Order = MoveOrder | AttackOrder | PatrolOrder;
@@ -377,9 +391,11 @@ export interface FlightState {
 export type FlightSpec = Pick<FlightState, "base" | "cruiseKph" | "enduranceSeconds">;
 
 /**
- * A unit: an aggregate of platforms. A land unit moves over the terrain; an
- * aircraft unit (a flight, with `flight` set) flies from its base; a fixed
- * installation (no mobility class and no flight, e.g. a supply depot) never moves.
+ * A unit: an aggregate of platforms. A land unit moves over the terrain; a
+ * ship unit (`mobility` "sea": one ship or a group sailing together) moves
+ * over the water; an aircraft unit (a flight, with `flight` set) flies from
+ * its base; a fixed installation (no mobility and no flight, e.g. a supply
+ * depot or a naval base) never moves.
  */
 export interface UnitState {
   id: string;
@@ -387,10 +403,19 @@ export interface UnitState {
   name: string;
   /** Where it is; for a flight on the ground, its base. */
   position: GeoPoint;
-  /** How it moves over the ground; null for aircraft and fixed installations. */
-  mobility: MobilityClass | null;
-  /** Top speed of the unit's slowest vehicle (or soldiers), km/h. Caps every march rate. */
+  /** How it moves: over the ground by its mobility class, or by sea; null for aircraft and fixed installations. */
+  mobility: Mobility | null;
+  /**
+   * Top speed of the unit's slowest vehicle (or soldiers), km/h. Caps every march rate.
+   * A ship unit sails at this speed: its slowest ship's cruise speed.
+   */
   maxSpeedKph: number;
+  /**
+   * Ships: height of its main radar above the waterline (its tallest ship), metres. Its sensors look from there, and
+   * it is also how high the unit shows over the horizon. Null for everything else: the detection model's observer and
+   * target heights apply (and the cruise altitude in the air).
+   */
+  heightM: number | null;
   /** What it counts as for enemy sensors: its most visible platforms. */
   targetClass: TargetClass;
   signature: Signature;
@@ -409,7 +434,10 @@ export interface UnitState {
   flight: FlightState | null;
   /** Distance it can drive on full tanks (its shortest-legged vehicle), km; null when it burns no fuel moving. */
   fuelRangeKm: number | null;
-  /** Share of full tanks left, 0–1; null when it burns no fuel (on foot, installations; a flight's fuel is in `flight`). */
+  /**
+   * Share of full tanks left, 0–1; null when it burns no fuel (on foot, installations; ships, whose range far exceeds
+   * a theater; a flight's fuel is in `flight`).
+   */
   fuel: number | null;
   /** Supplies carried for others, tonnes (a supply unit or depot); null for units that carry none. */
   cargo: number | null;
@@ -434,10 +462,11 @@ export interface UnitState {
  */
 export type UnitSpec = Omit<
   UnitState,
-  "orders" | "suppression" | "broken" | "firing" | "flight" | "fuelRangeKm" | "fuel" | "cargo" | "resupplying" | "shortages"
+  "orders" | "suppression" | "broken" | "firing" | "flight" | "fuelRangeKm" | "fuel" | "cargo" | "resupplying" | "shortages" | "heightM"
 > & {
   flight?: FlightSpec | null;
   fuelRangeKm?: number | null;
+  heightM?: number | null;
 };
 
 /** Complete simulation state. Must stay JSON-serialisable. */

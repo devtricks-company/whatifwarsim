@@ -1,7 +1,7 @@
 import { cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
 import { commandsFromEvents, distanceM, runTicks, SYSTEMS } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
-import { createDemoWorld, DEFAULT_DEMO_AREA, nearestLand } from "../src/run/demoScenario";
+import { createDemoWorld, DEFAULT_DEMO_AREA, largestSea, nearestLand, nearestOpenWater } from "../src/run/demoScenario";
 import { SIM_RULES } from "../src/run/simRules";
 
 /** The demo area as a grid with sea along the north, south and west edges. */
@@ -28,18 +28,63 @@ function coastalGrid(): TheaterGrid {
 const onLand = (grid: TheaterGrid, p: { lon: number; lat: number }) => grid.terrain[cellIndexAt(grid, p)] !== TerrainClass.Water;
 
 describe("demo scenario", () => {
-  it("places every land unit and every destination on land when there is a grid", () => {
+  it("places every land unit and every destination on land, and ships on the water, when there is a grid", () => {
     const grid = coastalGrid();
     const world = createDemoWorld({ grid, ...SIM_RULES });
-    expect(world.units).toHaveLength(14);
+    expect(world.units).toHaveLength(18);
     for (const u of world.units) {
       // Flights start at their airbase, outside the area.
-      if (!u.flight) expect(onLand(grid, u.position)).toBe(true);
+      if (u.flight) continue;
+      const ship = u.mobility === "sea";
+      expect(onLand(grid, u.position)).toBe(!ship);
       for (const o of u.orders) {
-        expect(onLand(grid, o.to)).toBe(true);
+        expect(onLand(grid, o.to)).toBe(!ship);
         expect(o.blocked).toBe(false);
       }
     }
+  });
+
+  it("puts each side's ships on the open sea nearest its own side, with a naval base on the coast by them", () => {
+    const grid = coastalGrid();
+    const world = createDemoWorld({ grid, ...SIM_RULES });
+    const unit = (id: string) => world.units.find((u) => u.id === id)!;
+    expect(unit("a-ships")).toMatchObject({ side: "attacker", mobility: "sea", heightM: 30 });
+    expect(unit("a-ships").elements[0]!.count).toBe(2);
+    expect(unit("d-frigate")).toMatchObject({ side: "defender", mobility: "sea" });
+    expect(unit("a-ships").position.lon).toBeLessThan(unit("d-frigate").position.lon);
+    // The attacker's ships sail for the defender's frigate; the defender's wait for the computer's orders.
+    expect(unit("a-ships").orders[0]).toMatchObject({ kind: "move", to: unit("d-frigate").position });
+    expect(unit("d-frigate").orders).toEqual([]);
+    for (const [ships, base] of [
+      ["a-ships", "a-naval-base"],
+      ["d-frigate", "d-naval-base"],
+    ] as const) {
+      expect(unit(base)).toMatchObject({ mobility: null, cargo: 3000 });
+      expect(onLand(grid, unit(base).position)).toBe(true);
+      expect(distanceM(unit(base).position, unit(ships).position)).toBeLessThan(2 * grid.cellSizeM * Math.SQRT2 + 1);
+    }
+  });
+
+  it("has the two navies find and fight each other at sea", () => {
+    const ctx = { grid: coastalGrid(), ...SIM_RULES };
+    const world = createDemoWorld(ctx);
+    runTicks(world, SYSTEMS, ctx, (4 * 3600) / world.tickSeconds);
+    const fired = (unit: string) => world.events.filter((e) => e.type === "fireOpened" && e.payload?.unit === unit).map((e) => e.payload!.target);
+    expect(fired("a-ships")).toContain("d-frigate");
+    expect(fired("d-frigate")).toContain("a-ships");
+    expect(world.events.some((e) => e.type === "losses" && (e.payload?.unit === "a-ships" || e.payload?.unit === "d-frigate"))).toBe(true);
+  });
+
+  it("finds the largest sea, and none in a grid without enough water", () => {
+    const grid = coastalGrid();
+    const sea = largestSea(grid)!;
+    expect(sea.reduce((n, x) => n + x, 0)).toBe(355);
+    // Open water: every neighbour is sea too.
+    const p = nearestOpenWater(grid, sea, { lon: DEFAULT_DEMO_AREA.west, lat: 35.2 });
+    expect(onLand(grid, p)).toBe(false);
+    const dry = { ...grid, terrain: grid.terrain.map((t, i) => (i === 0 ? t : TerrainClass.Open)) };
+    expect(largestSea(dry)).toBeNull();
+    expect(createDemoWorld({ grid: dry, ...SIM_RULES }).units).toHaveLength(14);
   });
 
   it("starts the attackers with orders, both fighter flights on patrol, and leaves the rest waiting", () => {
