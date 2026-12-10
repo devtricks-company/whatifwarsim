@@ -17,5 +17,9 @@
  * vehicles burn fuel; units at a halt and out of the fight refill from a nearby
  * supply platoon or depot (solid ring), and supply platoons reload at depots.
  * The unit panel shows fuel, ammunition and supplies; labels flag shortages.
+ * Milestone 2 slice 6 (done): a computer opponent. The demo hands the defender
+ * to the computer (a basic defence: hold posts, engage attackers that come
+ * near, fall back when broken, keep units supplied); take it over or hand it
+ * back under Sides. Its orders show in the log with their reasons.
  */
 export {};

@@ -11,6 +11,7 @@ import {
   runTicks,
   SYSTEMS,
   type Command,
+  type UnitCommand,
   type SimEvent,
   type UnitState,
   type WorldState,
@@ -23,7 +24,7 @@ const ctx = ctxWith(null);
 const unitOf = (w: WorldState, id: string): UnitState => w.units.find((u) => u.id === id)!;
 const eventsOf = (w: WorldState, type: string, unit?: string): SimEvent[] =>
   w.events.filter((e) => e.type === type && (unit === undefined || e.payload?.unit === unit));
-const order = (w: WorldState, unit: string, orders: Command["orders"], kind: Command["kind"] = "setOrders") =>
+const order = (w: WorldState, unit: string, orders: UnitCommand["orders"], kind: UnitCommand["kind"] = "setOrders") =>
   applyCommand(w, ctx, { kind, unit, orders } as Command);
 
 /** Run until `done` holds (checked after every tick), at most `limit` ticks; returns the ticks run. */
@@ -201,7 +202,7 @@ describe("flights", () => {
       ],
     });
     w.contacts.attacker = ["e", "t2"].map((id) => ({ unit: id, position: km(50), firstSeen: 0, lastSeen: 0, inSight: true }));
-    const reason = (unit: string, orders: Command["orders"]) => {
+    const reason = (unit: string, orders: UnitCommand["orders"]) => {
       expect(order(w, unit, orders)).toBe(false);
       return w.events.at(-1)!.payload!.reason;
     };

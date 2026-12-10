@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { AirModel, CombatModel, CountryInventory, DetectionModel, MobilityProfile, Platform, Sensor, SupplyModel, UnitTemplate, Weapon } from "./schema";
+import { AiDoctrine, AirModel, CombatModel, CountryInventory, DetectionModel, MobilityProfile, Platform, Sensor, SupplyModel, UnitTemplate, Weapon } from "./schema";
 
 export const COLLECTION_SCHEMAS = {
   platforms: Platform,
@@ -12,6 +12,7 @@ export const COLLECTION_SCHEMAS = {
   combat: CombatModel,
   air: AirModel,
   supply: SupplyModel,
+  ai: AiDoctrine,
 } as const;
 
 export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
@@ -28,6 +29,7 @@ export const COLLECTION_DIRS: Record<CollectionName, string> = {
   combat: "combat",
   air: "air",
   supply: "supply",
+  ai: "ai",
 };
 
 export interface RawFile {
@@ -50,6 +52,7 @@ export interface Database {
   combat: CombatModel[];
   air: AirModel[];
   supply: SupplyModel[];
+  ai: AiDoctrine[];
 }
 
 export interface ValidationIssue {
@@ -82,6 +85,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   const combat = parseFiles(raw.combat, CombatModel, issues);
   const air = parseFiles(raw.air, AirModel, issues);
   const supply = parseFiles(raw.supply, SupplyModel, issues);
+  const ai = parseFiles(raw.ai, AiDoctrine, issues);
 
   const platformIds = uniqueKeys(platforms, (r) => r.id, "platform id", issues);
   const weaponIds = uniqueKeys(weapons, (r) => r.id, "weapon id", issues);
@@ -93,6 +97,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   uniqueKeys(combat, (r) => r.id, "combat model", issues);
   uniqueKeys(air, (r) => r.id, "air model", issues);
   uniqueKeys(supply, (r) => r.id, "supply model", issues);
+  uniqueKeys(ai, (r) => r.id, "AI doctrine", issues);
   const weaponById = new Map(weapons.map((w) => [w.record.id, w.record]));
 
   for (const { file, record } of platforms) {
@@ -134,6 +139,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
       combat: strip(combat),
       air: strip(air),
       supply: strip(supply),
+      ai: strip(ai),
     },
     issues,
   };

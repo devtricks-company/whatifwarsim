@@ -43,6 +43,7 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
     events: [],
     nextOrderId: 1,
     contacts: { attacker: [], defender: [] },
+    ai: { attacker: null, defender: null },
   };
 }
 

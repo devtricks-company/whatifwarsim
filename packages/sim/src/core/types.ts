@@ -173,6 +173,35 @@ export interface SupplyModel {
   maxSuppression: number;
 }
 
+/** How the computer plays a side (a basic defence), as plain numbers (from the data package's AiDoctrine). */
+export interface AiModel {
+  /** How often it reviews its units and gives orders, seconds. */
+  thinkSeconds: number;
+  /** A unit goes after an enemy it can see this close to its post, metres. */
+  engageRadiusM: number;
+  /** A unit breaks off an attack whose target is further than this from its post, metres. */
+  pursuitM: number;
+  /** Share of its platforms a unit needs left to go on the attack. */
+  minAttackStrength: number;
+  /** Suppression above which a unit stays where it is instead of attacking. */
+  maxAttackSuppression: number;
+  /** Share of full fuel or of any weapon's ammunition below which a unit is sent supplies. */
+  resupplyLevel: number;
+  /** A unit further than this from its post is sent back when it has nothing else to do, metres. */
+  postToleranceM: number;
+}
+
+/** The computer's memory for a side it plays. */
+export interface SideAi {
+  /**
+   * Where each of its units belongs, by unit id: where it stood (or was
+   * headed) when the computer took it over; for a flight, where it patrols.
+   */
+  posts: Record<string, GeoPoint>;
+  /** Tick at which it next reviews its units. */
+  nextThink: number;
+}
+
 /** What a side knows about one enemy unit. */
 export interface Contact {
   /** The enemy unit's id. */
@@ -206,6 +235,8 @@ export interface SimContext {
   air: AirModel;
   /** How land units are resupplied. */
   supply: SupplyModel;
+  /** How the computer plays a side. */
+  ai: AiModel;
 }
 
 /** Go to a point, following the fastest route over the terrain. */
@@ -424,6 +455,8 @@ export interface WorldState {
   nextOrderId: number;
   /** Each side's picture of the enemy (fog of war), in the order the units were first seen. */
   contacts: Record<SideId, Contact[]>;
+  /** The computer's state for each side it plays; null for a side the player commands. */
+  ai: Record<SideId, SideAi | null>;
 }
 
 /** A system reads and mutates the world for one tick. Must be deterministic. */

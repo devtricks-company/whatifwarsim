@@ -49,6 +49,20 @@ export function ammoLevels(unit: Pick<UnitState, "elements">): Map<string, numbe
   return levels;
 }
 
+/** Below full tanks or a full load of any counted weapon. */
+export function isShort(unit: Pick<UnitState, "fuel" | "elements">): boolean {
+  if (unit.fuel !== null && unit.fuel < 1) return true;
+  for (const e of unit.elements) for (const m of e.weapons) if (m.load !== undefined && (m.rounds ?? 0) < fullRounds(e, m)) return true;
+  return false;
+}
+
+/** Its lowest supply level: the emptiest of its fuel and its counted weapons, 0–1 (1 when it counts none). */
+export function lowestLevel(unit: Pick<UnitState, "fuel" | "elements">): number {
+  let level = unit.fuel ?? 1;
+  for (const l of ammoLevels(unit).values()) level = Math.min(level, l);
+  return level;
+}
+
 /** Busy fighting, so it cannot take on supplies: firing, or held down by fire. */
 export function inCombat(unit: Pick<UnitState, "firing" | "suppression">, model: Pick<SupplyModel, "maxSuppression">): boolean {
   return unit.firing.length > 0 || unit.suppression > model.maxSuppression;

@@ -101,6 +101,8 @@ export interface SimSnapshot {
   paths: Record<string, GeoPoint[]>;
   /** Each side's picture of the enemy (fog of war), as of the latest scan. */
   contacts: Record<SideId, Contact[]>;
+  /** Which sides the computer plays. */
+  ai: Record<SideId, boolean>;
 }
 
 /** Messages from the simulation worker to the UI. */

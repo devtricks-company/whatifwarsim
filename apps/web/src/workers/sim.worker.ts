@@ -185,6 +185,7 @@ function post(): void {
       newEvents,
       paths,
       contacts: world.contacts,
+      ai: { attacker: world.ai.attacker !== null, defender: world.ai.defender !== null },
     },
   });
 }

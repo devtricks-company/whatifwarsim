@@ -7,7 +7,7 @@ const SOURCE = [{ citation: "test" }];
 /** No records except the real march rates (every land vehicle needs those). */
 function emptyDb(): RawDatabase {
   const mobility = loadRawDatabase().mobility;
-  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility, detection: [], combat: [], air: [], supply: [] };
+  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility, detection: [], combat: [], air: [], supply: [], ai: [] };
 }
 
 const weapon = {
@@ -90,12 +90,20 @@ describe("data validation", () => {
     expect(db.mobility.map((m) => m.id).sort()).toEqual([...MobilityClass.options].sort());
   });
 
-  it("has the standard detection, combat, air and supply models", () => {
+  it("has the standard detection, combat, air, supply and AI models", () => {
     const { db } = validateDatabase(loadRawDatabase());
     expect(db.detection.map((d) => d.id)).toContain("standard");
     expect(db.combat.map((d) => d.id)).toContain("standard");
     expect(db.air.map((d) => d.id)).toContain("standard");
     expect(db.supply.map((d) => d.id)).toContain("standard");
+    expect(db.ai.map((d) => d.id)).toContain("standard");
+  });
+
+  it("refuses an AI doctrine that gives up the chase before it reaches the edge of its zone", () => {
+    const raw = emptyDb();
+    const [doctrine] = loadRawDatabase().ai[0]!.data as Record<string, unknown>[];
+    raw.ai.push({ file: "ai.json", data: [{ ...doctrine, pursuitKm: { value: 1, confidence: "low" } }] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["pursuitKm: pursuitKm must be ≥ engageRadiusKm"]);
   });
 
   it("requires a land vehicle's range and fuel, and a top speed of 0 for fixed installations only", () => {

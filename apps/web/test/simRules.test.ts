@@ -3,6 +3,7 @@ import platformRecords from "@whatifsim/data/platforms/generic.json";
 import sensorRecords from "@whatifsim/data/sensors/generic.json";
 import { describe, expect, it } from "vitest";
 import {
+  AI_MODEL,
   AIR_MODEL,
   COMBAT_MODEL,
   DETECTION_MODEL,
@@ -52,6 +53,19 @@ describe("weapons and combat model from the data package", () => {
   it("turns the standard air record into plain numbers, in seconds", () => {
     expect(AIR_MODEL).toEqual({ cruiseAltitudeM: 5000, turnaroundSeconds: 3600, fuelReserve: 0.2, airborneFireShare: 0.25, airDefenseShare: 0.25 });
     expect(WEAPONS["generic-sam"]).toMatchObject({ minRangeM: 3000, maxRangeM: 40000, indirect: false });
+  });
+
+  it("turns the standard AI doctrine into plain numbers, in metres", () => {
+    expect(AI_MODEL).toEqual({
+      thinkSeconds: 60,
+      engageRadiusM: 5000,
+      pursuitM: 8000,
+      minAttackStrength: 0.6,
+      maxAttackSuppression: 0.25,
+      resupplyLevel: 0.5,
+      postToleranceM: 500,
+    });
+    expect(SIM_RULES.ai).toBe(AI_MODEL);
   });
 
   it("turns the standard supply record into plain numbers: metres, and a share of a full load per hour", () => {

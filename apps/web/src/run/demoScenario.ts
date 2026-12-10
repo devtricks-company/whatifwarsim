@@ -47,6 +47,10 @@ interface DemoUnit {
  * a strike flight waiting at its base for the player to send it. Each side's
  * airbase lies outside the area, beyond its own edge.
  *
+ * The computer plays the defender (a basic defence: it holds its positions,
+ * engages attackers that come near, falls back when broken and keeps its
+ * units supplied); the player can take it over at any time.
+ *
  * Units fire at whatever enemy their side sees in range. With a baked grid,
  * every land unit and destination is moved onto the nearest land. Real forces
  * come with the full editor (milestone 4).
@@ -81,6 +85,7 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
       return { id: u.id, side: u.side, name: u.name, position: u.position, ...profile, flight: flight ? { ...flight, base: u.position } : null };
     }),
   });
+  applyCommand(world, ctx, { kind: "setAi", side: "defender", enabled: true });
   for (const u of units) {
     if (u.to) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "move", to: u.to }] });
     if (u.patrol) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "patrol", to: u.patrol }] });

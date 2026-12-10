@@ -100,6 +100,20 @@ describe("event log wording", () => {
     expect(describeEvent(ev("flightReady", { unit: "f" }), name)).toBe("Unit f is refuelled, rearmed and ready to fly");
   });
 
+  it("describes who plays a side, and the computer's orders with their reasons", () => {
+    expect(describeEvent(ev("command", { command: { kind: "setAi", side: "defender", enabled: true } }), name)).toBe("Defender handed to the computer");
+    expect(describeEvent(ev("command", { command: { kind: "setAi", side: "defender", enabled: false } }), name)).toBe("Defender taken over by the player");
+    const ai = (reason: string, about?: string) =>
+      describeEvent(ev("command", { command: { kind: "setOrders", unit: "d", orders: [] }, by: "ai", reason, about }), name);
+    expect(ai("withdraw", "dep")).toBe("Unit d is falling back to Unit dep");
+    expect(ai("breakOff", "a")).toBe("Unit d breaks off the chase and returns to its position");
+    expect(ai("engage", "a")).toBe("Unit d moves out to engage Unit a");
+    expect(ai("resupply", "x")).toBe("Unit d sent to resupply Unit x");
+    expect(ai("reload", "dep")).toBe("Unit d heads to Unit dep to reload");
+    expect(ai("return")).toBe("Unit d returns to its position");
+    expect(ai("patrol")).toBe("Unit d sent on patrol");
+  });
+
   it("describes supplies running short and being refilled", () => {
     const weaponName = (id: string) => (id === "gun" ? "Tank gun" : id);
     expect(describeEvent(ev("ammoLow", { unit: "a", weapon: "gun" }), name, { weaponName })).toBe("Unit a is running low on Tank gun ammunition");

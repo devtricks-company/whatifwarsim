@@ -79,8 +79,11 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
     case "contactGained":
     case "contactLost":
       return p.side === view;
-    case "command":
-      return sideOf((p.command as Command).unit) === view;
+    case "command": {
+      // Who plays which side is no secret.
+      const c = p.command as Command;
+      return c.kind === "setAi" || sideOf(c.unit) === view;
+    }
     case "routeBlocked":
     case "orderCompleted":
     case "losses":

@@ -15,6 +15,28 @@ export interface DescribeOptions {
 
 const sideName = (side: unknown) => (side === "attacker" ? "Attacker" : side === "defender" ? "Defender" : String(side));
 
+/** What the computer did with one of its units, and why. */
+function describeAiOrder(unit: string, reason: string, about: string): string {
+  switch (reason) {
+    case "withdraw":
+      return `${unit} is falling back to ${about}`;
+    case "breakOff":
+      return `${unit} breaks off the chase and returns to its position`;
+    case "engage":
+      return `${unit} moves out to engage ${about}`;
+    case "resupply":
+      return `${unit} sent to resupply ${about}`;
+    case "reload":
+      return `${unit} heads to ${about} to reload`;
+    case "return":
+      return `${unit} returns to its position`;
+    case "patrol":
+      return `${unit} sent on patrol`;
+    default:
+      return `${unit} given new orders`;
+  }
+}
+
 /** One line of the event log. */
 export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, options: DescribeOptions = {}): string {
   const { platformName = (id) => id, weaponName = (id) => id, shooterKnown = () => true, isFlight = () => false } = options;
@@ -22,6 +44,8 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
   switch (e.type) {
     case "command": {
       const c = p.command as Command;
+      if (c.kind === "setAi") return c.enabled ? `${sideName(c.side)} handed to the computer` : `${sideName(c.side)} taken over by the player`;
+      if (p.by === "ai") return describeAiOrder(nameOf(c.unit), String(p.reason), nameOf(p.about));
       const attack = c.orders.find((o) => o.kind === "attack");
       if (attack) return `${nameOf(c.unit)} ordered to attack ${nameOf(attack.target)}`;
       if (c.orders.some((o) => o.kind === "patrol")) return `${nameOf(c.unit)} ordered to patrol`;

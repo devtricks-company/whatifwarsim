@@ -1,5 +1,5 @@
 import { cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
-import { distanceM, runTicks, SYSTEMS } from "@whatifsim/sim";
+import { commandsFromEvents, distanceM, runTicks, SYSTEMS } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
 import { createDemoWorld, DEFAULT_DEMO_AREA, nearestLand } from "../src/run/demoScenario";
 import { SIM_RULES } from "../src/run/simRules";
@@ -92,6 +92,17 @@ describe("demo scenario", () => {
     expect(unit("a-depot")).toMatchObject({ mobility: null, flight: null, cargo: 2000, fuel: null });
     expect(unit("a-depot").position.lon).toBeLessThan(unit("a-artillery").position.lon);
     expect(unit("d-depot").position.lon).toBeGreaterThan(unit("d-sam").position.lon);
+  });
+
+  it("hands the defender to the computer, which pulls its broken units back to the depot", () => {
+    const ctx = { grid: null, ...SIM_RULES };
+    const world = createDemoWorld(ctx);
+    expect(world.ai).toEqual({ attacker: null, defender: { posts: {}, nextThink: 0 } });
+    expect(commandsFromEvents(world.events)[0]).toEqual({ tick: 0, command: { kind: "setAi", side: "defender", enabled: true } });
+    runTicks(world, SYSTEMS, ctx, (3 * 3600) / world.tickSeconds);
+    const withdrawn = world.events.filter((e) => e.type === "command" && e.payload?.by === "ai" && e.payload.reason === "withdraw");
+    expect(withdrawn.length).toBeGreaterThan(0);
+    for (const e of withdrawn) expect(e.payload!.about).toBe("d-depot");
   });
 
   it("puts the defenders within range of the attacker's artillery", () => {

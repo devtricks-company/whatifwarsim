@@ -1,0 +1,18 @@
+[
+  {
+    "id": "standard",
+    "name": "Basic defence",
+    "thinkSeconds": { "value": 60, "confidence": "unverified" },
+    "engageRadiusKm": { "value": 5, "confidence": "unverified" },
+    "pursuitKm": { "value": 8, "confidence": "unverified" },
+    "minAttackStrength": { "value": 0.6, "confidence": "unverified" },
+    "maxAttackSuppression": { "value": 0.25, "confidence": "unverified" },
+    "resupplyLevel": { "value": 0.5, "confidence": "unverified" },
+    "postToleranceKm": { "value": 0.5, "confidence": "unverified" },
+    "generic": true,
+    "sources": [{ "citation": "Development placeholder written for WhatIfSim; not yet checked against a published source." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A deliberately simple active defence, not any country's doctrine. Each unit holds the post it had when the computer took over and fights from it; it moves out only to reach an enemy it can see near its post that its weapons cannot reach from there, and never chases far. Artillery and air defence stay put. Broken units fall back to the nearest depot. Supply units are sent to units running short and reload at depots. Attacker and defender doctrines by country come with milestone 4."
+  }
+]

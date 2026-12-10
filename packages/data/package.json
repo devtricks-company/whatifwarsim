@@ -16,7 +16,8 @@
     "./detection/*.json": "./detection/*.json",
     "./combat/*.json": "./combat/*.json",
     "./air/*.json": "./air/*.json",
-    "./supply/*.json": "./supply/*.json"
+    "./supply/*.json": "./supply/*.json",
+    "./ai/*.json": "./ai/*.json"
   },
   "scripts": {
     "test": "vitest run",

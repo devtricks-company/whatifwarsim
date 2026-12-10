@@ -1,4 +1,5 @@
 import {
+  AiDoctrine as AiRecord,
   AirModel as AirRecord,
   CombatModel as CombatRecord,
   DetectionModel as DetectionRecord,
@@ -9,6 +10,7 @@ import {
   Weapon,
   type SensorKind,
 } from "@whatifsim/data";
+import aiRecords from "@whatifsim/data/ai/generic.json";
 import airRecords from "@whatifsim/data/air/generic.json";
 import combatRecords from "@whatifsim/data/combat/generic.json";
 import detectionRecords from "@whatifsim/data/detection/generic.json";
@@ -21,6 +23,7 @@ import {
   SIGNATURES,
   TARGET_CLASSES,
   TERRAIN_KEYS,
+  type AiModel,
   type AirModel,
   type CombatModel,
   type DetectionModel,
@@ -94,6 +97,21 @@ export function airModelFromRecords(input: unknown, id = STANDARD_RECORD): AirMo
 const INDIRECT_KINDS = new Set(["mortar", "howitzer", "rocket-artillery"]);
 
 /** Weapon records as plain numbers, by id. */
+/** The standard AI doctrine (a basic defence) as plain numbers, in metres. */
+export function aiModelFromRecords(input: unknown, id = STANDARD_RECORD): AiModel {
+  const r = AiRecord.array().parse(input).find((d) => d.id === id);
+  if (!r) throw new Error(`The data has no AI doctrine "${id}".`);
+  return {
+    thinkSeconds: r.thinkSeconds.value,
+    engageRadiusM: r.engageRadiusKm.value * 1000,
+    pursuitM: r.pursuitKm.value * 1000,
+    minAttackStrength: r.minAttackStrength.value,
+    maxAttackSuppression: r.maxAttackSuppression.value,
+    resupplyLevel: r.resupplyLevel.value,
+    postToleranceM: r.postToleranceKm.value * 1000,
+  };
+}
+
 /**
  * The standard supply record as the engine's plain numbers, plus the density
  * that turns a platform's litres of fuel into the tonnes resupply hauls.
@@ -313,6 +331,9 @@ export const WEAPONS: WeaponTable = weaponTableFromRecords(weaponRecords);
 /** Air model bundled with the app (packages/data/air). */
 export const AIR_MODEL: AirModel = airModelFromRecords(airRecords);
 
+/** How the computer plays a side, bundled with the app (packages/data/ai). */
+export const AI_MODEL: AiModel = aiModelFromRecords(aiRecords);
+
 /** Everything the engine needs besides the world and the baked grid. */
 export const SIM_RULES: SimRules = {
   movement: MOVEMENT_TABLE,
@@ -321,4 +342,5 @@ export const SIM_RULES: SimRules = {
   combat: COMBAT_MODEL,
   air: AIR_MODEL,
   supply: SUPPLY_MODEL,
+  ai: AI_MODEL,
 };

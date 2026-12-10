@@ -1,5 +1,5 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo/grid";
-import type { AirModel, SupplyModel, CombatModel, DetectionModel, ElementState, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec, UnitState, WeaponTable } from "../src";
+import type { AiModel, AirModel, SupplyModel, CombatModel, DetectionModel, ElementState, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec, UnitState, WeaponTable } from "../src";
 
 /** Round numbers: 36 km/h = 10 m/s, 18 = 5 m/s, 7.2 = 2 m/s, 3.6 = 1 m/s. */
 export const TEST_TABLE: MovementTable = {
@@ -38,6 +38,17 @@ export const TEST_SUPPLY: SupplyModel = {
   refillPerHour: 1,
   lowLevel: 0.25,
   maxSuppression: 0.05,
+};
+
+/** Round numbers: think every minute, a 3 km zone, a 5 km leash, supplies sent below half. */
+export const TEST_AI: AiModel = {
+  thinkSeconds: 60,
+  engageRadiusM: 3000,
+  pursuitM: 5000,
+  minAttackStrength: 0.6,
+  maxAttackSuppression: 0.25,
+  resupplyLevel: 0.5,
+  postToleranceM: 200,
 };
 
 /** Round numbers: aircraft at 5 km, 10 min turnarounds, every shot aimed. */
@@ -155,8 +166,9 @@ export function ctxWith(
   combat: CombatModel = TEST_COMBAT,
   air: AirModel = TEST_AIR,
   supply: SupplyModel = TEST_SUPPLY,
+  ai: AiModel = TEST_AI,
 ): SimContext {
-  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat, air, supply };
+  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat, air, supply, ai };
 }
 
 export function at(grid: TheaterGrid, col: number, row: number): GeoPoint {

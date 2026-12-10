@@ -1,7 +1,7 @@
 import { distanceM } from "../core/geo";
 import type { SimContext, System, UnitState, WorldState } from "../core/types";
 import { emit } from "../core/world";
-import { cargoCapacityT, fuelCapacityT, fullRounds, inCombat, isFixed, reportShortages } from "../supply/levels";
+import { cargoCapacityT, fuelCapacityT, fullRounds, inCombat, isFixed, isShort, reportShortages } from "../supply/levels";
 import { isMoving } from "./combat";
 
 /**
@@ -37,7 +37,7 @@ export const supply: System = (world, ctx) => {
     if (isMoving(unit) || !needsAnything(unit)) continue;
 
     let by: UnitState | null = null;
-    if (needsOwn(unit)) {
+    if (isShort(unit)) {
       const source = nearestSource(world, ctx, unit, false);
       if (source && handOver(world, ctx, unit, source, share)) by = source;
     }
@@ -55,20 +55,13 @@ export const supply: System = (world, ctx) => {
   }
 };
 
-/** Short of fuel or of any counted ammunition. */
-function needsOwn(unit: UnitState): boolean {
-  if (unit.fuel !== null && unit.fuel < 1) return true;
-  for (const e of unit.elements) for (const m of e.weapons) if (m.load !== undefined && (m.rounds ?? 0) < fullRounds(e, m)) return true;
-  return false;
-}
-
 /** A supply unit (not a depot) with room for more cargo. */
 function needsCargo(unit: UnitState): boolean {
   return unit.cargo !== null && !isFixed(unit) && unit.cargo < cargoCapacityT(unit);
 }
 
 function needsAnything(unit: UnitState): boolean {
-  return needsOwn(unit) || needsCargo(unit);
+  return isShort(unit) || needsCargo(unit);
 }
 
 /**

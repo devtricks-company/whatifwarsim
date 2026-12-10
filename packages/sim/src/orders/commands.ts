@@ -1,6 +1,6 @@
 import { isFixed } from "../supply/levels";
 import { attackRangeM } from "../combat/strength";
-import type { GeoPoint, Order, SimContext, SimEvent, UnitState, WorldState } from "../core/types";
+import { SIDES, type GeoPoint, type Order, type SideId, type SimContext, type SimEvent, type UnitState, type WorldState } from "../core/types";
 import { cloneData, emit } from "../core/world";
 import { planRoute } from "../terrain/route";
 
@@ -21,16 +21,32 @@ export interface PatrolOrderSpec {
 }
 export type OrderSpec = MoveOrderSpec | AttackOrderSpec | PatrolOrderSpec;
 
+/** Orders for one unit. */
+export type UnitCommand =
+  /** Replace the unit's orders. An empty list means: stop and hold where it is. */
+  | { kind: "setOrders"; unit: string; orders: OrderSpec[] }
+  /** Queue orders after the ones the unit already has. */
+  | { kind: "addOrders"; unit: string; orders: OrderSpec[] };
+
 /**
  * The only way orders enter the world. Commands are applied between ticks and
  * logged as `command` events, so a run can be replayed exactly from its start
  * state and its event log (see `commandsFromEvents`).
  */
 export type Command =
-  /** Replace the unit's orders. An empty list means: stop and hold where it is. */
-  | { kind: "setOrders"; unit: string; orders: OrderSpec[] }
-  /** Queue orders after the ones the unit already has. */
-  | { kind: "addOrders"; unit: string; orders: OrderSpec[] };
+  | UnitCommand
+  /** Hand a side to the computer (it starts giving orders at the next tick) or take it back. */
+  | { kind: "setAi"; side: SideId; enabled: boolean };
+
+/** Why the computer gave an order: logged with it, so the log can explain it. */
+export type AiReason = "withdraw" | "breakOff" | "engage" | "resupply" | "reload" | "return" | "patrol";
+
+/** Marks a command as the computer's: `about` is the other unit the reason refers to (a depot, a unit to resupply, a target). */
+export interface AiOrigin {
+  by: "ai";
+  reason: AiReason;
+  about?: string;
+}
 
 export interface TimedCommand {
   /** Apply before this tick runs. */
@@ -48,15 +64,31 @@ export interface TimedCommand {
  * unit's side, beyond the unit's weapons (or rounds left), an aircraft that a
  * land unit cannot chase, or the unit is broken. Fixed installations take no orders.
  * Flights fly straight lines: their orders are planned without the terrain.
+ *
+ * `setAi` hands a side to the computer (which then gives its orders, see
+ * src/ai) or takes it back; the player's orders to a computer-played side
+ * still apply, until the computer changes them. Orders the computer gives
+ * carry an `origin`: it is logged with the command, and `commandsFromEvents`
+ * leaves those commands out (a replay makes them again).
  */
-export function applyCommand(world: WorldState, ctx: SimContext, command: Command): boolean {
+export function applyCommand(world: WorldState, ctx: SimContext, command: Command, origin?: AiOrigin): boolean {
+  if (command.kind === "setAi") {
+    if (!SIDES.includes(command.side)) {
+      emit(world, "commandRejected", { command: cloneData(command), reason: `unknown side "${String(command.side)}"` });
+      return false;
+    }
+    emit(world, "command", { command: cloneData(command) });
+    if (!command.enabled) world.ai[command.side] = null;
+    else if (!world.ai[command.side]) world.ai[command.side] = { posts: {}, nextThink: world.tick };
+    return true;
+  }
   const unit = world.units.find((u) => u.id === command.unit);
-  const problem = !unit ? `unknown unit "${command.unit}"` : firstProblem(world, ctx, unit, command.orders);
+  const problem = !unit ? `unknown unit "${command.unit}"` : orderProblem(world, ctx, unit, command.orders);
   if (problem || !unit) {
-    emit(world, "commandRejected", { command: cloneData(command), reason: problem ?? "unknown unit" });
+    emit(world, "commandRejected", { command: cloneData(command), reason: problem ?? "unknown unit", ...origin });
     return false;
   }
-  emit(world, "command", { command: cloneData(command) });
+  emit(world, "command", { command: cloneData(command), ...origin });
   if (command.kind === "setOrders") unit.orders = [];
   for (const spec of command.orders) unit.orders.push(planOrder(world, ctx, unit, spec));
   return true;
@@ -76,8 +108,8 @@ function planOrder(world: WorldState, ctx: SimContext, unit: UnitState, spec: Or
   return { kind: "attack", id, target: spec.target, to, path: plan.path, blocked: plan.blocked, next: 0, engaged: false };
 }
 
-/** Why the orders cannot be given, or null if they can. */
-function firstProblem(world: WorldState, ctx: SimContext, unit: UnitState, specs: readonly OrderSpec[]): string | null {
+/** Why the orders cannot be given to the unit, or null if they can. */
+export function orderProblem(world: WorldState, ctx: SimContext, unit: UnitState, specs: readonly OrderSpec[]): string | null {
   if (specs.length > 0 && isFixed(unit)) return `${unit.name} is a fixed installation and cannot move or attack`;
   for (const spec of specs) {
     if (spec?.kind === "move" || spec?.kind === "patrol") {
@@ -100,13 +132,19 @@ function firstProblem(world: WorldState, ctx: SimContext, unit: UnitState, specs
   return null;
 }
 
-/** The commands logged in an event list, in order, with the tick each was applied before. */
+/**
+ * The player's commands logged in an event list, in order, with the tick each
+ * was applied before. The computer's orders are left out: it gives them again
+ * when the run is replayed.
+ */
 export function commandsFromEvents(events: readonly SimEvent[]): TimedCommand[] {
-  return events.filter((e) => e.type === "command").map((e) => ({ tick: e.tick, command: cloneData(e.payload!.command as Command) }));
+  return events
+    .filter((e) => e.type === "command" && e.payload?.by !== "ai")
+    .map((e) => ({ tick: e.tick, command: cloneData(e.payload!.command as Command) }));
 }
 
 /** Where the unit will be once its current orders are done. */
-function plannedEnd(unit: UnitState): GeoPoint {
+export function plannedEnd(unit: Pick<UnitState, "orders" | "position">): GeoPoint {
   const last = unit.orders[unit.orders.length - 1];
   return copy(last ? last.path[last.path.length - 1]! : unit.position);
 }

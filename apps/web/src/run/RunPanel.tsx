@@ -51,6 +51,7 @@ export function RunPanel() {
         </p>
       )}
       <TimeControls />
+      {hasRun && <Sides />}
       {hasRun && <ViewPicker />}
       {hasRun && <Losses />}
       {hasRun && <Flights />}
@@ -62,6 +63,41 @@ export function RunPanel() {
       )}
       <EventLog />
     </>
+  );
+}
+
+/** Who plays each side; the defender can be handed to the computer and taken back at any time. */
+function Sides() {
+  const defenderAi = useRunStore((s) => s.snapshot?.ai.defender ?? false);
+  const toggle = () => simClient.command({ kind: "setAi", side: "defender", enabled: !defenderAi });
+  return (
+    <section aria-label="Sides">
+      <h2>Sides</h2>
+      <dl className="facts">
+        <dt>Attacker</dt>
+        <dd>You</dd>
+        <dt>Defender</dt>
+        <dd>{defenderAi ? "The computer (basic defence)" : "You"}</dd>
+      </dl>
+      <div className="row">
+        <button
+          type="button"
+          className="btn"
+          onClick={toggle}
+          title={defenderAi ? "Give the defender's orders yourself from now on" : "Let the computer give the defender's orders from now on"}
+        >
+          {defenderAi ? "Take over the defender" : "Hand the defender to the computer"}
+        </button>
+      </div>
+      {defenderAi && (
+        <p className="hint">
+          Each defending unit holds its position and fires on what the defender sees. One that cannot reach an attacker it sees within{" "}
+          {SIM_RULES.ai.engageRadiusM / 1000} km of its position moves out to engage it, but never chases beyond {SIM_RULES.ai.pursuitM / 1000} km; artillery
+          stays put. Broken units fall back to a depot, and supply units are sent to units running short. The computer knows only what the defender has
+          spotted, and reviews its units every {Math.round(SIM_RULES.ai.thinkSeconds)} s.
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -135,6 +171,7 @@ function SelectedUnit() {
   const unit = useRunStore((s) => (s.snapshot && s.selectedUnitId ? unitIndex(s.snapshot).get(s.selectedUnitId) : undefined));
   const known = useRunStore((s) => s.knownUnits);
   const view = useRunStore((s) => s.view);
+  const ai = useRunStore((s) => s.snapshot?.ai);
   if (!unit) {
     return (
       <section aria-label="Orders">
@@ -151,6 +188,8 @@ function SelectedUnit() {
   const hold = () => simClient.command({ kind: "setOrders", unit: unit.id, orders: [] });
   const f = unit.flight;
   const fixed = isFixed(unit);
+  const byComputer = ai?.[unit.side] ?? false;
+  const sideName = unit.side === "attacker" ? "attacker" : "defender";
   const fuel = formatFuel(unit);
   const cargo = formatCargo(unit);
   const resupply = resupplyText(unit, (id) => (known[id] ? nameInView(view, known[id]) : id));
@@ -277,7 +316,7 @@ function SelectedUnit() {
         </ol>
       )}
       <div className="row">
-        {!fixed && (
+        {!fixed && !byComputer && (
           <button
             type="button"
             className="btn"
@@ -292,7 +331,11 @@ function SelectedUnit() {
           Done
         </button>
       </div>
-      {f ? (
+      {byComputer ? (
+        <p className="hint">
+          Played by the computer: these are its orders. Take over the {sideName} under Sides to give it orders yourself. Esc: deselect.
+        </p>
+      ) : f ? (
         <p className="hint">
           Right-click the map: patrol over that point. It holds there, firing at any enemy its side sees within reach of its weapons, until it runs low
           on fuel or out of weapons; then it lands, is refuelled and rearmed ({Math.round(SIM_RULES.air.turnaroundSeconds / 60)} min) and flies back.

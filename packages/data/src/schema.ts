@@ -406,6 +406,32 @@ export const SupplyModel = z.object({
 });
 export type SupplyModel = z.infer<typeof SupplyModel>;
 
+/**
+ * How the computer plays a side. For now one posture, a basic defence: each
+ * unit holds a post, engages enemies that come near it, falls back when
+ * broken, and supply units keep the others going.
+ */
+export const AiDoctrine = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** How often the computer reviews its units and gives orders, seconds. */
+  thinkSeconds: sourced(z.number().positive()),
+  /** A unit goes after an enemy it can see this close to its post, km. */
+  engageRadiusKm: sourced(z.number().positive()),
+  /** A unit breaks off an attack whose target is further than this from its post, km. */
+  pursuitKm: sourced(z.number().positive()),
+  /** Share of its platforms a unit needs left to go on the attack. */
+  minAttackStrength: Fraction,
+  /** Suppression above which a unit stays where it is instead of attacking. */
+  maxAttackSuppression: Fraction,
+  /** Share of full fuel or of any weapon's ammunition below which a unit is sent supplies. */
+  resupplyLevel: Fraction,
+  /** A unit further than this from its post is sent back to it when it has nothing else to do, km. */
+  postToleranceKm: sourced(z.number().positive()),
+  ...recordMeta,
+}).refine((d) => d.pursuitKm.value >= d.engageRadiusKm.value, { message: "pursuitKm must be ≥ engageRadiusKm", path: ["pursuitKm"] });
+export type AiDoctrine = z.infer<typeof AiDoctrine>;
+
 export const CountryInventory = z.object({
   country: CountryCode,
   name: z.string().min(1),

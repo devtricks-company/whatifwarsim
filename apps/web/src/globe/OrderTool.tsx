@@ -15,7 +15,7 @@ import { sightOf } from "./UnitLayer";
  *   patrols over the point instead; on an enemy unit the side has spotted:
  *   attack it
  * - Shift + right-click: add the order after its current orders
- * Fixed installations (depots) take no orders.
+ * Fixed installations (depots) and units of a side the computer plays take no orders here.
  * Camera controls stay on: Cesium reports a click only when the mouse did not drag.
  */
 export function OrderTool({ viewer }: { viewer: Viewer }) {
@@ -52,6 +52,10 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
       }
       const kind = append ? "addOrders" : "setOrders";
       const selected = snapshot?.units.find((u) => u.id === selectedUnitId);
+      if (selected && snapshot?.ai[selected.side]) {
+        setNotice(`${selected.name} is played by the computer: take over the ${selected.side} under Sides to give it orders.`);
+        return;
+      }
       if (selected && isFixed(selected)) {
         setNotice(`${selected.name} is a fixed installation: it cannot be given orders.`);
         return;
