@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { chance, cloneWorld, createWorld, emit, hashState, nextFloat, runTicks, type System, type UnitState } from "../src";
+import {
+  chance,
+  cloneWorld,
+  createRng,
+  createWorld,
+  emit,
+  hashState,
+  nextFloat,
+  nextInt,
+  nextRange,
+  runTicks,
+  ticksDue,
+  type System,
+  type UnitState,
+} from "../src";
 
 const units: UnitState[] = [
   { id: "a1", side: "attacker", name: "Test unit A", position: { lon: 10, lat: 20 } },
@@ -43,6 +57,28 @@ describe("engine determinism", () => {
     runTicks(resumed, [drift], 500);
 
     expect(hashState(resumed)).toBe(hashState(continuous));
+  });
+
+  it("pausing and changing speed do not change the outcome", () => {
+    const target = 1500;
+    const continuous = createWorld({ seed: 11, units });
+    runTicks(continuous, [drift], target);
+
+    // Drive a second world through the live-play scheduler with irregular frames,
+    // speed changes and pauses. A separate RNG picks the frames so the world RNG is untouched.
+    const live = createWorld({ seed: 11, units });
+    const frames = createRng(99);
+    const speeds = [0, 1, 10, 60, 300, 900, 3600];
+    let carrySeconds = 0;
+    while (live.tick < target) {
+      const speed = speeds[nextInt(frames, speeds.length)]!;
+      const elapsedMs = nextRange(frames, 0, 250);
+      const budget = ticksDue({ carrySeconds, elapsedMs, speed, tickSeconds: live.tickSeconds, maxTicks: 40 });
+      carrySeconds = budget.carrySeconds;
+      runTicks(live, [drift], Math.min(budget.ticks, target - live.tick));
+    }
+
+    expect(hashState(live)).toBe(hashState(continuous));
   });
 
   it("advances simulated time by tickSeconds per step", () => {

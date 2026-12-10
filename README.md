@@ -51,7 +51,7 @@ Optional, for world terrain and satellite imagery: create a free token at https:
 ## Roadmap
 
 0. **Scaffold** – monorepo, globe, engine core, data schemas, geo maths. ✅
-1. **Foundation** – draw target area + theater, theater baking, engine wired to a Web Worker with play/pause/speed.
+1. **Foundation** – draw target area + theater, theater baking, engine wired to a Web Worker with play/pause/speed. ✅
 2. **Land & air** – movement, sensors and fog of war, direct/indirect fire, air strikes, air patrols, SAMs, ground combat, supply, orders, basic defender AI.
 3. **Sea & amphibious** – ships, anti-ship and SAM missiles with interception, coastal missiles, fast attack craft, mines, landings, air assault.
 4. **Full editor & AI** – inventories, availability and arrival times, bases, objectives, phases timeline, attacker and defender doctrine AI.

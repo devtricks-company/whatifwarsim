@@ -1,4 +1,5 @@
 import type { BBox } from "./bbox";
+import type { BakeProgress, CancelSignal } from "./bake/bakeTheater";
 import type { GridPlan, TheaterGrid } from "./grid";
 
 /** AWS Open Data Terrain Tiles, Terrarium encoding (free, global). */
@@ -9,12 +10,17 @@ export const TERRARIUM_ATTRIBUTION = "Terrain Tiles: Mapzen / AWS Open Data (SRT
 export const OPENFREEMAP_TILEJSON_URL = "https://tiles.openfreemap.org/planet";
 export const OPENFREEMAP_ATTRIBUTION = "OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors";
 
+export interface TerrainBakeOptions {
+  onProgress?: (progress: BakeProgress) => void;
+  signal?: CancelSignal;
+}
+
 /**
- * Something that can bake a theater into a simulation grid.
- * The default browser implementation (milestone 1) fetches Terrarium elevation
- * tiles and vector tiles for the box and rasterises them into the grid.
+ * Something that can bake a theater into a simulation grid. The default
+ * (`createWebTerrainSource`) fetches Terrarium elevation tiles and vector tiles
+ * for the box and rasterises them into the grid.
  */
 export interface TerrainSource {
   readonly attribution: string[];
-  bake(bbox: BBox, plan: GridPlan): Promise<TheaterGrid>;
+  bake(bbox: BBox, plan: GridPlan, options?: TerrainBakeOptions): Promise<TheaterGrid>;
 }

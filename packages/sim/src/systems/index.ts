@@ -1,3 +1,6 @@
+import type { System } from "../core/types";
+import { movement } from "./movement";
+
 /**
  * Simulation systems, run in this order every tick:
  *
@@ -10,6 +13,9 @@
  * 7. areaControl     – grid-cell control from uncontested presence
  * 8. victory         – objective checks
  *
- * Implemented in milestones 1–3. Each system is a `System` from ../core/types.
+ * Milestone 1 has straight-line movement only; the rest arrive in milestones 2–3.
+ * Each system is a `System` from ../core/types.
  */
-export {};
+export const SYSTEMS: readonly System[] = [movement];
+
+export { movement };
