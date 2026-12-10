@@ -38,7 +38,7 @@ pnpm install
 pnpm dev            # http://localhost:5173
 ```
 
-Optional, for world terrain and satellite imagery: create a free token at https://ion.cesium.com/tokens, copy `apps/web/.env.example` to `apps/web/.env.local` and paste it there. Without a token the app uses bundled low-resolution imagery and flat terrain.
+The globe uses free Esri World Imagery satellite tiles (no key needed). Optional, for 3D world terrain and place search: create a free token at https://ion.cesium.com/tokens, copy `apps/web/.env.example` to `apps/web/.env.local` and paste it there. Without a token the terrain is flat.
 
 | Command | What it does |
 |---|---|
@@ -60,4 +60,4 @@ Optional, for world terrain and satellite imagery: create a free token at https:
 
 ## Data attribution
 
-Map and terrain data come from Cesium ion (with a token), Natural Earth (offline fallback), AWS Open Data Terrain Tiles and OpenStreetMap/OpenFreeMap (theater baking). Attribution is shown in the app.
+Satellite imagery comes from Esri World Imagery (Esri and its imagery partners, listed under "Data attribution" in the app). Map and terrain data also come from Cesium ion (with a token), Natural Earth (fallback when the satellite tiles cannot load), AWS Open Data Terrain Tiles and OpenStreetMap/OpenFreeMap (theater baking). Attribution is shown in the app.
