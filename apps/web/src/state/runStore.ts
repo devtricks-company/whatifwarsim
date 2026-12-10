@@ -14,6 +14,8 @@ export interface KnownUnit {
   side: SideId;
   name: string;
   targetClass: TargetClass;
+  /** A flight (aircraft) rather than a land unit. */
+  flight: boolean;
 }
 
 /** Platforms lost so far, by side and platform id. */
@@ -116,12 +118,15 @@ export const useRunStore = create<RunState>()((set, get) => ({
 }));
 
 /** `previous` plus any units it does not have yet; `previous` itself when there are none. */
-export function rememberUnits(previous: Record<string, KnownUnit>, units: readonly Pick<UnitView, "id" | "side" | "name" | "targetClass">[]): Record<string, KnownUnit> {
+export function rememberUnits(
+  previous: Record<string, KnownUnit>,
+  units: readonly (Pick<UnitView, "id" | "side" | "name" | "targetClass"> & Partial<Pick<UnitView, "flight">>)[],
+): Record<string, KnownUnit> {
   let next: Record<string, KnownUnit> | null = null;
   for (const u of units) {
     if (previous[u.id]) continue;
     next ??= { ...previous };
-    next[u.id] = { side: u.side, name: u.name, targetClass: u.targetClass };
+    next[u.id] = { side: u.side, name: u.name, targetClass: u.targetClass, flight: !!u.flight };
   }
   return next ?? previous;
 }

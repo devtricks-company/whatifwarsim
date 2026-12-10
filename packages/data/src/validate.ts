@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { CombatModel, CountryInventory, DetectionModel, MobilityProfile, Platform, Sensor, UnitTemplate, Weapon } from "./schema";
+import { AirModel, CombatModel, CountryInventory, DetectionModel, MobilityProfile, Platform, Sensor, UnitTemplate, Weapon } from "./schema";
 
 export const COLLECTION_SCHEMAS = {
   platforms: Platform,
@@ -10,6 +10,7 @@ export const COLLECTION_SCHEMAS = {
   mobility: MobilityProfile,
   detection: DetectionModel,
   combat: CombatModel,
+  air: AirModel,
 } as const;
 
 export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
@@ -24,6 +25,7 @@ export const COLLECTION_DIRS: Record<CollectionName, string> = {
   mobility: "mobility",
   detection: "detection",
   combat: "combat",
+  air: "air",
 };
 
 export interface RawFile {
@@ -44,6 +46,7 @@ export interface Database {
   mobility: MobilityProfile[];
   detection: DetectionModel[];
   combat: CombatModel[];
+  air: AirModel[];
 }
 
 export interface ValidationIssue {
@@ -74,6 +77,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   const mobility = parseFiles(raw.mobility, MobilityProfile, issues);
   const detection = parseFiles(raw.detection, DetectionModel, issues);
   const combat = parseFiles(raw.combat, CombatModel, issues);
+  const air = parseFiles(raw.air, AirModel, issues);
 
   const platformIds = uniqueKeys(platforms, (r) => r.id, "platform id", issues);
   const weaponIds = uniqueKeys(weapons, (r) => r.id, "weapon id", issues);
@@ -83,6 +87,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   const mobilityIds = uniqueKeys(mobility, (r) => r.id, "mobility profile", issues);
   uniqueKeys(detection, (r) => r.id, "detection model", issues);
   uniqueKeys(combat, (r) => r.id, "combat model", issues);
+  uniqueKeys(air, (r) => r.id, "air model", issues);
 
   for (const { file, record } of platforms) {
     for (const w of record.weapons) {
@@ -117,6 +122,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
       mobility: strip(mobility),
       detection: strip(detection),
       combat: strip(combat),
+      air: strip(air),
     },
     issues,
   };

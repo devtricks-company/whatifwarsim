@@ -143,6 +143,20 @@ export interface CombatModel {
   standoff: number;
 }
 
+/** How flights are run, as plain numbers (from the data package's AirModel). */
+export interface AirModel {
+  /** Height above the ground that aircraft fly their missions at, metres. */
+  cruiseAltitudeM: number;
+  /** Time on the ground between missions to refuel and rearm, seconds. */
+  turnaroundSeconds: number;
+  /** A flight turns for home when its fuel left ≤ (1 + fuelReserve) × the time it needs to fly home. */
+  fuelReserve: number;
+  /** Share of an aircraft's rate of fire that becomes aimed shots. */
+  airborneFireShare: number;
+  /** Share of a ground weapon's rate of fire against aircraft that becomes aimed shots. */
+  airDefenseShare: number;
+}
+
 /** What a side knows about one enemy unit. */
 export interface Contact {
   /** The enemy unit's id. */
@@ -172,6 +186,8 @@ export interface SimContext {
   weapons: WeaponTable;
   /** How ground fire is resolved. */
   combat: CombatModel;
+  /** How flights are run. */
+  air: AirModel;
 }
 
 /** Go to a point, following the fastest route over the terrain. */
@@ -212,14 +228,46 @@ export interface AttackOrder {
   engaged: boolean;
 }
 
-export type Order = MoveOrder | AttackOrder;
+/**
+ * Aircraft only: fly to a point and hold there (on station), engaging any enemy
+ * that comes within reach of its weapons. It is never completed: when fuel or
+ * weapons run low the flight goes home, refuels and rearms, then flies back.
+ * Ends only when the player gives the flight other orders.
+ */
+export interface PatrolOrder {
+  kind: "patrol";
+  id: string;
+  /** The patrol station. */
+  to: GeoPoint;
+  /** Straight line from where the order starts to the station. */
+  path: GeoPoint[];
+  /** Always false: aircraft can reach any point. */
+  blocked: boolean;
+  next: number;
+  /** Arrived and holding over the station. */
+  onStation: boolean;
+}
+
+/**
+ * Orders. Land units take move and attack orders and follow routes over the
+ * terrain. Aircraft take attack orders (a strike on a ground unit, or an
+ * intercept of an enemy flight) and patrol orders, and fly straight lines.
+ */
+export type Order = MoveOrder | AttackOrder | PatrolOrder;
 
 /** One kind of weapon on a platform. */
 export interface WeaponMount {
   /** Id in `SimContext.weapons`. */
   weapon: string;
-  /** How many each platform carries. */
+  /** How many each platform carries (that can fire at once). */
   count: number;
+  /**
+   * Rounds each weapon carries when full (an aircraft's missiles or bombs).
+   * Omitted: ammunition is not counted (land units, until supply is modelled).
+   */
+  load?: number;
+  /** With a `load`: rounds left in the whole element for this mount. Set by `createWorld` and on rearming. */
+  rounds?: number;
 }
 
 /** The platforms of one type in a unit (e.g. its 14 tanks). */
@@ -241,16 +289,53 @@ export interface FireRecord {
   indirect: boolean;
 }
 
+/** Where a flight is: on the ground at its base, or in the air. */
+export type FlightStatus =
+  /** On the ground at its base, fuelled and armed: takes off as soon as it has an order. */
+  | "ready"
+  /** Flying its orders. */
+  | "airborne"
+  /** Flying home: out of orders, low on fuel, or out of weapons. */
+  | "returning"
+  /** On the ground at its base, being refuelled and rearmed until `readyAt`. */
+  | "turnaround";
+
+/** Why a flight turned for home. */
+export type ReturnReason = "orders" | "fuel" | "weapons";
+
+/** An aircraft unit's flight: its base, fuel and where it is in its sortie. */
+export interface FlightState {
+  /** Home airfield: where it takes off, lands, refuels and rearms. */
+  base: GeoPoint;
+  status: FlightStatus;
+  /** Speed on a mission (the slowest aircraft's cruise speed), km/h. */
+  cruiseKph: number;
+  /** Flying time on full tanks, seconds. */
+  enduranceSeconds: number;
+  /** Flying time left, seconds. */
+  fuelSeconds: number;
+  /** While returning: why. A flight sent home only because it ran out of orders can be given new ones; one short of fuel or weapons lands first. */
+  returnReason: ReturnReason | null;
+  /** While turning around: when it is ready to fly again, simulated seconds since H-hour. */
+  readyAt: number;
+}
+
+/** A flight as given to `createWorld`: it starts on the ground at its base, fuelled and armed. */
+export type FlightSpec = Pick<FlightState, "base" | "cruiseKph" | "enduranceSeconds">;
+
 /**
- * A land unit: an aggregate of platforms. Ammunition, fuel and posture arrive
- * with supply and the AI.
+ * A unit: an aggregate of platforms. A land unit moves over the terrain; an
+ * aircraft unit (a flight, with `flight` set) flies from its base. Fuel for
+ * land units, ammunition for land units and posture arrive with supply and the AI.
  */
 export interface UnitState {
   id: string;
   side: SideId;
   name: string;
+  /** Where it is; for a flight on the ground, its base. */
   position: GeoPoint;
-  mobility: MobilityClass;
+  /** How it moves over the ground; null for aircraft. */
+  mobility: MobilityClass | null;
   /** Top speed of the unit's slowest vehicle (or soldiers), km/h. Caps every march rate. */
   maxSpeedKph: number;
   /** What it counts as for enemy sensors: its most visible platforms. */
@@ -265,12 +350,18 @@ export interface UnitState {
   broken: boolean;
   /** Targets it is engaging (see FireRecord). */
   firing: FireRecord[];
-  /** Order queue: the first order is being carried out; the rest follow in turn. Empty = holding. */
+  /** Order queue: the first order is being carried out; the rest follow in turn. Empty = holding (a flight: going home). */
   orders: Order[];
+  /** Aircraft only: its base, fuel and sortie. Null for land units. */
+  flight: FlightState | null;
 }
 
-/** A unit as given to `createWorld`: orders are added afterwards with commands, and it starts unsuppressed. */
-export type UnitSpec = Omit<UnitState, "orders" | "suppression" | "broken" | "firing">;
+/**
+ * A unit as given to `createWorld`: orders are added afterwards with commands,
+ * it starts unsuppressed, a flight starts ready at its base, and weapons with
+ * a load start full.
+ */
+export type UnitSpec = Omit<UnitState, "orders" | "suppression" | "broken" | "firing" | "flight"> & { flight?: FlightSpec | null };
 
 /** Complete simulation state. Must stay JSON-serialisable. */
 export interface WorldState {

@@ -1,9 +1,11 @@
+import type { FlightState } from "@whatifsim/sim";
 import { useEffect } from "react";
 import { unitIndex } from "../globe/UnitLayer";
 import { useRunStore, type ViewMode } from "../state/runStore";
 import { currentGrid, useScenarioStore } from "../state/scenarioStore";
 import { createDemoWorld } from "./demoScenario";
 import { describeEvent } from "./describeEvent";
+import { atBase, flightStatusText, formatDuration, formatStores } from "./flights";
 import { eventInView, nameInView } from "./fogView";
 import { formatSensors } from "./sensorView";
 import { formatLatLon, formatMobility, formatSimTime } from "./format";
@@ -50,6 +52,7 @@ export function RunPanel() {
       <TimeControls />
       {hasRun && <ViewPicker />}
       {hasRun && <Losses />}
+      {hasRun && <Flights />}
       {hasRun && <SelectedUnit />}
       {notice && (
         <p className="warning" role="status">
@@ -94,6 +97,38 @@ function ViewPicker() {
   );
 }
 
+/**
+ * The flights the view may command (both sides' for the spectator), with
+ * where each is in its sortie. Flights on the ground are not drawn on the
+ * globe, so this is where to pick one.
+ */
+function Flights() {
+  const view = useRunStore((s) => s.view);
+  const selectedId = useRunStore((s) => s.selectedUnitId);
+  const units = useRunStore((s) => s.snapshot?.units);
+  const flights = units?.filter((u) => u.flight && (view === "all" || u.side === view)) ?? [];
+  if (flights.length === 0) return null;
+  return (
+    <section aria-label="Air">
+      <h2>Air</h2>
+      <ul className="flight-list">
+        {flights.map((u) => (
+          <li key={u.id}>
+            <button
+              type="button"
+              className="flight"
+              aria-pressed={u.id === selectedId}
+              onClick={() => useRunStore.getState().selectUnit(u.id === selectedId ? null : u.id)}
+            >
+              {u.name} {Math.round(u.strength * 100)}%<span className="status">{flightStatusText(u)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Orders of the selected unit, or how to select one. */
 function SelectedUnit() {
   const unit = useRunStore((s) => (s.snapshot && s.selectedUnitId ? unitIndex(s.snapshot).get(s.selectedUnitId) : undefined));
@@ -104,14 +139,15 @@ function SelectedUnit() {
       <section aria-label="Orders">
         <h2>Orders</h2>
         <p className="hint">
-          Click a unit on the globe to select it. Then right-click the map to send it there, or right-click an enemy unit your side has spotted to
-          attack it; Shift + right-click adds the order after the current ones. Orders can be given while paused (at H-hour this is your plan) or while
-          the run plays. Units fire on their own at any enemy their side sees in range.
+          Click a unit on the globe to select it (flights waiting at their airbase: pick one under Air). Then right-click the map to send it there, or
+          right-click an enemy unit your side has spotted to attack it; Shift + right-click adds the order after the current ones. Orders can be given
+          while paused (at H-hour this is your plan) or while the run plays. Units fire on their own at any enemy their side sees in range.
         </p>
       </section>
     );
   }
   const hold = () => simClient.command({ kind: "setOrders", unit: unit.id, orders: [] });
+  const f = unit.flight;
   const targetName = (id: string | null) => {
     const t = id ? known[id] : undefined;
     return t ? nameInView(view, t) : "an enemy unit";
@@ -122,8 +158,29 @@ function SelectedUnit() {
       <dl className="facts">
         <dt>Side</dt>
         <dd>{unit.side === "attacker" ? "Attacker" : "Defender"}</dd>
-        <dt>Moves</dt>
-        <dd>{formatMobility(unit.mobility, unit.maxSpeedKph)}</dd>
+        {f ? (
+          <>
+            <dt>Flies</dt>
+            <dd>
+              At {f.cruiseKph.toLocaleString("en-US")} km/h, up to {formatDuration(f.enduranceSeconds)} in the air
+            </dd>
+            <dt>Status</dt>
+            <dd>{flightStatusText(unit)}</dd>
+            {!atBase(unit) && (
+              <>
+                <dt>Fuel</dt>
+                <dd>{formatDuration(f.fuelSeconds)} of flying left</dd>
+              </>
+            )}
+            <dt>Weapons</dt>
+            <dd>{formatStores(unit)}</dd>
+          </>
+        ) : (
+          <>
+            <dt>Moves</dt>
+            <dd>{formatMobility(unit.mobility, unit.maxSpeedKph)}</dd>
+          </>
+        )}
         <dt>Sees</dt>
         <dd>{formatSensors(unit)}</dd>
         {unit.elements.length > 0 && (
@@ -140,12 +197,18 @@ function SelectedUnit() {
           </>
         )}
       </dl>
-      {unit.broken && <p className="warning">No longer combat effective: it has halted and will not attack or fire. Order it to move to pull it back out of range.</p>}
+      {unit.broken && (
+        <p className="warning">
+          {f
+            ? "No longer combat effective: it flies back to base and stays there."
+            : "No longer combat effective: it has halted and will not attack or fire. Order it to move to pull it back out of range."}
+        </p>
+      )}
       {!unit.broken && unit.suppression >= 0.25 && (
         <p className="warning">Suppressed ({Math.round(unit.suppression * 100)}%): incoming fire is slowing its own fire.</p>
       )}
       {unit.orders.length === 0 ? (
-        <p>Holding position.</p>
+        <p>{!f ? "Holding position." : atBase(unit) ? "Waiting at its airbase for orders." : "No orders: flying back to base."}</p>
       ) : (
         <ol className="order-list">
           {unit.orders.map((o, k) => (
@@ -153,7 +216,12 @@ function SelectedUnit() {
               {o.kind === "attack" ? (
                 <>
                   Attack {targetName(o.target)}
-                  {k === 0 && <span className="order-state"> {o.engaged ? "engaging" : "closing in"}</span>}
+                  {k === 0 && <span className="order-state"> {(f && groundedState(f)) ?? (o.engaged ? "engaging" : "closing in")}</span>}
+                </>
+              ) : o.kind === "patrol" ? (
+                <>
+                  Patrol over <span className="mono">{formatLatLon(o.to)}</span>
+                  {k === 0 && <span className="order-state"> {(f && groundedState(f)) ?? (o.onStation ? "on station" : "flying out")}</span>}
                 </>
               ) : (
                 <>
@@ -167,19 +235,39 @@ function SelectedUnit() {
         </ol>
       )}
       <div className="row">
-        <button type="button" className="btn" disabled={unit.orders.length === 0} onClick={hold} title="Stop and clear all orders">
-          Hold
+        <button
+          type="button"
+          className="btn"
+          disabled={unit.orders.length === 0}
+          onClick={hold}
+          title={f ? "Clear all orders: in the air it flies back to base" : "Stop and clear all orders"}
+        >
+          {f ? "Recall" : "Hold"}
         </button>
         <button type="button" className="btn" onClick={() => useRunStore.getState().selectUnit(null)} title="Deselect (Esc)">
           Done
         </button>
       </div>
-      <p className="hint">
-        Right-click: new destination, or attack an enemy unit. Shift + right-click: add after the current orders. Esc: deselect. The dashed ring is the
-        furthest it can spot a large target in the open; cover, smaller targets and hills bring that in.
-      </p>
+      {f ? (
+        <p className="hint">
+          Right-click the map: patrol over that point. It holds there, firing at any enemy its side sees within reach of its weapons, until it runs low
+          on fuel or out of weapons; then it lands, is refuelled and rearmed ({Math.round(SIM_RULES.air.turnaroundSeconds / 60)} min) and flies back.
+          Right-click an enemy unit your side has spotted: attack it. Shift + right-click: add after the current orders. Esc: deselect.
+        </p>
+      ) : (
+        <p className="hint">
+          Right-click: new destination, or attack an enemy unit. Shift + right-click: add after the current orders. Esc: deselect. The dashed ring is the
+          furthest it can spot a large target in the open; cover, smaller targets and hills bring that in.
+        </p>
+      )}
     </section>
   );
+}
+
+/** What a flight not yet flying its first order is doing about it; null once it is. */
+function groundedState(f: FlightState): string | null {
+  if (f.status === "airborne") return null;
+  return f.status === "ready" ? "taking off" : "once refuelled and rearmed";
 }
 
 /** Platforms lost so far: both sides for the spectator; in one side's view only its own (it cannot count the enemy's). */
@@ -220,6 +308,7 @@ function EventLog() {
   };
   // A side's log does not name the enemy unit that fired on it: it may never have been seen.
   const shooterKnown = (id: unknown) => view === "all" || known[String(id)]?.side === view;
+  const isFlight = (id: unknown) => known[String(id)]?.flight === true;
   return (
     <section aria-label="Event log">
       <h2>Events</h2>
@@ -230,7 +319,7 @@ function EventLog() {
           .reverse()
           .map((e, i) => (
             <li key={`${e.tick}-${log.length - i}`}>
-              <span className="mono">{formatSimTime(e.time)}</span> {describeEvent(e, nameOf, platformName, shooterKnown)}
+              <span className="mono">{formatSimTime(e.time)}</span> {describeEvent(e, nameOf, platformName, shooterKnown, isFlight)}
             </li>
           ))}
       </ol>

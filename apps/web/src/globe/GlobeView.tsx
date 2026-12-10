@@ -1,6 +1,7 @@
 import type { Viewer } from "cesium";
 import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../state/appStore";
+import { AirbaseLayer } from "./AirbaseLayer";
 import { createViewer, trackCursor } from "./createViewer";
 import { DrawTool } from "./DrawTool";
 import { GridOverlay } from "./GridOverlay";
@@ -41,6 +42,7 @@ export function GlobeView() {
           <SensorRingLayer viewer={viewer} />
           <RouteLayer viewer={viewer} />
           <FireLayer viewer={viewer} />
+          <AirbaseLayer viewer={viewer} />
           <UnitLayer viewer={viewer} />
           <OrderTool viewer={viewer} />
         </>

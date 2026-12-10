@@ -5,7 +5,7 @@ import { loadRawDatabase } from "../src/node/load";
 const SOURCE = [{ citation: "test" }];
 
 function emptyDb(): RawDatabase {
-  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility: [], detection: [], combat: [] };
+  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility: [], detection: [], combat: [], air: [] };
 }
 
 const weapon = {
@@ -84,10 +84,33 @@ describe("data validation", () => {
     expect(db.mobility.map((m) => m.id).sort()).toEqual([...MobilityClass.options].sort());
   });
 
-  it("has the standard detection and combat models", () => {
+  it("has the standard detection, combat and air models", () => {
     const { db } = validateDatabase(loadRawDatabase());
     expect(db.detection.map((d) => d.id)).toContain("standard");
     expect(db.combat.map((d) => d.id)).toContain("standard");
+    expect(db.air.map((d) => d.id)).toContain("standard");
+  });
+
+  it("requires a cruise speed and range for aircraft, and a cruise speed within top speed", () => {
+    const raw = emptyDb();
+    const aircraft = { ...platform, id: "a1", domain: "air", category: "fighter", targetClass: "fixed-wing", weapons: [] };
+    raw.platforms.push({ file: "a.json", data: [aircraft] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("aircraft need cruiseSpeedKph and rangeKm")]);
+
+    raw.platforms[0] = {
+      file: "a.json",
+      data: [{ ...aircraft, cruiseSpeedKph: { value: 900, confidence: "low" }, rangeKm: { value: 2000, confidence: "low" } }],
+    };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["cruiseSpeedKph: cruiseSpeedKph must be ≤ maxSpeedKph"]);
+  });
+
+  it("accepts a weapon load (rounds carried) and rejects a zero one", () => {
+    const raw = emptyDb();
+    raw.weapons.push({ file: "w.json", data: [weapon] });
+    raw.platforms.push({ file: "p.json", data: [{ ...platform, weapons: [{ weaponId: "w1", count: 1, load: 4 }] }] });
+    expect(validateDatabase(raw).issues).toEqual([]);
+    raw.platforms[0] = { file: "p.json", data: [{ ...platform, weapons: [{ weaponId: "w1", count: 1, load: 0 }] }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("weapons.0.load")]);
   });
 
   it("reports a platform whose mobility class has no march rates", () => {

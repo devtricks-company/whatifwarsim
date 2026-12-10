@@ -56,5 +56,38 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-sam-battery",
+    "name": "Generic SAM battery",
+    "echelon": "battery",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-sam-launcher", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-fighter-flight",
+    "name": "Generic fighter flight",
+    "echelon": "flight",
+    "domain": "air",
+    "composition": [{ "platformId": "generic-fighter", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-strike-flight",
+    "name": "Generic strike flight",
+    "echelon": "flight",
+    "domain": "air",
+    "composition": [{ "platformId": "generic-attack-aircraft", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

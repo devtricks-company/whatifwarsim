@@ -3,10 +3,10 @@ import { attackRangeM } from "../combat/strength";
 import type { AttackOrder, GeoPoint, Order, SimContext, System, UnitState, WorldState } from "../core/types";
 import { emit } from "../core/world";
 import { planRoute } from "../terrain/route";
-import { crawlSpeedKph, unitSpeedKphAt } from "../terrain/speed";
+import { crawlSpeedKph, landMobility, unitSpeedKphAt } from "../terrain/speed";
 
 /**
- * Land movement along planned routes.
+ * Land movement along planned routes (flights fly in the `flight` system).
  *
  * Each tick a unit carries out its first order: it follows the order's path at
  * the march rate of the cell it is in (re-read at least every half cell), so it
@@ -27,6 +27,7 @@ import { crawlSpeedKph, unitSpeedKphAt } from "../terrain/speed";
  */
 export const movement: System = (world, ctx) => {
   for (const unit of world.units) {
+    if (unit.flight) continue;
     let budget = world.tickSeconds;
     while (unit.orders.length > 0) {
       const order = unit.orders[0]!;
@@ -131,7 +132,7 @@ function marchRateKph(ctx: SimContext, unit: UnitState, target: GeoPoint): numbe
   if (here > 0) return here;
   const there = unitSpeedKphAt(ctx, unit, target);
   if (there > 0) return there;
-  return Math.min(crawlSpeedKph(ctx.movement[unit.mobility]), unit.maxSpeedKph);
+  return Math.min(crawlSpeedKph(ctx.movement[landMobility(unit)]), unit.maxSpeedKph);
 }
 
 function copy(p: GeoPoint): GeoPoint {

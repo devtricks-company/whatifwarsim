@@ -1,5 +1,5 @@
 import { createRng } from "./rng";
-import type { SimContext, System, UnitSpec, WorldState } from "./types";
+import type { FlightState, SimContext, System, UnitSpec, WorldState } from "./types";
 
 export const DEFAULT_TICK_SECONDS = 5;
 
@@ -16,7 +16,14 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
     time: 0,
     tickSeconds,
     rng: createRng(seed),
-    units: cloneData(units).map((u) => ({ ...u, orders: [], suppression: 0, broken: false, firing: [] })),
+    units: cloneData(units).map((u) => {
+      for (const e of u.elements) for (const m of e.weapons) if (m.load !== undefined) m.rounds = m.load * m.count * e.count;
+      const flight: FlightState | null = u.flight
+        ? { ...u.flight, status: "ready", fuelSeconds: u.flight.enduranceSeconds, returnReason: null, readyAt: 0 }
+        : null;
+      const position = flight ? { lon: flight.base.lon, lat: flight.base.lat } : u.position;
+      return { ...u, position, orders: [], suppression: 0, broken: false, firing: [], flight };
+    }),
     events: [],
     nextOrderId: 1,
     contacts: { attacker: [], defender: [] },

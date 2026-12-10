@@ -28,12 +28,13 @@ function coastalGrid(): TheaterGrid {
 const onLand = (grid: TheaterGrid, p: { lon: number; lat: number }) => grid.terrain[cellIndexAt(grid, p)] !== TerrainClass.Water;
 
 describe("demo scenario", () => {
-  it("places every unit and destination on land when there is a grid", () => {
+  it("places every land unit and every destination on land when there is a grid", () => {
     const grid = coastalGrid();
     const world = createDemoWorld({ grid, ...SIM_RULES });
-    expect(world.units).toHaveLength(6);
+    expect(world.units).toHaveLength(10);
     for (const u of world.units) {
-      expect(onLand(grid, u.position)).toBe(true);
+      // Flights start at their airbase, outside the area.
+      if (!u.flight) expect(onLand(grid, u.position)).toBe(true);
       for (const o of u.orders) {
         expect(onLand(grid, o.to)).toBe(true);
         expect(o.blocked).toBe(false);
@@ -41,11 +42,31 @@ describe("demo scenario", () => {
     }
   });
 
-  it("starts the attackers with orders and leaves the defenders holding", () => {
+  it("starts the attackers with orders, both fighter flights on patrol, and leaves the rest waiting", () => {
     const world = createDemoWorld({ grid: null, ...SIM_RULES });
-    const ordered = Object.fromEntries(world.units.map((u) => [u.id, u.orders.length]));
-    expect(ordered).toEqual({ "a-armour": 1, "a-recon": 1, "a-infantry": 1, "a-artillery": 0, "d-armour": 0, "d-infantry": 0 });
-    expect(new Set(world.units.map((u) => u.mobility))).toEqual(new Set(["tracked", "wheeled"]));
+    const ordered = Object.fromEntries(world.units.map((u) => [u.id, u.orders.map((o) => o.kind).join()]));
+    expect(ordered).toEqual({
+      "a-armour": "move",
+      "a-recon": "move",
+      "a-infantry": "move",
+      "a-artillery": "",
+      "d-armour": "",
+      "d-infantry": "",
+      "d-sam": "",
+      "a-fighters": "patrol",
+      "a-strike": "",
+      "d-fighters": "patrol",
+    });
+    expect(new Set(world.units.map((u) => u.mobility))).toEqual(new Set(["tracked", "wheeled", null]));
+  });
+
+  it("bases each side's flights outside the area, beyond its own edge", () => {
+    const world = createDemoWorld({ grid: null, ...SIM_RULES });
+    const bases = Object.fromEntries(world.units.filter((u) => u.flight).map((u) => [u.id, u.flight!.base.lon]));
+    expect(bases["a-fighters"]).toBe(bases["a-strike"]);
+    expect(bases["a-fighters"]!).toBeLessThan(DEFAULT_DEMO_AREA.west);
+    expect(bases["d-fighters"]!).toBeGreaterThan(DEFAULT_DEMO_AREA.east);
+    for (const u of world.units) if (u.flight) expect(u.position).toEqual(u.flight.base);
   });
 
   it("builds each unit from a unit template's platforms", () => {
@@ -55,6 +76,7 @@ describe("demo scenario", () => {
     expect(recon.sensors).toEqual([expect.objectContaining({ rangeM: 8000, lineOfSight: true })]);
     const count = (id: string) => world.units.find((u) => u.id === id)!.elements.reduce((n, e) => n + e.count, 0);
     expect([count("a-armour"), count("a-recon"), count("a-infantry"), count("a-artillery"), count("d-armour"), count("d-infantry")]).toEqual([14, 4, 23, 6, 4, 23]);
+    expect([count("d-sam"), count("a-fighters"), count("a-strike"), count("d-fighters")]).toEqual([4, 4, 4, 4]);
   });
 
   it("puts the defenders within range of the attacker's artillery", () => {
@@ -75,6 +97,18 @@ describe("demo scenario", () => {
     const shooters = new Set(world.events.filter((e) => e.type === "fireOpened").map((e) => e.payload!.unit));
     expect(shooters.has("a-armour") && shooters.has("a-artillery")).toBe(true);
     expect(world.events.some((e) => e.type === "losses")).toBe(true);
+  });
+
+  it("has the two fighter flights meet in the air within minutes, while the SAM cannot reach the attacker's patrol", () => {
+    const ctx = { grid: null, ...SIM_RULES };
+    const world = createDemoWorld(ctx);
+    runTicks(world, SYSTEMS, ctx, (20 * 60) / world.tickSeconds);
+    const fired = (unit: string) => world.events.filter((e) => e.type === "fireOpened" && e.payload?.unit === unit).map((e) => e.payload!.target);
+    expect(fired("a-fighters")).toContain("d-fighters");
+    expect(fired("d-fighters")).toContain("a-fighters");
+    expect(fired("d-sam")).toEqual([]);
+    const flightLosses = world.events.filter((e) => e.type === "losses" && String(e.payload?.unit).endsWith("fighters"));
+    expect(flightLosses.length).toBeGreaterThan(0);
   });
 
   it("leaves points that are already on land where they are", () => {

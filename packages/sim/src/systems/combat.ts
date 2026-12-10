@@ -1,5 +1,5 @@
+import { bodyHeightM, capRounds, eyeHeightM, inPlay, inTheAir, rangeBetweenM, roundsLeft } from "../air/status";
 import { platformsAlive, strength } from "../combat/strength";
-import { distanceM } from "../core/geo";
 import { chance, nextInt } from "../core/rng";
 import type { ElementState, SimContext, System, UnitState, WeaponSpec, WorldState } from "../core/types";
 import { emit } from "../core/world";
@@ -28,6 +28,12 @@ interface Incoming {
  * factor if the firing unit is on the move). Direct fire picks the platforms
  * it is best against; indirect fire lands on platforms at random.
  *
+ * Aircraft: flights on the ground at their base neither fire nor can be hit.
+ * Ranges and sight lines count the cruise altitude. A flight's shots follow
+ * `airborneFireShare`, ground fire at aircraft `airDefenseShare`; ground
+ * cover and moving fire do not apply in the air, and aircraft are not
+ * suppressed. Weapons with a load fire only the rounds they have left.
+ *
  * All units fire before losses are applied, so fire is simultaneous within a
  * round. Every shot received adds suppression, which wears off with a
  * half-life. A unit whose strength falls below the breakpoint is broken: it
@@ -55,14 +61,16 @@ export const combat: System = (world, ctx) => {
     const hit = incoming.get(unit.id);
     if (!hit) continue;
     const aliveBefore = platformsAlive(unit);
+    const airborne = inTheAir(unit);
     const lost: Record<string, number> = {};
     unit.elements.forEach((e, i) => {
       const k = Math.min(e.count, hit.kills[i] ?? 0);
       if (k <= 0) return;
       e.count -= k;
+      capRounds(e);
       lost[e.platform] = (lost[e.platform] ?? 0) + k;
     });
-    unit.suppression = Math.min(1, unit.suppression + (hit.shots * model.suppressionPerShot) / Math.max(1, aliveBefore));
+    if (!airborne) unit.suppression = Math.min(1, unit.suppression + (hit.shots * model.suppressionPerShot) / Math.max(1, aliveBefore));
     if (Object.keys(lost).length > 0) emit(world, "losses", { unit: unit.id, lost, by: hit.by });
     if (platformsAlive(unit) === 0) {
       destroyed.add(unit.id);
@@ -84,26 +92,27 @@ export const combat: System = (world, ctx) => {
 function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<string, UnitState>, incoming: Map<string, Incoming>, roundSeconds: number): void {
   const before = new Set(shooter.firing.map((f) => f.target));
   shooter.firing = [];
-  if (shooter.broken || shooter.elements.length === 0) return;
+  if (shooter.broken || shooter.elements.length === 0 || !inPlay(shooter)) return;
 
   const candidates: UnitState[] = [];
   for (const c of world.contacts[shooter.side]) {
     const u = c.inSight ? byId.get(c.unit) : undefined;
-    if (u && u.elements.length > 0) candidates.push(u);
+    if (u && u.elements.length > 0 && inPlay(u)) candidates.push(u);
   }
   if (candidates.length === 0) return;
 
   const model = ctx.combat;
   const first = shooter.orders[0];
   const preferred = first?.kind === "attack" ? first.target : null;
-  const moving = isMoving(shooter);
+  const flying = inTheAir(shooter);
+  const moving = !flying && isMoving(shooter);
   const rateFactor = 1 - (1 - model.suppressedFireFactor) * shooter.suppression;
   const sight = new Map<string, boolean>();
   const inSight = (t: UnitState) => {
     let clear = sight.get(t.id);
     if (clear === undefined) {
       const d = ctx.detection;
-      clear = lineOfSight(ctx.grid, d.clutterHeightM, shooter.position, d.observerHeightM, t.position, d.targetHeightM);
+      clear = lineOfSight(ctx.grid, d.clutterHeightM, shooter.position, eyeHeightM(ctx, shooter), t.position, bodyHeightM(ctx, t));
       sight.set(t.id, clear);
     }
     return clear;
@@ -113,8 +122,8 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
     if (element.count <= 0) continue;
     for (const mount of element.weapons) {
       const w = ctx.weapons[mount.weapon];
-      if (!w) continue;
-      const target = chooseTarget(shooter, w, candidates, preferred, incoming, inSight);
+      if (!w || roundsLeft(mount) <= 0) continue;
+      const target = chooseTarget(ctx, shooter, w, candidates, preferred, incoming, inSight);
       if (!target) continue;
 
       // Engaging the target, even in a round where no aimed shot comes off.
@@ -126,11 +135,20 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
         }
       }
 
-      const share = w.indirect ? model.indirectFireShare : model.directFireShare;
+      const targetFlying = inTheAir(target.unit);
+      const share = flying
+        ? ctx.air.airborneFireShare
+        : targetFlying
+          ? ctx.air.airDefenseShare
+          : w.indirect
+            ? model.indirectFireShare
+            : model.directFireShare;
       const expected = (element.count * mount.count * w.ratePerMin * share * roundSeconds * rateFactor) / 60;
       let shots = Math.floor(expected);
       if (chance(world.rng, expected - shots)) shots++;
+      shots = Math.min(shots, roundsLeft(mount));
       if (shots === 0) continue;
+      if (mount.rounds !== undefined) mount.rounds -= shots;
 
       let hit = incoming.get(target.unit.id);
       if (!hit) {
@@ -141,7 +159,8 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
       if (!hit.by.includes(shooter.id)) hit.by.push(shooter.id);
 
       const rangeFactor = 1 - (1 - model.pkAtMaxRange) * (target.distanceM / w.maxRangeM);
-      const factor = rangeFactor * terrainFactorAt(ctx.grid, model.cover, target.unit.position) * (moving ? model.movingFireFactor : 1);
+      const cover = targetFlying ? 1 : terrainFactorAt(ctx.grid, model.cover, target.unit.position);
+      const factor = rangeFactor * cover * (moving ? model.movingFireFactor : 1);
       for (let s = 0; s < shots; s++) {
         const i = w.indirect ? randomElement(world, target.unit.elements, hit.kills) : bestElement(w, target.unit.elements, hit.kills);
         if (i < 0) break;
@@ -157,6 +176,7 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
  * (platforms left × pk); ties go to the target the side saw first.
  */
 function chooseTarget(
+  ctx: SimContext,
   shooter: UnitState,
   w: WeaponSpec,
   candidates: readonly UnitState[],
@@ -167,7 +187,7 @@ function chooseTarget(
   let best: { unit: UnitState; distanceM: number } | null = null;
   let bestScore = 0;
   for (const unit of candidates) {
-    const d = distanceM(shooter.position, unit.position);
+    const d = rangeBetweenM(ctx, shooter, unit);
     if (d < w.minRangeM || d > w.maxRangeM) continue;
     const kills = incoming.get(unit.id)?.kills;
     let score = 0;
@@ -213,9 +233,9 @@ function randomElement(world: WorldState, elements: readonly ElementState[], kil
   return -1;
 }
 
-/** On the road: carrying out a move, or closing on an attack target. */
+/** A land unit on the road: carrying out a move, or closing on an attack target. */
 export function isMoving(unit: UnitState): boolean {
   const o = unit.orders[0];
   if (!o || o.next === 0 || o.next >= o.path.length) return false;
-  return o.kind === "move" || !o.engaged;
+  return o.kind === "move" || (o.kind === "attack" && !o.engaged);
 }

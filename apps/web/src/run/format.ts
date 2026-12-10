@@ -22,7 +22,7 @@ export function formatLatLon(p: { lon: number; lat: number }): string {
 
 const MOBILITY_LABELS = { tracked: "Tracked", wheeled: "Wheeled", foot: "On foot" } as const;
 
-/** `Tracked, up to 60 km/h` */
-export function formatMobility(mobility: keyof typeof MOBILITY_LABELS, maxSpeedKph: number): string {
-  return `${MOBILITY_LABELS[mobility]}, up to ${maxSpeedKph.toLocaleString("en-US")} km/h`;
+/** `Tracked, up to 60 km/h`; `Flies, up to 2,000 km/h` for aircraft (no mobility class). */
+export function formatMobility(mobility: keyof typeof MOBILITY_LABELS | null, maxSpeedKph: number): string {
+  return `${mobility ? MOBILITY_LABELS[mobility] : "Flies"}, up to ${maxSpeedKph.toLocaleString("en-US")} km/h`;
 }

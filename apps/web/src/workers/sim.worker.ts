@@ -134,6 +134,8 @@ function post(): void {
     name: u.name,
     mobility: u.mobility,
     maxSpeedKph: u.maxSpeedKph,
+    flight: u.flight ? { ...u.flight, base: { lon: u.flight.base.lon, lat: u.flight.base.lat } } : null,
+    stores: storesOf(u),
     targetClass: u.targetClass,
     signature: u.signature,
     sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
@@ -149,6 +151,7 @@ function post(): void {
       kind: o.kind,
       target: o.kind === "attack" ? o.target : null,
       engaged: o.kind === "attack" && o.engaged,
+      onStation: o.kind === "patrol" && o.onStation,
       to: { lon: o.to.lon, lat: o.to.lat },
       blocked: o.blocked,
       next: o.next,
@@ -180,6 +183,21 @@ function post(): void {
       contacts: world.contacts,
     },
   });
+}
+
+/** Rounds left and full loads per weapon with a load, over all the unit's platforms. */
+function storesOf(u: WorldState["units"][number]): UnitView["stores"] {
+  const byWeapon = new Map<string, UnitView["stores"][number]>();
+  for (const e of u.elements) {
+    for (const m of e.weapons) {
+      if (m.load === undefined) continue;
+      const s = byWeapon.get(m.weapon) ?? { weapon: m.weapon, name: ctx?.weapons[m.weapon]?.name ?? m.weapon, rounds: 0, full: 0 };
+      s.rounds += m.rounds ?? 0;
+      s.full += m.load * m.count * e.count;
+      byWeapon.set(m.weapon, s);
+    }
+  }
+  return [...byWeapon.values()];
 }
 
 function clampSpeed(value: number): number {

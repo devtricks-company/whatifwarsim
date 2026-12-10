@@ -1,5 +1,5 @@
 import { cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo/grid";
-import type { GeoPoint, MobilityProfile, SimContext, TerrainKey, UnitState } from "../core/types";
+import type { GeoPoint, MobilityClass, MobilityProfile, SimContext, TerrainKey, UnitState } from "../core/types";
 
 const TERRAIN_KEY: Record<Exclude<TerrainClass, typeof TerrainClass.Water>, TerrainKey> = {
   [TerrainClass.Open]: "open",
@@ -8,6 +8,12 @@ const TERRAIN_KEY: Record<Exclude<TerrainClass, typeof TerrainClass.Water>, Terr
   [TerrainClass.Wetland]: "wetland",
   [TerrainClass.Rough]: "rough",
 };
+
+/** A land unit's mobility class. Aircraft have none: they never move over the ground, and asking is a bug. */
+export function landMobility(unit: Pick<UnitState, "mobility">): MobilityClass {
+  if (unit.mobility === null) throw new Error("Aircraft do not move over the ground.");
+  return unit.mobility;
+}
 
 /** Land-cover key of a grid cell's terrain class, or null for water. */
 export function terrainKeyOf(t: TerrainClass): TerrainKey | null {
@@ -99,7 +105,7 @@ export function crawlSpeedKph(profile: MobilityProfile): number {
  * grid, or outside it, the unit moves at its open-ground rate.
  */
 export function unitSpeedKphAt(ctx: SimContext, unit: Pick<UnitState, "mobility" | "maxSpeedKph">, p: GeoPoint): number {
-  const profile = ctx.movement[unit.mobility];
+  const profile = ctx.movement[landMobility(unit)];
   const index = ctx.grid ? cellIndexAt(ctx.grid, p) : -1;
   const kph = index >= 0 ? speedField(ctx.grid!, profile)[index]! : profile.terrainKph.open;
   return Math.min(kph, unit.maxSpeedKph);

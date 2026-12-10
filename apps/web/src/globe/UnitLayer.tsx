@@ -14,6 +14,7 @@ import {
 } from "cesium";
 import type { GeoPoint, SideId } from "@whatifsim/sim";
 import { useEffect, useRef } from "react";
+import { flightLabelSuffix } from "../run/flights";
 import { capitalize, contactName, unitSight, type UnitSight } from "../run/fogView";
 import { formatSimTime } from "../run/format";
 import { labelMaxDistanceM, operationBBox } from "../run/operationArea";
@@ -31,7 +32,9 @@ const LAST_KNOWN_TEXT = Color.fromCssColorString("#b8c0cc");
 
 /**
  * Draws the current run's units, interpolated smoothly between simulation
- * ticks. The selected unit is drawn larger with a white outline.
+ * ticks: land units as dots, flights as a delta wing pointing where they fly.
+ * The selected unit is drawn larger with a white outline. Flights on the
+ * ground are not drawn (the airbase layer marks their base).
  *
  * In one side's view (fog of war) that side's units are drawn as usual; enemy
  * units appear only once spotted, named by what they look like, and stay
@@ -53,15 +56,7 @@ export function UnitLayer({ viewer }: { viewer: Viewer }) {
         id: `unit:${u.id}`,
         name: u.name,
         position: new CallbackPositionProperty((_time, result) => displayPosition(u.id, result), false),
-        point: {
-          show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
-          pixelSize: new CallbackProperty(() => (isSelected(u.id) ? 16 : 12), false),
-          color: new CallbackProperty(() => (sightOf(u.id).kind === "lastKnown" ? SIDE_COLORS[u.side].withAlpha(LAST_KNOWN_ALPHA) : SIDE_COLORS[u.side]), false),
-          outlineColor: new CallbackProperty(() => (isSelected(u.id) ? Color.WHITE : Color.BLACK), false),
-          outlineWidth: 2,
-          heightReference: HeightReference.CLAMP_TO_GROUND,
-          disableDepthTestDistance: Number.POSITIVE_INFINITY,
-        },
+        ...(u.flight ? { billboard: aircraftBillboard(u) } : { point: landPoint(u) }),
         label: {
           show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
           text: new CallbackProperty(() => labelText(u, sightOf(u.id)), false),
@@ -94,6 +89,64 @@ export function UnitLayer({ viewer }: { viewer: Viewer }) {
   return null;
 }
 
+function landPoint(u: UnitView) {
+  return {
+    show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
+    pixelSize: new CallbackProperty(() => (isSelected(u.id) ? 16 : 12), false),
+    color: new CallbackProperty(() => (sightOf(u.id).kind === "lastKnown" ? SIDE_COLORS[u.side].withAlpha(LAST_KNOWN_ALPHA) : SIDE_COLORS[u.side]), false),
+    outlineColor: new CallbackProperty(() => (isSelected(u.id) ? Color.WHITE : Color.BLACK), false),
+    outlineWidth: 2,
+    heightReference: HeightReference.CLAMP_TO_GROUND,
+    disableDepthTestDistance: Number.POSITIVE_INFINITY,
+  };
+}
+
+function aircraftBillboard(u: UnitView) {
+  let heading = 0;
+  return {
+    show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
+    image: new CallbackProperty(() => aircraftIcon(u.side, isSelected(u.id), sightOf(u.id).kind === "lastKnown"), false),
+    // Cesium turns billboards counter-clockwise; a heading turns clockwise from north.
+    rotation: new CallbackProperty(() => {
+      heading = headingOf(u.id) ?? heading;
+      return -heading;
+    }, false),
+    heightReference: HeightReference.CLAMP_TO_GROUND,
+    disableDepthTestDistance: Number.POSITIVE_INFINITY,
+  };
+}
+
+const iconCache = new Map<string, string>();
+
+/** A delta wing pointing up, in the side's colour; larger with a white outline when selected, faded at a last known position. */
+export function aircraftIcon(side: SideId, selected: boolean, faded: boolean): string {
+  const key = `${side}:${selected}:${faded}`;
+  let url = iconCache.get(key);
+  if (!url) {
+    const size = selected ? 30 : 24;
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">` +
+      `<path d="M12 2 L21 20 L12 16 L3 20 Z" fill="${SIDE_COLORS[side].toCssHexString()}" fill-opacity="${faded ? LAST_KNOWN_ALPHA : 1}" ` +
+      `stroke="${selected ? "#ffffff" : "#000000"}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    iconCache.set(key, url);
+  }
+  return url;
+}
+
+/** Which way a unit moved in the last tick, radians clockwise from north; undefined when it did not move. */
+function headingOf(id: string): number | undefined {
+  const u = currentUnit(id);
+  if (!u) return undefined;
+  const toRad = Math.PI / 180;
+  const dLon = (u.position.lon - u.prevPosition.lon) * toRad;
+  const lat1 = u.prevPosition.lat * toRad;
+  const lat2 = u.position.lat * toRad;
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  return Math.abs(x) + Math.abs(y) < 1e-12 ? undefined : Math.atan2(y, x);
+}
+
 function isSelected(id: string): boolean {
   return useRunStore.getState().selectedUnitId === id;
 }
@@ -117,7 +170,7 @@ function labelText(u: UnitView, sight: UnitSight): string {
       // Strength is read from the latest snapshot: the label updates as the unit takes losses.
       const now = currentUnit(u.id) ?? u;
       if (now.elements.length === 0) return u.name;
-      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}`;
+      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}${flightLabelSuffix(now)}`;
     }
   }
 }

@@ -1,4 +1,5 @@
 import type { Command, SimEvent } from "@whatifsim/sim";
+import { formatSimTime } from "./format";
 
 /** Name of a platform type, for loss reports. */
 export type PlatformNamer = (platformId: string) => string;
@@ -12,6 +13,8 @@ export function describeEvent(
   platformName: PlatformNamer = (id) => id,
   /** Whether the reader may know who fired; when not, enemy fire is reported without its shooter. */
   shooterKnown: (unitId: unknown) => boolean = () => true,
+  /** Whether a unit is a flight (told to hold, it flies home). */
+  isFlight: (unitId: unknown) => boolean = () => false,
 ): string {
   const p = e.payload ?? {};
   switch (e.type) {
@@ -19,8 +22,10 @@ export function describeEvent(
       const c = p.command as Command;
       const attack = c.orders.find((o) => o.kind === "attack");
       if (attack) return `${nameOf(c.unit)} ordered to attack ${nameOf(attack.target)}`;
+      if (c.orders.some((o) => o.kind === "patrol")) return `${nameOf(c.unit)} ordered to patrol`;
       if (c.kind === "addOrders") return `${nameOf(c.unit)}: stop added`;
-      return c.orders.length === 0 ? `${nameOf(c.unit)} ordered to hold` : `${nameOf(c.unit)} given new orders`;
+      if (c.orders.length === 0) return isFlight(c.unit) ? `${nameOf(c.unit)} ordered back to base` : `${nameOf(c.unit)} ordered to hold`;
+      return `${nameOf(c.unit)} given new orders`;
     }
     case "commandRejected":
       return `Order rejected: ${String(p.reason)}`;
@@ -47,6 +52,18 @@ export function describeEvent(
       return `${nameOf(p.unit)} is no longer combat effective`;
     case "unitDestroyed":
       return `${nameOf(p.unit)} destroyed`;
+    case "tookOff":
+      return `${nameOf(p.unit)} took off`;
+    case "onStation":
+      return `${nameOf(p.unit)} is on its patrol station`;
+    case "returning":
+      if (p.reason === "fuel") return `${nameOf(p.unit)} is low on fuel and heads back to base`;
+      if (p.reason === "weapons") return `${nameOf(p.unit)} has used up its weapons and heads back to base`;
+      return `${nameOf(p.unit)} heads back to base`;
+    case "landed":
+      return `${nameOf(p.unit)} landed; refuelled and rearmed by ${formatSimTime(Number(p.readyAt))}`;
+    case "flightReady":
+      return `${nameOf(p.unit)} is refuelled, rearmed and ready to fly`;
     default:
       return e.type;
   }

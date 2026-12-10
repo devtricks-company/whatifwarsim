@@ -31,5 +31,38 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-air-search-radar",
+    "name": "Generic air-defence search radar",
+    "kind": "air-search-radar",
+    "rangeKm": { "value": 60, "confidence": "unverified" },
+    "detects": ["fixed-wing", "rotary-wing", "uav", "missile"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-fighter-radar",
+    "name": "Generic fighter radar",
+    "kind": "fire-control-radar",
+    "rangeKm": { "value": 80, "confidence": "unverified" },
+    "detects": ["fixed-wing", "rotary-wing", "uav", "missile"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-targeting-pod",
+    "name": "Generic targeting pod",
+    "kind": "eo-ir",
+    "rangeKm": { "value": 20, "confidence": "unverified" },
+    "detects": ["infantry", "soft-vehicle", "light-armor", "heavy-armor", "structure", "fortification"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

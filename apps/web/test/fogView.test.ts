@@ -28,6 +28,16 @@ describe("fog of war view", () => {
     expect(unitSight(snapshot, "defender", a2)).toEqual({ kind: "hidden" });
   });
 
+  it("draws no flight while it is on the ground at its base, in any view", () => {
+    const flight = (status: "ready" | "airborne" | "returning" | "turnaround") => ({ ...a1, flight: { status } as never });
+    for (const view of ["all", "attacker", "defender"] as const) {
+      expect(unitSight(snapshot, view, flight("ready"))).toEqual({ kind: "hidden" });
+      expect(unitSight(snapshot, view, flight("turnaround"))).toEqual({ kind: "hidden" });
+    }
+    expect(unitSight(snapshot, "attacker", flight("airborne"))).toEqual({ kind: "known" });
+    expect(unitSight(snapshot, "defender", flight("returning"))).toMatchObject({ kind: "lastKnown" });
+  });
+
   it("names spotted enemies by what they look like", () => {
     expect(nameInView("all", d1)).toBe("Defender infantry");
     expect(nameInView("attacker", d1)).toBe("enemy infantry");
@@ -48,12 +58,16 @@ describe("fog of war view", () => {
       ev("fireOpened", { unit: "a1", target: "d1", indirect: false }),
       ev("losses", { unit: "d1", lost: { tank: 1 }, by: ["a1"] }),
       ev("unitDestroyed", { unit: "d1" }),
+      ev("tookOff", { unit: "a1" }),
+      ev("returning", { unit: "d1", reason: "fuel" }),
+      ev("landed", { unit: "d1", readyAt: 60 }),
     ];
     const kept = (view: "all" | "attacker" | "defender") => events.filter((e) => eventInView(e, view, sideOf)).map((e) => events.indexOf(e));
-    expect(kept("all")).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(kept("all")).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     // Both sides know about the fire between them and about units destroyed; only the defender counts its own losses.
-    expect(kept("attacker")).toEqual([0, 3, 5, 7]);
-    expect(kept("defender")).toEqual([1, 2, 4, 5, 6, 7]);
+    // Each side follows only its own flights.
+    expect(kept("attacker")).toEqual([0, 3, 5, 7, 8]);
+    expect(kept("defender")).toEqual([1, 2, 4, 5, 6, 7, 9, 10]);
   });
 });
 

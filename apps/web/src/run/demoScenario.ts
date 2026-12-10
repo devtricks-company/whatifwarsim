@@ -20,24 +20,37 @@ interface DemoUnit {
   name: string;
   /** Unit template in packages/data: its platforms decide how it moves, fights, is seen and sees. */
   template: string;
+  /** Where a land unit starts; a flight's base. */
   position: GeoPoint;
+  /** Land units: where it is sent at H-hour. */
   to?: GeoPoint;
+  /** Flights: where it patrols from H-hour. */
+  patrol?: GeoPoint;
 }
 
 /**
- * Placeholder scenario for trying out orders, fog of war and combat. The
+ * Placeholder scenario for trying out orders, fog of war, combat and air. The
  * attacker (an armoured company, a mechanised infantry company, a recon
  * platoon and an artillery battery) starts on the west side of the area: the
  * armour and infantry advance on the two defending units near the middle,
  * the recon screens ahead and the artillery stays back within range. The
- * defender (a tank platoon and a mechanised infantry company) holds. Units
- * fire at whatever enemy their side sees in range. With a baked grid, every
- * unit and destination is moved onto the nearest land. Real forces come with
- * the full editor (milestone 4).
+ * defender (a tank platoon and a mechanised infantry company) holds, covered
+ * by a SAM battery further back.
+ *
+ * In the air, each side has a fighter flight patrolling over its own half,
+ * close enough for their missiles to reach each other; the attacker also has
+ * a strike flight waiting at its base for the player to send it. Each side's
+ * airbase lies outside the area, beyond its own edge.
+ *
+ * Units fire at whatever enemy their side sees in range. With a baked grid,
+ * every land unit and destination is moved onto the nearest land. Real forces
+ * come with the full editor (milestone 4).
  */
 export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_AREA, seed = DEMO_SEED): WorldState {
-  const point = (fx: number, fy: number) =>
-    nearestLand(ctx.grid, { lon: area.west + fx * (area.east - area.west), lat: area.south + fy * (area.north - area.south) });
+  const at = (fx: number, fy: number): GeoPoint => ({ lon: area.west + fx * (area.east - area.west), lat: area.south + fy * (area.north - area.south) });
+  const point = (fx: number, fy: number) => nearestLand(ctx.grid, at(fx, fy));
+  /** An airbase level with the middle of the area, `fx` of its width from the west edge (outside it below 0 or above 1). */
+  const base = (fx: number) => at(fx, 0.5);
 
   const units: DemoUnit[] = [
     { id: "a-armour", side: "attacker", name: "Attacker armour", template: "generic-armor-company", position: point(0.08, 0.65), to: point(0.62, 0.62) },
@@ -46,14 +59,22 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
     { id: "a-artillery", side: "attacker", name: "Attacker artillery", template: "generic-artillery-battery", position: point(0.3, 0.5) },
     { id: "d-armour", side: "defender", name: "Defender armour", template: "generic-tank-platoon", position: point(0.6, 0.6) },
     { id: "d-infantry", side: "defender", name: "Defender mech infantry", template: "generic-mech-infantry-company", position: point(0.55, 0.35) },
+    { id: "d-sam", side: "defender", name: "Defender SAM battery", template: "generic-sam-battery", position: point(0.72, 0.5) },
+    { id: "a-fighters", side: "attacker", name: "Attacker fighters", template: "generic-fighter-flight", position: base(-0.3), patrol: point(0.15, 0.5) },
+    { id: "a-strike", side: "attacker", name: "Attacker strike aircraft", template: "generic-strike-flight", position: base(-0.3) },
+    { id: "d-fighters", side: "defender", name: "Defender fighters", template: "generic-fighter-flight", position: base(1.3), patrol: point(0.8, 0.5) },
   ];
 
   const world = createWorld({
     seed,
-    units: units.map((u) => ({ id: u.id, side: u.side, name: u.name, position: u.position, ...templateUnit(u.template) })),
+    units: units.map((u) => {
+      const { flight, ...profile } = templateUnit(u.template);
+      return { id: u.id, side: u.side, name: u.name, position: u.position, ...profile, flight: flight ? { ...flight, base: u.position } : null };
+    }),
   });
   for (const u of units) {
     if (u.to) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "move", to: u.to }] });
+    if (u.patrol) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "patrol", to: u.patrol }] });
   }
   return world;
 }

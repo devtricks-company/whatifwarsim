@@ -9,5 +9,9 @@
  * Milestone 2 slice 3 (done): ground combat. Units built from equipment
  * templates fire on enemies their side sees (fire lines, losses, strength, broken
  * and destroyed units); right-click a spotted enemy to attack it.
+ * Milestone 2 slice 4 (done): air. Fighter flights patrol from airbases, a strike
+ * flight waits for orders, a SAM battery covers the defender; flights take off,
+ * fight, turn for home on low fuel or empty racks, and are refuelled and rearmed.
+ * Pick a flight under Air, right-click the map to patrol or a spotted enemy to strike.
  */
 export {};

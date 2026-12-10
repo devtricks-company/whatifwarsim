@@ -1,6 +1,7 @@
 import { ArcType, CallbackProperty, Color, PolylineDashMaterialProperty, Math as CesiumMath, type Cartesian3, type Viewer } from "cesium";
 import type { GeoPoint } from "@whatifsim/sim";
 import { useEffect } from "react";
+import { atBase } from "../run/flights";
 import { bestSensor } from "../run/sensorView";
 import { useRunStore } from "../state/runStore";
 import { lifted } from "./RouteLayer";
@@ -17,7 +18,8 @@ const RING_POINTS = 96;
 export function SensorRingLayer({ viewer }: { viewer: Viewer }) {
   const ringKey = useRunStore((s) => {
     const unit = s.snapshot && s.selectedUnitId ? unitIndex(s.snapshot).get(s.selectedUnitId) : undefined;
-    const sensor = unit ? bestSensor(unit) : null;
+    // A flight on the ground sees nothing.
+    const sensor = unit && !atBase(unit) ? bestSensor(unit) : null;
     return unit && sensor ? `${unit.id}:${unit.side}:${sensor.rangeM}` : "";
   });
 

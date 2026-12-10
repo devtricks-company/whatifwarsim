@@ -5,7 +5,7 @@ import { mergePaths, rememberUnits, tallyLosses } from "../src/state/runStore";
 
 const p = (lon: number) => ({ lon, lat: 0 });
 const unit = (orders: { id: string; next?: number }[]) => ({
-  orders: orders.map((o) => ({ id: o.id, kind: "move" as const, target: null, engaged: false, to: p(9), blocked: false, next: o.next ?? 0 })),
+  orders: orders.map((o) => ({ id: o.id, kind: "move" as const, target: null, engaged: false, onStation: false, to: p(9), blocked: false, next: o.next ?? 0 })),
 });
 
 describe("route bookkeeping in the UI", () => {
@@ -32,7 +32,9 @@ describe("what the UI remembers about a run", () => {
 
   it("remembers every unit it has seen, so destroyed ones keep their names", () => {
     const first = rememberUnits({}, [u("a", "attacker"), u("d", "defender")]);
-    expect(first.d).toEqual({ side: "defender", name: "D", targetClass: "heavy-armor" });
+    expect(first.d).toEqual({ side: "defender", name: "D", targetClass: "heavy-armor", flight: false });
+    const flight = rememberUnits(first, [{ ...u("f", "attacker"), flight: { status: "ready" } as never }]);
+    expect(flight.f).toMatchObject({ flight: true });
     // d destroyed: it is no longer in the snapshot but stays known; nothing new means the same object.
     expect(rememberUnits(first, [u("a", "attacker")])).toBe(first);
   });
@@ -78,6 +80,24 @@ describe("event log wording", () => {
     );
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, outcome: "destroyed" }), name)).toBe("Unit a: its target was destroyed");
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, outcome: "lost" }), name)).toBe("Unit a lost track of its target");
+  });
+
+  it("describes flights coming and going", () => {
+    const flights = (id: unknown) => id === "f";
+    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "f", orders: [{ kind: "patrol", to: p(1) }] } }), name, undefined, undefined, flights)).toBe(
+      "Unit f ordered to patrol",
+    );
+    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "f", orders: [] } }), name, undefined, undefined, flights)).toBe(
+      "Unit f ordered back to base",
+    );
+    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "a", orders: [] } }), name, undefined, undefined, flights)).toBe("Unit a ordered to hold");
+    expect(describeEvent(ev("tookOff", { unit: "f" }), name)).toBe("Unit f took off");
+    expect(describeEvent(ev("onStation", { unit: "f" }), name)).toBe("Unit f is on its patrol station");
+    expect(describeEvent(ev("returning", { unit: "f", reason: "fuel" }), name)).toBe("Unit f is low on fuel and heads back to base");
+    expect(describeEvent(ev("returning", { unit: "f", reason: "weapons" }), name)).toBe("Unit f has used up its weapons and heads back to base");
+    expect(describeEvent(ev("returning", { unit: "f", reason: "orders" }), name)).toBe("Unit f heads back to base");
+    expect(describeEvent(ev("landed", { unit: "f", readyAt: 5400 }), name)).toBe("Unit f landed; refuelled and rearmed by H+01:30:00");
+    expect(describeEvent(ev("flightReady", { unit: "f" }), name)).toBe("Unit f is refuelled, rearmed and ready to fly");
   });
 
   it("describes sightings", () => {

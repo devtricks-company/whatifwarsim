@@ -15,6 +15,7 @@ import {
 } from "cesium";
 import { useEffect } from "react";
 import { useRunStore } from "../state/runStore";
+import { atBase } from "../run/flights";
 import { remainingLonLats } from "../run/routes";
 import type { SimSnapshot } from "../workers/protocol";
 import { getMapMode } from "./createViewer";
@@ -91,7 +92,7 @@ export function RouteLayer({ viewer }: { viewer: Viewer }) {
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
         label: {
-          text: o.kind === "attack" ? `${k + 1} attack` : o.blocked ? `${k + 1} (closest reachable point)` : `${k + 1}`,
+          text: o.kind === "attack" ? `${k + 1} attack` : o.kind === "patrol" ? `${k + 1} patrol` : o.blocked ? `${k + 1} (closest reachable point)` : `${k + 1}`,
           font: "11px system-ui, sans-serif",
           fillColor: Color.WHITE,
           outlineColor: Color.BLACK,
@@ -123,6 +124,9 @@ function selectedStopsKey(s: ReturnType<typeof useRunStore.getState>): string {
 function routePositions(id: string): Cartesian3[] {
   const { snapshot, paths, theater } = useRunStore.getState();
   if (!snapshot) return [];
+  // A flight on the ground keeps its orders for its next sortie; its route is drawn once it takes off.
+  const unit = unitIndex(snapshot).get(id);
+  if (unit && atBase(unit)) return [];
   const rest = remainingRoute(snapshot, paths, theater).get(id);
   const head = displayLonLat(id);
   if (!rest || rest.length === 0 || !head) return [];

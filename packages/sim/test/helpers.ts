@@ -1,5 +1,5 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo/grid";
-import type { CombatModel, DetectionModel, ElementState, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec, UnitState, WeaponTable } from "../src";
+import type { AirModel, CombatModel, DetectionModel, ElementState, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec, UnitState, WeaponTable } from "../src";
 
 /** Round numbers: 36 km/h = 10 m/s, 18 = 5 m/s, 7.2 = 2 m/s, 3.6 = 1 m/s. */
 export const TEST_TABLE: MovementTable = {
@@ -26,7 +26,25 @@ export const TEST_WEAPONS: WeaponTable = {
   gun: { name: "Gun", minRangeM: 0, maxRangeM: 3000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.6 }, indirect: false },
   mg: { name: "MG", minRangeM: 0, maxRangeM: 1500, ratePerMin: 4, pk: { infantry: 0.2 }, indirect: false },
   howitzer: { name: "Howitzer", minRangeM: 3000, maxRangeM: 20000, ratePerMin: 2, pk: { "heavy-armor": 0.05, infantry: 0.1 }, indirect: true },
+  aam: { name: "AAM", minRangeM: 1000, maxRangeM: 40000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false },
+  bomb: { name: "Bomb", minRangeM: 0, maxRangeM: 10000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.5 }, indirect: false },
+  sam: { name: "SAM", minRangeM: 2000, maxRangeM: 30000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false },
 };
+
+/** Round numbers: aircraft at 5 km, 10 min turnarounds, every shot aimed. */
+export const TEST_AIR: AirModel = {
+  cruiseAltitudeM: 5000,
+  turnaroundSeconds: 600,
+  fuelReserve: 0.2,
+  airborneFireShare: 1,
+  airDefenseShare: 1,
+};
+
+/** 50 km radar that sees aircraft. */
+export const RADAR: SensorSpec = { name: "radar", rangeM: 50000, detects: ["fixed-wing"], lineOfSight: true };
+
+/** 20 km targeting pod that sees ground units. */
+export const POD: SensorSpec = { name: "pod", rangeM: 20000, detects: ["infantry", "light-armor", "heavy-armor"], lineOfSight: true };
 
 export const TEST_COMBAT: CombatModel = {
   intervalSeconds: 15,
@@ -58,6 +76,44 @@ export function guns(count: number): ElementState {
   return { platform: "howitzer", name: "Howitzer", targetClass: "light-armor", count, initial: count, weapons: [{ weapon: "howitzer", count: 1 }] };
 }
 
+/** `count` fighters with two air-to-air missiles each. */
+export function fighters(count: number): ElementState {
+  return { platform: "fighter", name: "Fighter", targetClass: "fixed-wing", count, initial: count, weapons: [{ weapon: "aam", count: 1, load: 2 }] };
+}
+
+/** `count` attack aircraft with two bombs each. */
+export function strikers(count: number): ElementState {
+  return { platform: "striker", name: "Striker", targetClass: "fixed-wing", count, initial: count, weapons: [{ weapon: "bomb", count: 1, load: 2 }] };
+}
+
+/** `count` SAM launchers (ammunition not counted, as for every land weapon). */
+export function sams(count: number): ElementState {
+  return { platform: "launcher", name: "Launcher", targetClass: "light-armor", count, initial: count, weapons: [{ weapon: "sam", count: 1 }] };
+}
+
+/** A flight at `base`: 720 km/h (200 m/s), one hour on full tanks. */
+export function airUnit(id: string, base: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {
+  return {
+    id,
+    side: "attacker",
+    name: id,
+    position: base,
+    mobility: null,
+    maxSpeedKph: 1800,
+    targetClass: "fixed-wing",
+    signature: "high",
+    sensors: [],
+    elements: [],
+    flight: { base, cruiseKph: 720, enduranceSeconds: 3600 },
+    ...extra,
+  };
+}
+
+/** A point `xKm` east and `yKm` north of 0°, 0° (on the equator, so both are true kilometres). */
+export function km(xKm: number, yKm = 0): GeoPoint {
+  return { lon: (xKm * 1000) / M_PER_DEG, lat: (yKm * 1000) / M_PER_DEG };
+}
+
 /** Metres per degree of latitude (and of longitude at the equator) on the engine's sphere. */
 const M_PER_DEG = 111_194.93;
 
@@ -84,8 +140,8 @@ export function makeGrid(cols: number, rows: number, { cellSizeM = 500, terrain,
   };
 }
 
-export function ctxWith(grid: TheaterGrid | null, detection: DetectionModel = TEST_DETECTION, combat: CombatModel = TEST_COMBAT): SimContext {
-  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat };
+export function ctxWith(grid: TheaterGrid | null, detection: DetectionModel = TEST_DETECTION, combat: CombatModel = TEST_COMBAT, air: AirModel = TEST_AIR): SimContext {
+  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat, air };
 }
 
 export function at(grid: TheaterGrid, col: number, row: number): GeoPoint {
@@ -113,9 +169,9 @@ export function samplePath(path: readonly GeoPoint[], stepsPerSegment = 200): Ge
   return out;
 }
 
-/** A unit as it is inside a world: no orders, unsuppressed. */
+/** A land unit as it is inside a world: no orders, unsuppressed. */
 export function live(spec: UnitSpec): UnitState {
-  return { ...spec, orders: [], suppression: 0, broken: false, firing: [] };
+  return { ...spec, orders: [], suppression: 0, broken: false, firing: [], flight: null };
 }
 
 export function landUnit(id: string, position: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {

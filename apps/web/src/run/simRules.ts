@@ -1,4 +1,5 @@
 import {
+  AirModel as AirRecord,
   CombatModel as CombatRecord,
   DetectionModel as DetectionRecord,
   Platform,
@@ -7,6 +8,7 @@ import {
   Weapon,
   type SensorKind,
 } from "@whatifsim/data";
+import airRecords from "@whatifsim/data/air/generic.json";
 import combatRecords from "@whatifsim/data/combat/generic.json";
 import detectionRecords from "@whatifsim/data/detection/generic.json";
 import platformRecords from "@whatifsim/data/platforms/generic.json";
@@ -17,9 +19,11 @@ import {
   SIGNATURES,
   TARGET_CLASSES,
   TERRAIN_KEYS,
+  type AirModel,
   type CombatModel,
   type DetectionModel,
   type ElementState,
+  type FlightSpec,
   type SensorSpec,
   type Signature,
   type UnitSpec,
@@ -70,6 +74,19 @@ export function combatModelFromRecords(input: unknown, id = STANDARD_RECORD): Co
   };
 }
 
+/** The standard air record as plain numbers. */
+export function airModelFromRecords(input: unknown, id = STANDARD_RECORD): AirModel {
+  const r = AirRecord.array().parse(input).find((d) => d.id === id);
+  if (!r) throw new Error(`The data has no air model "${id}".`);
+  return {
+    cruiseAltitudeM: r.cruiseAltitudeM.value,
+    turnaroundSeconds: r.turnaroundMinutes.value * 60,
+    fuelReserve: r.fuelReserve.value,
+    airborneFireShare: r.airborneFireShare.value,
+    airDefenseShare: r.airDefenseShare.value,
+  };
+}
+
 /** Weapon kinds that fire over hills at targets other units see. */
 const INDIRECT_KINDS = new Set(["mortar", "howitzer", "rocket-artillery"]);
 
@@ -110,6 +127,8 @@ const NEEDS_LINE_OF_SIGHT: Record<SensorKind, boolean> = {
 export type PlatformProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetClass" | "signature" | "sensors"> & {
   name: string;
   weapons: ElementState["weapons"];
+  /** Aircraft only (`mobility` is then null): cruise speed and flying time on full tanks. */
+  flight: Omit<FlightSpec, "base"> | null;
 };
 
 export interface PlatformData {
@@ -117,12 +136,17 @@ export interface PlatformData {
   sensors: unknown;
 }
 
-/** Build the profiles of every land platform that has a mobility class, by platform id. */
+/**
+ * Build the profiles of every platform a unit can be made of, by platform id:
+ * land platforms with a mobility class, and aircraft (whose flying time is
+ * their range at cruise speed).
+ */
 export function platformProfilesFromRecords(input: PlatformData): Map<string, PlatformProfile> {
   const sensors = new Map(Sensor.array().parse(input.sensors).map((s) => [s.id, s]));
   const profiles = new Map<string, PlatformProfile>();
   for (const p of Platform.array().parse(input.platforms)) {
-    if (!p.mobility) continue;
+    const air = p.domain === "air" && p.cruiseSpeedKph && p.rangeKm;
+    if (!p.mobility && !air) continue;
     const specs: SensorSpec[] = p.sensors.map((id) => {
       const s = sensors.get(id);
       if (!s) throw new Error(`Platform "${p.id}" lists sensor "${id}", which the data does not have.`);
@@ -130,12 +154,13 @@ export function platformProfilesFromRecords(input: PlatformData): Map<string, Pl
     });
     profiles.set(p.id, {
       name: p.name,
-      mobility: p.mobility,
+      mobility: air ? null : p.mobility!,
       maxSpeedKph: p.maxSpeedKph.value,
       targetClass: p.targetClass,
       signature: p.signature,
       sensors: specs,
-      weapons: p.weapons.map((w) => ({ weapon: w.weaponId, count: w.count })),
+      weapons: p.weapons.map((w) => (w.load === undefined ? { weapon: w.weaponId, count: w.count } : { weapon: w.weaponId, count: w.count, load: w.load })),
+      flight: air ? { cruiseKph: p.cruiseSpeedKph!.value, enduranceSeconds: (p.rangeKm!.value / p.cruiseSpeedKph!.value) * 3600 } : null,
     });
   }
   return profiles;
@@ -144,33 +169,39 @@ export function platformProfilesFromRecords(input: PlatformData): Map<string, Pl
 /** Detection model bundled with the app (packages/data/detection). */
 export const DETECTION_MODEL: DetectionModel = detectionModelFromRecords(detectionRecords);
 
-/** Land platforms bundled with the app (packages/data/platforms and sensors). */
+/** Platforms bundled with the app (packages/data/platforms and sensors). */
 export const PLATFORM_PROFILES = platformProfilesFromRecords({ platforms: platformRecords, sensors: sensorRecords });
 
 export function platformProfile(id: string): PlatformProfile {
   const p = PLATFORM_PROFILES.get(id);
-  if (!p) throw new Error(`The data has no land platform "${id}".`);
+  if (!p) throw new Error(`The data has no platform "${id}".`);
   return p;
 }
 
-/** What a unit built from a template takes from the data. */
-export type UnitProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetClass" | "signature" | "sensors" | "elements">;
+/** What a unit built from a template takes from the data. A flight also needs a base before it goes into a world. */
+export type UnitProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetClass" | "signature" | "sensors" | "elements"> & {
+  flight: Omit<FlightSpec, "base"> | null;
+};
 
 const SIGNATURE_RANK = Object.fromEntries(SIGNATURES.map((s, i) => [s, i])) as Record<Signature, number>;
 
 /**
- * A land unit from a template's platforms. Foot soldiers ride in the unit's
+ * A unit from a template's platforms. Foot soldiers ride in the unit's
  * vehicles if it has any, so it moves like its vehicles, at the pace of the
- * slowest. Enemy sensors see it as its most visible platforms (highest
- * signature; the larger group on a tie). It has every sensor its platforms carry.
+ * slowest. A flight (all aircraft) flies at its slowest aircraft's cruise
+ * speed and stays up as long as the one with the least endurance. Enemy
+ * sensors see it as its most visible platforms (highest signature; the larger
+ * group on a tie). It has every sensor its platforms carry.
  */
 export function unitFromTemplate(composition: readonly { platformId: string; count: number }[], profiles = PLATFORM_PROFILES): UnitProfile {
   const parts = composition.map((c) => {
     const p = profiles.get(c.platformId);
-    if (!p) throw new Error(`The data has no land platform "${c.platformId}".`);
+    if (!p) throw new Error(`The data has no platform "${c.platformId}".`);
     return { id: c.platformId, count: c.count, p };
   });
   if (parts.length === 0) throw new Error("A unit needs at least one platform.");
+  const aircraft = parts.filter((x) => x.p.flight !== null);
+  if (aircraft.length > 0 && aircraft.length < parts.length) throw new Error("A unit is either all aircraft or all land platforms.");
   const vehicles = parts.filter((x) => x.p.mobility !== "foot");
   const movers = vehicles.length > 0 ? vehicles : parts;
   const slowest = movers.reduce((a, b) => (b.p.maxSpeedKph < a.p.maxSpeedKph ? b : a));
@@ -180,9 +211,17 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
   });
   const sensors: SensorSpec[] = [];
   for (const x of parts) for (const s of x.p.sensors) if (!sensors.some((t) => t.name === s.name)) sensors.push(s);
+  const flight =
+    aircraft.length > 0
+      ? {
+          cruiseKph: Math.min(...aircraft.map((x) => x.p.flight!.cruiseKph)),
+          enduranceSeconds: Math.min(...aircraft.map((x) => x.p.flight!.enduranceSeconds)),
+        }
+      : null;
   return {
     mobility: slowest.p.mobility,
     maxSpeedKph: slowest.p.maxSpeedKph,
+    flight,
     targetClass: visible.p.targetClass,
     signature: visible.p.signature,
     sensors,
@@ -205,5 +244,8 @@ export const COMBAT_MODEL: CombatModel = combatModelFromRecords(combatRecords);
 /** Weapons bundled with the app (packages/data/weapons). */
 export const WEAPONS: WeaponTable = weaponTableFromRecords(weaponRecords);
 
+/** Air model bundled with the app (packages/data/air). */
+export const AIR_MODEL: AirModel = airModelFromRecords(airRecords);
+
 /** Everything the engine needs besides the world and the baked grid. */
-export const SIM_RULES: SimRules = { movement: MOVEMENT_TABLE, detection: DETECTION_MODEL, weapons: WEAPONS, combat: COMBAT_MODEL };
+export const SIM_RULES: SimRules = { movement: MOVEMENT_TABLE, detection: DETECTION_MODEL, weapons: WEAPONS, combat: COMBAT_MODEL, air: AIR_MODEL };

@@ -1,6 +1,6 @@
 import { cellCenter, cellIndexAt } from "@whatifsim/geo/grid";
 import type { GeoPoint, SimContext, UnitState } from "../core/types";
-import { speedField, topProfileSpeedKph } from "./speed";
+import { speedField, topProfileSpeedKph, landMobility } from "./speed";
 
 export interface RoutePlan {
   /** From the start point to the destination, or to the closest reachable point when `blocked`. */
@@ -46,7 +46,7 @@ export function planRoute(ctx: SimContext, unit: Pick<UnitState, "mobility" | "m
 
   const { cols, rows, cellSizeM } = grid;
   const n = cols * rows;
-  const profile = ctx.movement[unit.mobility];
+  const profile = ctx.movement[landMobility(unit)];
   const kph = speedField(grid, profile);
   const cap = unit.maxSpeedKph;
   /** Metres per second in each cell, capped by the unit's top speed. */

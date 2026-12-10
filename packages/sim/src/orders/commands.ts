@@ -8,12 +8,17 @@ export interface MoveOrderSpec {
   kind: "move";
   to: GeoPoint;
 }
-/** Close on an enemy unit the side has spotted and fight it. */
+/** Close on an enemy unit the side has spotted and fight it (for a flight: a strike, or an intercept of enemy aircraft). */
 export interface AttackOrderSpec {
   kind: "attack";
   target: string;
 }
-export type OrderSpec = MoveOrderSpec | AttackOrderSpec;
+/** Aircraft only: hold over a point and engage what comes in reach, coming back after each refuel. */
+export interface PatrolOrderSpec {
+  kind: "patrol";
+  to: GeoPoint;
+}
+export type OrderSpec = MoveOrderSpec | AttackOrderSpec | PatrolOrderSpec;
 
 /**
  * The only way orders enter the world. Commands are applied between ticks and
@@ -36,9 +41,12 @@ export interface TimedCommand {
  * Apply a command now, i.e. before the next tick. Routes are planned straight
  * away so they can be shown at once, even while the run is paused.
  * Returns false (and logs `commandRejected` with a reason) when the unit is
- * unknown, a position is invalid, or an attack cannot be carried out: the
- * target is unknown, on the same side, not spotted by the unit's side, or
- * beyond the unit's weapons, or the unit is broken.
+ * unknown, a position is invalid, the order does not suit the unit (move
+ * orders are for land units, patrols for aircraft), or an attack cannot be
+ * carried out: the target is unknown, on the same side, not spotted by the
+ * unit's side, beyond the unit's weapons (or rounds left), an aircraft that a
+ * land unit cannot chase, or the unit is broken.
+ * Flights fly straight lines: their orders are planned without the terrain.
  */
 export function applyCommand(world: WorldState, ctx: SimContext, command: Command): boolean {
   const unit = world.units.find((u) => u.id === command.unit);
@@ -55,20 +63,26 @@ export function applyCommand(world: WorldState, ctx: SimContext, command: Comman
 
 function planOrder(world: WorldState, ctx: SimContext, unit: UnitState, spec: OrderSpec): Order {
   const id = `o${world.nextOrderId++}`;
-  if (spec.kind === "move") {
-    const plan = planRoute(ctx, unit, plannedEnd(unit), spec.to);
-    return { kind: "move", id, to: { lon: spec.to.lon, lat: spec.to.lat }, path: plan.path, blocked: plan.blocked, next: 0 };
+  const route = (to: GeoPoint) => (unit.flight ? { path: [plannedEnd(unit), copy(to)], blocked: false } : planRoute(ctx, unit, plannedEnd(unit), to));
+  if (spec.kind === "move" || spec.kind === "patrol") {
+    const to = copy(spec.to);
+    const plan = route(to);
+    if (spec.kind === "patrol") return { kind: "patrol", id, to, path: plan.path, blocked: false, next: 0, onStation: false };
+    return { kind: "move", id, to, path: plan.path, blocked: plan.blocked, next: 0 };
   }
-  const known = world.contacts[unit.side].find((c) => c.unit === spec.target)!.position;
-  const to = { lon: known.lon, lat: known.lat };
-  const plan = planRoute(ctx, unit, plannedEnd(unit), to);
+  const to = copy(world.contacts[unit.side].find((c) => c.unit === spec.target)!.position);
+  const plan = route(to);
   return { kind: "attack", id, target: spec.target, to, path: plan.path, blocked: plan.blocked, next: 0, engaged: false };
 }
 
 /** Why the orders cannot be given, or null if they can. */
 function firstProblem(world: WorldState, ctx: SimContext, unit: UnitState, specs: readonly OrderSpec[]): string | null {
   for (const spec of specs) {
-    if (spec?.kind === "move") {
+    if (spec?.kind === "move" || spec?.kind === "patrol") {
+      if (spec.kind === "move" && unit.flight) return `${unit.name} is a flight: send it on patrol or to attack instead`;
+      if (spec.kind === "patrol" && !unit.flight) return `only aircraft patrol: send ${unit.name} with a move order instead`;
+      // A broken land unit may still move (to pull back); a broken flight stays home.
+      if (spec.kind === "patrol" && unit.broken) return `${unit.name} is no longer combat effective`;
       if (!isValidPoint(spec.to)) return "an order has an invalid position";
       continue;
     }
@@ -76,6 +90,7 @@ function firstProblem(world: WorldState, ctx: SimContext, unit: UnitState, specs
     const target = world.units.find((u) => u.id === spec.target);
     if (!target) return `unknown target "${spec.target}"`;
     if (target.side === unit.side) return `${unit.name} cannot attack its own side`;
+    if (target.flight && !unit.flight) return `${unit.name} cannot chase aircraft: it fires at them by itself when they come in range`;
     if (unit.broken) return `${unit.name} is no longer combat effective`;
     if (!world.contacts[unit.side].some((c) => c.unit === target.id)) return `the ${unit.side} has not spotted that unit`;
     if (attackRangeM(ctx, unit, target) <= 0) return `${unit.name} has no weapon that can hurt that unit`;
@@ -91,7 +106,10 @@ export function commandsFromEvents(events: readonly SimEvent[]): TimedCommand[] 
 /** Where the unit will be once its current orders are done. */
 function plannedEnd(unit: UnitState): GeoPoint {
   const last = unit.orders[unit.orders.length - 1];
-  const p = last ? last.path[last.path.length - 1]! : unit.position;
+  return copy(last ? last.path[last.path.length - 1]! : unit.position);
+}
+
+function copy(p: GeoPoint): GeoPoint {
   return { lon: p.lon, lat: p.lat };
 }
 

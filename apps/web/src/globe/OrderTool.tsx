@@ -10,9 +10,10 @@ import { sightOf } from "./UnitLayer";
  * Mouse input for giving orders while the Run stage is open:
  * - left-click a unit to select it (in one side's view, only that side's units);
  *   left-click empty ground or press Esc to deselect
- * - right-click: send the selected unit there (replaces its orders); on an
- *   enemy unit the side has spotted: attack it
- * - Shift + right-click: add the move or attack after its current orders
+ * - right-click: send the selected unit there (replaces its orders); a flight
+ *   patrols over the point instead; on an enemy unit the side has spotted:
+ *   attack it
+ * - Shift + right-click: add the order after its current orders
  * Camera controls stay on: Cesium reports a click only when the mouse did not drag.
  */
 export function OrderTool({ viewer }: { viewer: Viewer }) {
@@ -58,6 +59,12 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
       }
       const to = pickLonLat(viewer, e.position);
       if (!to) return;
+      if (selected?.flight) {
+        // Aircraft fly over anything, inside the theater or not.
+        setNotice(null);
+        simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "patrol", to }] });
+        return;
+      }
       if (theater && !inside(theater.bbox, to)) {
         setNotice("That point is outside the theater. Units can only be sent inside it.");
         return;

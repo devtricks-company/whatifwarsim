@@ -1,4 +1,4 @@
-import { distanceM } from "../core/geo";
+import { bodyHeightM, eyeHeightM, inPlay, inTheAir, rangeBetweenM } from "../air/status";
 import { chance } from "../core/rng";
 import { SIDES, type Contact, type GeoPoint, type SideId, type SimContext, type System, type UnitState, type WorldState } from "../core/types";
 import { emit } from "../core/world";
@@ -17,6 +17,10 @@ import { terrainFactorAt, lineOfSight } from "../terrain/sight";
  * - A contact that is no longer seen keeps its last known position for
  *   `memorySeconds`, then is dropped.
  *
+ * Flights on the ground at their base neither look nor can be seen. Aircraft
+ * in the air look from, and are seen at, the cruise altitude, so hills hide
+ * them less; ground cover does not hide them at all.
+ *
  * Events: `contactGained` and `contactLost`, with the side that gained or lost
  * sight and the enemy unit.
  */
@@ -28,11 +32,11 @@ export const sensors: System = (world, ctx) => {
 
 function scan(world: WorldState, ctx: SimContext, side: SideId): void {
   const previous = new Map(world.contacts[side].map((c) => [c.unit, c]));
-  const observers = world.units.filter((u) => u.side === side && u.sensors.length > 0);
+  const observers = world.units.filter((u) => u.side === side && u.sensors.length > 0 && inPlay(u));
 
   const seen = new Map<string, GeoPoint>();
   for (const target of world.units) {
-    if (target.side === side) continue;
+    if (target.side === side || !inPlay(target)) continue;
     const tracking = previous.get(target.id)?.inSight === true;
     for (const observer of observers) {
       const p = sightChance(ctx, observer, target);
@@ -67,12 +71,14 @@ function scan(world: WorldState, ctx: SimContext, side: SideId): void {
  * Chance (0–1) that `observer` spots `target` in one look, using its best
  * sensor. For each sensor that can detect the target's class, the range is
  * its listed range × the target's signature factor × (for line-of-sight
- * sensors) the concealment of the target's ground. Out of range or out of
- * sight: 0. Within range: 1 − (distance ÷ range)², so 75 % at half range.
+ * sensors, and a target on the ground) the concealment of the target's
+ * ground. Out of range or out of sight: 0. Within range:
+ * 1 − (distance ÷ range)², so 75 % at half range. Distance counts the height
+ * of aircraft (see `rangeBetweenM`).
  */
 export function sightChance(ctx: SimContext, observer: UnitState, target: UnitState): number {
   const model = ctx.detection;
-  const d = distanceM(observer.position, target.position);
+  const d = rangeBetweenM(ctx, observer, target);
   const signature = model.signatureFactor[target.signature];
   let concealment: number | null = null;
   let clear: boolean | null = null;
@@ -81,12 +87,12 @@ export function sightChance(ctx: SimContext, observer: UnitState, target: UnitSt
     if (!sensor.detects.includes(target.targetClass)) continue;
     let range = sensor.rangeM * signature;
     if (sensor.lineOfSight) {
-      concealment ??= terrainFactorAt(ctx.grid, model.concealment, target.position);
+      concealment ??= inTheAir(target) ? 1 : terrainFactorAt(ctx.grid, model.concealment, target.position);
       range *= concealment;
     }
     if (!(range > 0) || d >= range) continue;
     if (sensor.lineOfSight) {
-      clear ??= lineOfSight(ctx.grid, model.clutterHeightM, observer.position, model.observerHeightM, target.position, model.targetHeightM);
+      clear ??= lineOfSight(ctx.grid, model.clutterHeightM, observer.position, eyeHeightM(ctx, observer), target.position, bodyHeightM(ctx, target));
       if (!clear) continue;
     }
     const r = d / range;

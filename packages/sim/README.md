@@ -12,7 +12,7 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - **Plain data.** `WorldState` must stay JSON-serialisable so it can be posted to/from workers, saved, and hashed.
 - **Fixed step.** Each `step()` advances `world.tickSeconds` of simulated time (default 5 s). Rendering interpolates between ticks.
 - **Speed never changes results.** In live play the wall clock and speed only decide *how many* ticks run (`ticksDue`), never what happens in them; a test checks that pauses and speed changes give the same state hash.
-- **Static data stays outside the world.** Systems get a `SimContext` beside `WorldState`: the baked `TheaterGrid`, the march-rate table, the detection model, the weapon table and the combat model. They are not cloned or hashed every tick; a run is reproducible only with the same context.
+- **Static data stays outside the world.** Systems get a `SimContext` beside `WorldState`: the baked `TheaterGrid`, the march-rate table, the detection model, the weapon table, the combat model and the air model. They are not cloned or hashed every tick; a run is reproducible only with the same context.
 - **Orders enter only through commands.** `applyCommand` is called between ticks and logs a `command` event, so a run replays exactly from its start state and `commandsFromEvents(world.events)`. The AI will give orders the same way.
 - **No trigonometry in route planning or line of sight.** Both use only + − × ÷ and √ with fixed tie-breaks, so every machine plans the same route and sees the same things.
 - **Fog of war is part of the world.** Each side's contacts live in `WorldState.contacts` (hashed and replayed like everything else). Spotting draws from the world RNG at fixed scan times; which side the UI shows is display only.
@@ -27,18 +27,31 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - An **attack order** moves the unit to `standoff` × its longest useful range from the target's last known position, follows the target if it moves, and ends when the target is destroyed or forgotten, or nothing the unit has can hurt it.
 - All combat values are placeholders (confidence `unverified` in `@whatifsim/data`); the model is meant to be calibrated, not trusted yet.
 
+## Air model
+
+- A **flight** is a unit of aircraft with a `flight` state: its base, cruise speed, endurance, fuel left and where it is in its sortie (`ready`, `airborne`, `returning`, `turnaround`). It has no mobility class and does not use the grid: it flies straight great-circle lines at cruise speed and the one cruise altitude.
+- On the ground at its base a flight is **out of play**: it sees nothing, is seen by no one, and neither fires nor is fired at. It takes off as soon as it has an order.
+- Its orders are **patrol** (fly to a point and hold over it; it never ends) and **attack** (a strike on a ground unit or an intercept of another flight: fly to standoff range of the target's last known position and hold there while the combat system fires). It cannot be given move orders; a land unit cannot be given patrols or attacks on aircraft (it fires at them by itself).
+- Aircraft weapons carry a counted **load**; every shot spends a round. Land weapons are not counted yet (until supply).
+- A flight turns for home when it has no orders, when its loaded weapons are empty, or when its fuel is down to (1 + `fuelReserve`) × the time it needs to fly home. Orders it still has wait for its next sortie. Home again it lands and is refuelled and rearmed for `turnaroundSeconds`.
+- Sight and range between a flight and anything else are **slant**: √(ground distance² + height difference²). Line of sight is taken from and to the aircraft's altitude. Aircraft get no cover or concealment from the ground below, are not suppressed, and do not suffer the moving-fire penalty.
+- Shots from the air use `airborneFireShare`; ground fire at aircraft uses `airDefenseShare`, both in place of the direct/indirect shares.
+- A broken flight drops its orders, flies home and cannot be sent out again.
+
 ## Layout
 
 ```
 src/core/      world state, fixed-step loop, seeded RNG, events, state hash,
                wall-clock tick scheduling for live play (clock.ts), great-circle helpers
+src/air/       flight status helpers: in play, altitude, slant range, rounds left, rearming, time home
 src/combat/    unit strength and weapon reach
 src/terrain/   march rate per grid cell (land cover, roads, slope), A* route planning,
                line of sight (terrain, forest and buildings, Earth curvature)
-src/orders/    orders (move, attack) and commands (setOrders / addOrders), replay from the event log
-src/systems/   movement (land units along planned routes, closing on attack targets), sensors and
-               fog of war (each side's contacts), ground combat (direct and indirect fire,
-               suppression, breaking); then air, missiles, logistics, area control,
+src/orders/    orders (move, attack, patrol) and commands (setOrders / addOrders), replay from the event log
+src/systems/   movement (land units along planned routes, closing on attack targets), flight
+               (take-off, patrols, strikes, fuel, landing and turnaround), sensors and fog of war
+               (each side's contacts), combat (direct and indirect fire, air-to-air, air-to-ground
+               and air defence, suppression, breaking); then supply, missiles, area control,
                victory check (milestones 2–3)
 src/ai/        side AI (attacker/defender doctrine), unit auto-behaviours (milestones 2–4)
 test/          Vitest tests (determinism, maths, scenario regressions)

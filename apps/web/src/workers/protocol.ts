@@ -1,12 +1,12 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { Command, Contact, FireRecord, GeoPoint, MobilityClass, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
+import type { Command, Contact, FireRecord, FlightState, GeoPoint, MobilityClass, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
 
 /** Speed multipliers offered in the UI (simulated seconds per wall-clock second). */
 export const SPEEDS = [1, 10, 60, 300, 900, 3600] as const;
 export const DEFAULT_SPEED = 60;
 export const MAX_SPEED = 3600;
 
-/** Static rules the engine needs besides the world and the baked grid (march rates, detection). */
+/** Static rules the engine needs besides the world and the baked grid (march rates, detection, weapons, combat, flights). */
 export type SimRules = Omit<SimContext, "grid">;
 
 /** Messages from the UI to the simulation worker. */
@@ -23,12 +23,15 @@ export type UiToSim =
 /** What the UI needs to show one order. Its route arrives separately (`SimSnapshot.paths`). */
 export interface OrderView {
   id: string;
-  kind: "move" | "attack";
-  /** Attack orders: the enemy unit's id; null for move orders. */
+  /** move and attack for land units; attack and patrol for flights. */
+  kind: "move" | "attack" | "patrol";
+  /** Attack orders: the enemy unit's id; null for other orders. */
   target: string | null;
   /** Attack orders: in range of the target, halted and firing. */
   engaged: boolean;
-  /** Where the unit was sent (attack orders: where the target was last seen). */
+  /** Patrol orders: holding over the station. */
+  onStation: boolean;
+  /** Where the unit was sent (attack orders: where the target was last seen; patrols: the station). */
   to: GeoPoint;
   /** The destination cannot be reached; the route ends at the closest reachable point. */
   blocked: boolean;
@@ -41,8 +44,13 @@ export interface UnitView {
   id: string;
   side: SideId;
   name: string;
-  mobility: MobilityClass;
+  /** How it moves over the ground; null for aircraft. */
+  mobility: MobilityClass | null;
   maxSpeedKph: number;
+  /** Aircraft only: its base, fuel and where it is in its sortie. Null for land units. */
+  flight: FlightState | null;
+  /** Weapons with a counted load (an aircraft's missiles and bombs): rounds left, and a full load for the platforms left. */
+  stores: { weapon: string; name: string; rounds: number; full: number }[];
   /** What it counts as for enemy sensors. */
   targetClass: TargetClass;
   signature: Signature;

@@ -161,23 +161,47 @@ export const Echelon = z.enum([
 // Records
 // ---------------------------------------------------------------------------
 
-export const Platform = z.object({
-  id: Id,
-  name: z.string().min(1),
-  domain: Domain,
-  category: PlatformCategory,
-  targetClass: TargetClass,
-  signature: Signature,
-  maxSpeedKph: sourced(z.number().positive()),
-  /** Operational range / radius on internal fuel. */
-  rangeKm: sourced(z.number().positive()).optional(),
-  /** Land platforms only: which march rates apply. */
-  mobility: MobilityClass.optional(),
-  crew: z.number().int().nonnegative().optional(),
-  weapons: z.array(z.object({ weaponId: Id, count: z.number().int().positive() })).default([]),
-  sensors: z.array(Id).default([]),
-  ...recordMeta,
-});
+export const Platform = z
+  .object({
+    id: Id,
+    name: z.string().min(1),
+    domain: Domain,
+    category: PlatformCategory,
+    targetClass: TargetClass,
+    signature: Signature,
+    maxSpeedKph: sourced(z.number().positive()),
+    /** Aircraft: speed on a mission (transit and patrol), well below top speed. */
+    cruiseSpeedKph: sourced(z.number().positive()).optional(),
+    /** Distance it can fly or drive on internal fuel. For aircraft, with the cruise speed, this sets how long a flight can stay up. */
+    rangeKm: sourced(z.number().positive()).optional(),
+    /** Land platforms only: which march rates apply. */
+    mobility: MobilityClass.optional(),
+    crew: z.number().int().nonnegative().optional(),
+    weapons: z
+      .array(
+        z.object({
+          weaponId: Id,
+          /** Weapons of this type on one platform that can fire at the same time (guns, launch rails, hardpoints in use). */
+          count: z.number().int().positive(),
+          /**
+           * Rounds each weapon carries when full (an aircraft's missiles or bombs), refilled at base.
+           * Omitted: not counted (land units have unlimited ammunition until supply is modelled).
+           */
+          load: z.number().int().positive().optional(),
+        }),
+      )
+      .default([]),
+    sensors: z.array(Id).default([]),
+    ...recordMeta,
+  })
+  .refine((p) => p.domain !== "air" || (p.cruiseSpeedKph !== undefined && p.rangeKm !== undefined), {
+    message: "aircraft need cruiseSpeedKph and rangeKm (they decide how far and how long a flight can go)",
+    path: ["cruiseSpeedKph"],
+  })
+  .refine((p) => p.cruiseSpeedKph === undefined || p.cruiseSpeedKph.value <= p.maxSpeedKph.value, {
+    message: "cruiseSpeedKph must be ≤ maxSpeedKph",
+    path: ["cruiseSpeedKph"],
+  });
 export type Platform = z.infer<typeof Platform>;
 
 export const Weapon = z
@@ -314,6 +338,30 @@ export const CombatModel = z.object({
   ...recordMeta,
 });
 export type CombatModel = z.infer<typeof CombatModel>;
+
+/**
+ * How flights are run: the assumptions behind air missions. A flight takes
+ * off from its base, flies at its cruise speed and the cruise altitude, turns
+ * for home when its fuel (with a reserve) or its weapons run low, and is
+ * refuelled and rearmed on the ground before it can fly again. The engine uses
+ * the record with id "standard".
+ */
+export const AirModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** Height above the ground that aircraft fly their missions at, metres: decides who can see them over hills. */
+  cruiseAltitudeM: sourced(z.number().positive()),
+  /** Time on the ground between missions to refuel and rearm, minutes. */
+  turnaroundMinutes: sourced(z.number().positive()),
+  /** Fuel kept in hand beyond the flight home, as a share of it: a flight turns for home when fuel left ≤ (1 + reserve) × the time home. */
+  fuelReserve: Fraction,
+  /** Share of an aircraft's rate of fire that becomes aimed shots (missiles launched, bombs released). */
+  airborneFireShare: Fraction,
+  /** Share of a ground weapon's rate of fire against aircraft that becomes aimed shots (SAMs, guns). */
+  airDefenseShare: Fraction,
+  ...recordMeta,
+});
+export type AirModel = z.infer<typeof AirModel>;
 
 export const CountryInventory = z.object({
   country: CountryCode,

@@ -1,6 +1,7 @@
 import type { Command, Contact, SideId, SimEvent, TargetClass } from "@whatifsim/sim";
 import type { ViewMode } from "../state/runStore";
 import type { SimSnapshot, UnitView } from "../workers/protocol";
+import { atBase } from "./flights";
 
 /** How one unit appears in the chosen view. */
 export type UnitSight =
@@ -10,7 +11,7 @@ export type UnitSight =
   | { kind: "inSight"; contact: Contact }
   /** An enemy unit the side has lost sight of: drawn faded where it was last seen. */
   | { kind: "lastKnown"; contact: Contact }
-  /** An enemy unit the side knows nothing about. */
+  /** An enemy unit the side knows nothing about, or a flight on the ground at its base (its base is drawn instead). */
   | { kind: "hidden" };
 
 const contactCache = new WeakMap<SimSnapshot, Map<string, Map<string, Contact>>>();
@@ -29,7 +30,8 @@ function contactsOf(snapshot: SimSnapshot, side: "attacker" | "defender"): Map<s
   return contacts;
 }
 
-export function unitSight(snapshot: SimSnapshot, view: ViewMode, unit: Pick<UnitView, "id" | "side">): UnitSight {
+export function unitSight(snapshot: SimSnapshot, view: ViewMode, unit: Pick<UnitView, "id" | "side"> & Partial<Pick<UnitView, "flight">>): UnitSight {
+  if (atBase(unit)) return { kind: "hidden" };
   if (view === "all" || unit.side === view) return { kind: "known" };
   const contact = contactsOf(snapshot, view).get(unit.id);
   if (!contact) return { kind: "hidden" };
@@ -83,6 +85,12 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
     case "orderCompleted":
     case "losses":
     case "unitBroken":
+    case "tookOff":
+    case "onStation":
+    case "returning":
+    case "landed":
+    case "flightReady":
+      // Its own flights' comings and goings; the enemy's airbases are not watched.
       return sideOf(p.unit) === view;
     case "fireOpened":
       // A side knows when its units fire and when they are fired on.

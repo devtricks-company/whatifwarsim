@@ -1,4 +1,5 @@
 import type { System } from "../core/types";
+import { flight } from "./flight";
 import { movement } from "./movement";
 import { combat } from "./combat";
 import { sensors } from "./sensors";
@@ -16,12 +17,13 @@ import { sensors } from "./sensors";
  * 8. victory         – objective checks
  *
  * Milestone 2 so far: terrain-aware land movement (slice 1), sensors and fog of war (slice 2),
- * ground combat with direct and indirect fire (slice 3).
+ * ground combat with direct and indirect fire (slice 3), flights: strikes, patrols and
+ * air defence (slice 4; `flight` runs right after land movement).
  * The rest arrive in later slices and milestone 3.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [movement, sensors, combat];
+export const SYSTEMS: readonly System[] = [movement, flight, sensors, combat];
 
-export { combat, movement, sensors };
+export { combat, flight, movement, sensors };
 export { isMoving } from "./combat";
 export { sightChance } from "./sensors";

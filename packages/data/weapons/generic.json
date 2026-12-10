@@ -103,5 +103,60 @@
     "confidence": "unverified",
     "review": "draft",
     "notes": "pk is per round against one platform of the target unit; most of artillery's effect is suppression."
+  },
+  {
+    "id": "generic-sam",
+    "name": "Generic medium-range surface-to-air missile",
+    "kind": "sam",
+    "minRangeKm": { "value": 3, "confidence": "unverified" },
+    "maxRangeKm": { "value": 40, "confidence": "unverified" },
+    "ratePerMin": { "value": 2, "confidence": "unverified" },
+    "pk": {
+      "fixed-wing": { "value": 0.35, "confidence": "unverified" },
+      "rotary-wing": { "value": 0.6, "confidence": "unverified" },
+      "uav": { "value": 0.6, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-aam",
+    "name": "Generic medium-range air-to-air missile",
+    "kind": "aam",
+    "minRangeKm": { "value": 1, "confidence": "unverified" },
+    "maxRangeKm": { "value": 60, "confidence": "unverified" },
+    "ratePerMin": { "value": 2, "confidence": "unverified" },
+    "pk": {
+      "fixed-wing": { "value": 0.4, "confidence": "unverified" },
+      "rotary-wing": { "value": 0.5, "confidence": "unverified" },
+      "uav": { "value": 0.5, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-guided-bomb",
+    "name": "Generic guided bomb",
+    "kind": "bomb",
+    "minRangeKm": { "value": 0, "confidence": "unverified" },
+    "maxRangeKm": { "value": 15, "confidence": "unverified" },
+    "ratePerMin": { "value": 8, "confidence": "unverified" },
+    "pk": {
+      "infantry": { "value": 0.15, "confidence": "unverified" },
+      "soft-vehicle": { "value": 0.6, "confidence": "unverified" },
+      "light-armor": { "value": 0.4, "confidence": "unverified" },
+      "heavy-armor": { "value": 0.3, "confidence": "unverified" },
+      "structure": { "value": 0.5, "confidence": "unverified" },
+      "fortification": { "value": 0.3, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "ratePerMin is how fast one aircraft can release its bombs, so a flight drops its load in a pass or two rather than circling over the target."
   }
 ]
