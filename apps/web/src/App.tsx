@@ -64,8 +64,8 @@ function StatusBar() {
   return (
     <footer className="statusbar">
       <span className="mono">{cursor ? `${formatLat(cursor.lat)}  ${formatLon(cursor.lon)}` : "—"}</span>
-      <span title={mapMode === "ion" ? "Cesium World Terrain and ion imagery" : "No Cesium ion token: bundled low-resolution imagery, flat terrain"}>
-        Map: {mapMode === "ion" ? "Cesium ion" : "offline fallback"}
+      <span title={mapMode === "ion" ? "Esri World Imagery satellite map, Cesium World Terrain" : "Esri World Imagery satellite map. No Cesium ion token: flat terrain"}>
+        Map: {mapMode === "ion" ? "satellite, 3D terrain" : "satellite, flat terrain"}
       </span>
       <span>Engine v{ENGINE_VERSION}</span>
       <span className="disclaimer">Results are model outputs under stated assumptions, not predictions.</span>

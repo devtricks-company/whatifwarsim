@@ -1,6 +1,8 @@
 import {
+  ArcGisMapServerImageryProvider,
   Camera,
   Cartographic,
+  Credit,
   ImageryLayer,
   Ion,
   Math as CesiumMath,
@@ -14,12 +16,15 @@ import {
   type Cartesian2,
 } from "cesium";
 
-export type MapMode = "ion" | "offline";
+export type MapMode = "ion" | "flat";
 
-/** "ion" when a Cesium ion token is configured, otherwise the offline fallback. */
+/** "ion" (3D world terrain) when a Cesium ion token is configured, otherwise "flat" terrain. */
 export function getMapMode(): MapMode {
-  return import.meta.env.VITE_CESIUM_ION_TOKEN ? "ion" : "offline";
+  return import.meta.env.VITE_CESIUM_ION_TOKEN ? "ion" : "flat";
 }
+
+/** Esri World Imagery: free global satellite imagery, no key needed. */
+const SATELLITE_URL = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer";
 
 /** Neutral starting view over Europe, Africa and Asia. */
 Camera.DEFAULT_VIEW_RECTANGLE = Rectangle.fromDegrees(-20, -35, 100, 65);
@@ -38,23 +43,25 @@ const SHARED_OPTIONS = {
 
 /**
  * Create the Cesium globe.
- * - With a token: Cesium World Terrain + default ion imagery + place search.
- * - Without: bundled Natural Earth imagery, flat terrain, no network map requests.
+ * - Imagery: Esri World Imagery (satellite) over the bundled low-resolution Natural Earth map,
+ *   which still shows if the satellite tiles cannot be loaded (offline, blocked).
+ * - With a Cesium ion token: Cesium World Terrain + place search. Without: flat terrain.
  */
 export function createViewer(container: HTMLElement): Viewer {
   const token = import.meta.env.VITE_CESIUM_ION_TOKEN;
-  let viewer: Viewer;
+  if (token) Ion.defaultAccessToken = token;
 
-  if (token) {
-    Ion.defaultAccessToken = token;
-    viewer = new Viewer(container, { ...SHARED_OPTIONS, geocoder: true, terrain: Terrain.fromWorldTerrain() });
-  } else {
-    viewer = new Viewer(container, {
-      ...SHARED_OPTIONS,
-      geocoder: false,
-      baseLayer: ImageryLayer.fromProviderAsync(TileMapServiceImageryProvider.fromUrl(buildModuleUrl("Assets/Textures/NaturalEarthII"))),
-    });
-  }
+  const viewer = new Viewer(container, {
+    ...SHARED_OPTIONS,
+    geocoder: Boolean(token),
+    ...(token ? { terrain: Terrain.fromWorldTerrain() } : {}),
+    baseLayer: ImageryLayer.fromProviderAsync(TileMapServiceImageryProvider.fromUrl(buildModuleUrl("Assets/Textures/NaturalEarthII"))),
+  });
+
+  // enablePickFeatures off: otherwise every click on the globe sends an "identify" request to Esri.
+  viewer.imageryLayers.add(ImageryLayer.fromProviderAsync(ArcGisMapServerImageryProvider.fromUrl(SATELLITE_URL, { enablePickFeatures: false })));
+  // The provider credits the imagery sources; Esri also asks for this line.
+  viewer.creditDisplay.addStaticCredit(new Credit("Powered by Esri"));
 
   viewer.scene.globe.depthTestAgainstTerrain = true;
   viewer.scene.debugShowFramesPerSecond = import.meta.env.DEV;
