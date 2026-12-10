@@ -1,12 +1,13 @@
 import { createRng } from "./rng";
-import type { System, UnitState, WorldState } from "./types";
+import { cargoCapacityT } from "../supply/levels";
+import type { FlightState, SimContext, System, UnitSpec, WorldState } from "./types";
 
 export const DEFAULT_TICK_SECONDS = 5;
 
 export interface CreateWorldOptions {
   seed: number;
   tickSeconds?: number;
-  units?: UnitState[];
+  units?: UnitSpec[];
 }
 
 export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = [] }: CreateWorldOptions): WorldState {
@@ -16,8 +17,33 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
     time: 0,
     tickSeconds,
     rng: createRng(seed),
-    units: cloneData(units),
+    units: cloneData(units).map((u) => {
+      for (const e of u.elements) for (const m of e.weapons) if (m.load !== undefined) m.rounds = m.load * m.count * e.count;
+      const flight: FlightState | null = u.flight
+        ? { ...u.flight, status: "ready", fuelSeconds: u.flight.enduranceSeconds, returnReason: null, readyAt: 0 }
+        : null;
+      const position = flight ? { lon: flight.base.lon, lat: flight.base.lat } : u.position;
+      const fuelRangeKm = flight ? null : (u.fuelRangeKm ?? null);
+      const cargo = cargoCapacityT(u);
+      return {
+        ...u,
+        position,
+        orders: [],
+        suppression: 0,
+        broken: false,
+        firing: [],
+        flight,
+        fuelRangeKm,
+        fuel: fuelRangeKm === null ? null : 1,
+        cargo: cargo > 0 ? cargo : null,
+        resupplying: null,
+        shortages: {},
+      };
+    }),
     events: [],
+    nextOrderId: 1,
+    contacts: { attacker: [], defender: [] },
+    ai: { attacker: null, defender: null },
   };
 }
 
@@ -27,14 +53,14 @@ export function emit(world: WorldState, type: string, payload?: Record<string, u
 }
 
 /** Run every system once, in order, then advance the clock by one tick. */
-export function step(world: WorldState, systems: readonly System[]): void {
-  for (const system of systems) system(world);
+export function step(world: WorldState, systems: readonly System[], ctx: SimContext): void {
+  for (const system of systems) system(world, ctx);
   world.tick += 1;
   world.time = world.tick * world.tickSeconds;
 }
 
-export function runTicks(world: WorldState, systems: readonly System[], ticks: number): void {
-  for (let i = 0; i < ticks; i++) step(world, systems);
+export function runTicks(world: WorldState, systems: readonly System[], ctx: SimContext, ticks: number): void {
+  for (let i = 0; i < ticks; i++) step(world, systems, ctx);
 }
 
 /** Deep copy via JSON; doubles as a check that the state stays serialisable. */
@@ -42,6 +68,6 @@ export function cloneWorld(world: WorldState): WorldState {
   return cloneData(world);
 }
 
-function cloneData<T>(value: T): T {
+export function cloneData<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }

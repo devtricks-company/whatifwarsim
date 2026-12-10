@@ -12,15 +12,71 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - **Plain data.** `WorldState` must stay JSON-serialisable so it can be posted to/from workers, saved, and hashed.
 - **Fixed step.** Each `step()` advances `world.tickSeconds` of simulated time (default 5 s). Rendering interpolates between ticks.
 - **Speed never changes results.** In live play the wall clock and speed only decide *how many* ticks run (`ticksDue`), never what happens in them; a test checks that pauses and speed changes give the same state hash.
-- **Static data stays outside the world.** The baked `TheaterGrid` is handed to systems beside `WorldState`, so it is not cloned or hashed every tick.
+- **Static data stays outside the world.** Systems get a `SimContext` beside `WorldState`: the baked `TheaterGrid`, the march-rate table, the detection model, the weapon table, the combat model, the air model, the supply model and the AI model. They are not cloned or hashed every tick; a run is reproducible only with the same context.
+- **Orders enter only through commands.** `applyCommand` is called between ticks and logs a `command` event, so a run replays exactly from its start state and `commandsFromEvents(world.events)`. The computer gives orders the same way, marked `by: "ai"`; `commandsFromEvents` leaves those out, because a replay makes them again.
+- **No trigonometry in route planning or line of sight.** Both use only + − × ÷ and √ with fixed tie-breaks, so every machine plans the same route and sees the same things.
+- **Fog of war is part of the world.** Each side's contacts live in `WorldState.contacts` (hashed and replayed like everything else). Spotting draws from the world RNG at fixed scan times; which side the UI shows is display only.
+- **Units fire only at what their side sees.** Combat targets are contacts in sight; direct fire also needs the shooter's own line of sight, artillery does not. All units fire in the same round and losses land together afterwards, so the order units are listed in never decides who shoots first.
+
+## Combat model
+
+- A unit is an aggregate of **elements** (`count` × one platform type, with its weapon mounts). Strength is platforms alive ÷ platforms at the start.
+- Every `intervalSeconds` each unit fires each weapon at the best target in reach (the target of its attack order first). Shots = platforms × mounts × rate of fire × the share of it that becomes aimed fire (`directFireShare` / `indirectFireShare`) × the round's length, cut by suppression; the fraction left over is one more shot with that chance.
+- Each shot kills one platform with chance pk (by target class) × a falloff to `pkAtMaxRange` at maximum range × the cover of the target's ground × `movingFireFactor` when the shooter is moving. Direct fire picks the element it is most likely to kill; artillery hits a random one.
+- Fire suppresses the target (decaying with a half-life); suppressed units fire less. Below `breakpoint` strength a unit is **broken**: it halts, stops firing and cannot be ordered to attack. A unit with nothing left is removed, and both sides forget it.
+- An **attack order** moves the unit to `standoff` × its longest useful range from the target's last known position, follows the target if it moves, and ends when the target is destroyed or forgotten, or nothing the unit has can hurt it.
+- All combat values are placeholders (confidence `unverified` in `@whatifsim/data`); the model is meant to be calibrated, not trusted yet.
+
+## Air model
+
+- A **flight** is a unit of aircraft with a `flight` state: its base, cruise speed, endurance, fuel left and where it is in its sortie (`ready`, `airborne`, `returning`, `turnaround`). It has no mobility class and does not use the grid: it flies straight great-circle lines at cruise speed and the one cruise altitude.
+- On the ground at its base a flight is **out of play**: it sees nothing, is seen by no one, and neither fires nor is fired at. It takes off as soon as it has an order.
+- Its orders are **patrol** (fly to a point and hold over it; it never ends) and **attack** (a strike on a ground unit or an intercept of another flight: fly to standoff range of the target's last known position and hold there while the combat system fires). It cannot be given move orders; a land unit cannot be given patrols or attacks on aircraft (it fires at them by itself).
+- Aircraft weapons carry a counted **load**; every shot spends a round, and only the turnaround at its base refills it (see the supply model for land units).
+- A flight turns for home when it has no orders, when its loaded weapons are empty, or when its fuel is down to (1 + `fuelReserve`) × the time it needs to fly home. Orders it still has wait for its next sortie. Home again it lands and is refuelled and rearmed for `turnaroundSeconds`.
+- Sight and range between a flight and anything else are **slant**: √(ground distance² + height difference²). Line of sight is taken from and to the aircraft's altitude. Aircraft get no cover or concealment from the ground below, are not suppressed, and do not suffer the moving-fire penalty.
+- Shots from the air use `airborneFireShare`; ground fire at aircraft uses `airDefenseShare`, both in place of the direct/indirect shares.
+- A broken flight drops its orders, flies home and cannot be sent out again.
+
+## Supply model
+
+- Weapons with a counted **load** (shots as `ratePerMin` counts them) fire only what they have left, on land as in the air. Weapons without one never run dry.
+- Land vehicles carry **fuel**: a unit's `fuel` is the share of full tanks left, and full tanks take it `fuelRangeKm` (its shortest-legged vehicle). Driving burns it in proportion to distance; a unit that runs dry stops where it is and keeps its orders until it is refuelled. Units on foot burn none.
+- A **supply source** is a unit that carries `cargo` (tonnes): a supply unit (trucks) or a **depot**. A depot is a **fixed installation**: no mobility class and no flight. It never moves, takes no orders, and can be shot at and lose stock with the sites it loses, like a supply unit loses the cargo of trucks destroyed.
+- Every `intervalSeconds`, each land unit that is at a halt and **out of combat** (not firing, suppression at most `maxSuppression`) and short of anything draws from the nearest friendly source within `rangeM` that has stock, is not broken and is not on the move (a supply unit draws on its own cargo first). A handover fills up to `refillPerHour` × the interval of a full load: fuel first, then each weapon in turn, paid for out of the source's stock by weight (`fuelT` of fuel per platform when full; `roundKg` per shot). A supply unit also reloads its cargo from a depot within reach, at the same rate. Depots are never refilled.
+- A unit reports running **low** (below `lowLevel` of a full load) and running **out**, of fuel or of each weapon's ammunition, once per dip: it reports again only after it has been back above the low mark.
+- Events: `ammoLow` / `ammoOut` (with the `weapon`), `fuelLow` / `fuelOut`, `resupplyStarted` and `resupplied` (with the source, `by`; drawing on its own cargo is not reported), `supplyExhausted` (a source has handed out its last tonne).
+
+## AI model
+
+- A side is handed to the computer with the command `{ kind: "setAi", side, enabled }` (logged and replayed like any other) and taken back the same way. Its state, `world.ai[side]`, holds each unit's **post** and when it next thinks.
+- Every `thinkSeconds` the `ai` system (first in the tick) reviews each unit of the sides it plays, in list order, giving at most one new order each. It plays a **basic defence**:
+  1. a broken unit falls back to the nearest friendly depot (once; that becomes its post);
+  2. a unit attacking an enemy now more than `pursuitM` from its post breaks off and goes back; other units with orders carry on;
+  3. a supply unit reloads at the nearest depot when its cargo is low and waits there until full; otherwise it drives to the nearest unit whose fuel or any ammunition is below `resupplyLevel` and that no supply source reaches (stopping half its reach short; one supply unit per unit), and goes back to its post once no unit near it is short of anything;
+  4. a unit that is not firing, has at least `minAttackStrength` of its platforms, is not suppressed beyond `maxAttackSuppression` and is not low on fuel goes after the nearest enemy its side sees within `engageRadiusM` of its post that its weapons can hurt. Units with indirect-fire weapons never move out;
+  5. an idle unit more than `postToleranceM` from its post goes back to it;
+  6. an idle flight patrols over its post (its patrol point when taken over, or the middle of the side's land posts).
+- Posts are where each unit stood, or where its orders ended, when the computer took it over. The computer knows only its side's contacts, gives only orders a player could give, and draws no random numbers.
+- Events: its orders are `command` events with `by: "ai"`, a `reason` (`withdraw`, `breakOff`, `engage`, `resupply`, `reload`, `return`, `patrol`) and, where there is one, the unit it is `about` (the depot, the unit to resupply, the target).
 
 ## Layout
 
 ```
 src/core/      world state, fixed-step loop, seeded RNG, events, state hash,
                wall-clock tick scheduling for live play (clock.ts), great-circle helpers
-src/systems/   movement (milestone 1: straight-line), sensors & fog of war, engagement,
-               missiles, ground combat, logistics, area control, victory check (milestones 2–3)
-src/ai/        side AI (attacker/defender doctrine), unit auto-behaviours (milestones 2–4)
+src/air/       flight status helpers: in play, altitude, slant range, rounds left, rearming, time home
+src/supply/    supply levels: fixed installations, full loads, cargo and fuel capacity, shortage reports
+src/combat/    unit strength and weapon reach
+src/terrain/   march rate per grid cell (land cover, roads, slope), A* route planning,
+               line of sight (terrain, forest and buildings, Earth curvature)
+src/orders/    orders (move, attack, patrol) and commands (setOrders / addOrders / setAi), replay from the event log
+src/systems/   ai (the computer's orders for the sides it plays), movement (land units along
+               planned routes, closing on attack targets), flight (take-off, patrols, strikes, fuel,
+               landing and turnaround), sensors and fog of war (each side's contacts), combat (direct
+               and indirect fire, air-to-air, air-to-ground and air defence, suppression, breaking),
+               supply (fuel and ammunition from supply units and depots); then missiles, area
+               control, victory check (milestone 3 onwards)
+src/ai/        the computer opponent: a basic defence (milestone 2); attacker and defender doctrines (milestone 4)
 test/          Vitest tests (determinism, maths, scenario regressions)
 ```

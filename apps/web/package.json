@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@whatifsim/data": "workspace:*",
     "@whatifsim/geo": "workspace:*",
     "@whatifsim/sim": "workspace:*",
     "cesium": "^1.148.1",

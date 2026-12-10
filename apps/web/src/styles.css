@@ -319,7 +319,14 @@ body {
   margin-top: 10px;
 }
 
-.speed {
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.speed,
+.choice {
   background: var(--panel-raised);
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -331,10 +338,48 @@ body {
   cursor: pointer;
 }
 
-.speed[aria-pressed="true"] {
+.speed[aria-pressed="true"],
+.choice[aria-pressed="true"] {
   color: var(--accent);
   background: var(--accent-soft);
   border-color: rgba(212, 167, 44, 0.35);
+}
+
+/* Air ----------------------------------------------------------------------- */
+
+.flight-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.flight-list li + li {
+  margin-top: 4px;
+}
+
+.flight {
+  width: 100%;
+  text-align: left;
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.flight[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: rgba(212, 167, 44, 0.35);
+}
+
+.flight .status {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 /* Event log ----------------------------------------------------------------- */
@@ -356,6 +401,37 @@ body {
   min-width: 0;
   color: var(--text);
   margin-right: 6px;
+}
+
+/* Orders -------------------------------------------------------------------- */
+
+.facts .element {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.facts .contents {
+  display: contents;
+}
+
+.order-list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.order-list li {
+  padding: 2px 0;
+}
+
+.order-list .mono {
+  min-width: 0;
+  font-size: 12px;
+}
+
+.order-state {
+  color: var(--accent);
+  font-size: 12px;
 }
 
 /* Globe -------------------------------------------------------------------- */

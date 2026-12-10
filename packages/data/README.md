@@ -8,6 +8,12 @@ weapons/          guns, missiles, bombs, torpedoes…             (Weapon)
 sensors/          radars, optics, sonar…                         (Sensor)
 unit-templates/   organisation of a company/battalion/squadron…  (UnitTemplate)
 countries/        national inventories: counts per platform      (CountryInventory)
+mobility/         march rates by mobility class and ground       (MobilityProfile)
+detection/        how units spot each other (fog of war)         (DetectionModel)
+combat/           how ground fire is resolved                    (CombatModel)
+air/              how flights are run (fuel, turnaround, fire)   (AirModel)
+supply/           how land units are resupplied                  (SupplyModel)
+ai/               how the computer plays a side                  (AiDoctrine)
 ```
 
 Each folder holds any number of `*.json` files; each file is a JSON array of records. Ids are lower-case kebab-case and unique within their collection. Country codes are ISO 3166-1 alpha-3 (`USA`, `IRN`, …).

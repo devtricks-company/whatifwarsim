@@ -1,32 +1,84 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { GeoPoint, SideId, SimEvent, WorldState } from "@whatifsim/sim";
+import type { Command, Contact, FireRecord, FlightState, GeoPoint, MobilityClass, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
 
 /** Speed multipliers offered in the UI (simulated seconds per wall-clock second). */
 export const SPEEDS = [1, 10, 60, 300, 900, 3600] as const;
 export const DEFAULT_SPEED = 60;
 export const MAX_SPEED = 3600;
 
+/** Static rules the engine needs besides the world and the baked grid (march rates, detection, weapons, combat, flights). */
+export type SimRules = Omit<SimContext, "grid">;
+
 /** Messages from the UI to the simulation worker. */
 export type UiToSim =
-  /** `theater` is the baked terrain grid: static data kept beside the world, not inside it. */
-  | { type: "init"; runId: number; world: WorldState; speed: number; theater: TheaterGrid | null }
+  /** `theater` (the baked grid) and `rules` are static inputs kept beside the world, not inside it. */
+  | { type: "init"; runId: number; world: WorldState; speed: number; theater: TheaterGrid | null; rules: SimRules }
   | { type: "play" }
   | { type: "pause" }
   | { type: "setSpeed"; speed: number }
-  | { type: "stepOnce" };
+  | { type: "stepOnce" }
+  /** Applied before the next tick, whether the run is playing or paused. */
+  | { type: "command"; command: Command };
+
+/** What the UI needs to show one order. Its route arrives separately (`SimSnapshot.paths`). */
+export interface OrderView {
+  id: string;
+  /** move and attack for land units; attack and patrol for flights. */
+  kind: "move" | "attack" | "patrol";
+  /** Attack orders: the enemy unit's id; null for other orders. */
+  target: string | null;
+  /** Attack orders: in range of the target, halted and firing. */
+  engaged: boolean;
+  /** Patrol orders: holding over the station. */
+  onStation: boolean;
+  /** Where the unit was sent (attack orders: where the target was last seen; patrols: the station). */
+  to: GeoPoint;
+  /** The destination cannot be reached; the route ends at the closest reachable point. */
+  blocked: boolean;
+  /** Index in the route of the next point to reach; 0 until the order starts. */
+  next: number;
+}
 
 /** What the UI needs to draw one unit. */
 export interface UnitView {
   id: string;
   side: SideId;
   name: string;
+  /** How it moves over the ground; null for aircraft and fixed installations. */
+  mobility: MobilityClass | null;
+  maxSpeedKph: number;
+  /** Aircraft only: its base, fuel and where it is in its sortie. Null for land units. */
+  flight: FlightState | null;
+  /** Weapons with a counted load: shots left, and a full load for the platforms left. */
+  stores: { weapon: string; name: string; rounds: number; full: number }[];
+  /** Land vehicles: share of full tanks left (0–1), and how far full tanks take it, km. Null when it burns no fuel moving. */
+  fuel: number | null;
+  fuelRangeKm: number | null;
+  /** Supply units and depots: supplies left, and what the platforms left can carry, tonnes. Null for units that carry none. */
+  cargo: { tonnes: number; capacity: number } | null;
+  /** The supply source it drew on in the latest handover (possibly itself), or null. */
+  resupplying: string | null;
+  /** What it counts as for enemy sensors. */
+  targetClass: TargetClass;
+  signature: Signature;
+  /** Its sensors, with their range against a large target in the open, metres. */
+  sensors: { name: string; rangeM: number }[];
+  /** Its platforms by type: still fighting, and at the start. */
+  elements: { platform: string; name: string; count: number; initial: number }[];
+  /** Share of its platforms still fighting, 0–1. */
+  strength: number;
+  /** 0–1: how much incoming fire is holding it down. */
+  suppression: number;
+  /** No longer combat effective: it does not attack or fire. */
+  broken: boolean;
+  /** Targets it is engaging: in reach of one of its weapons in the latest combat round. */
+  firing: FireRecord[];
   /** Position after the latest tick. */
   position: GeoPoint;
   /** Position before the latest tick; the globe interpolates between the two. */
   prevPosition: GeoPoint;
-  /** Where the unit is heading, if anywhere. */
-  destination?: GeoPoint;
-  moving: boolean;
+  /** Order queue; the first is being carried out. Empty = holding. */
+  orders: OrderView[];
 }
 
 export interface SimSnapshot {
@@ -42,6 +94,15 @@ export interface SimSnapshot {
   units: UnitView[];
   /** Events emitted since the previous snapshot. */
   newEvents: SimEvent[];
+  /**
+   * Routes of orders that are new or replanned since the previous snapshot, by
+   * order id. Routes change rarely, so they are not repeated in every snapshot.
+   */
+  paths: Record<string, GeoPoint[]>;
+  /** Each side's picture of the enemy (fog of war), as of the latest scan. */
+  contacts: Record<SideId, Contact[]>;
+  /** Which sides the computer plays. */
+  ai: Record<SideId, boolean>;
 }
 
 /** Messages from the simulation worker to the UI. */

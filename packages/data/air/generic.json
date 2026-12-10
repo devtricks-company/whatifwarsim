@@ -1,0 +1,16 @@
+[
+  {
+    "id": "standard",
+    "name": "Standard flight operations model",
+    "cruiseAltitudeM": { "value": 5000, "confidence": "unverified" },
+    "turnaroundMinutes": { "value": 60, "confidence": "unverified" },
+    "fuelReserve": { "value": 0.2, "confidence": "unverified" },
+    "airborneFireShare": { "value": 0.25, "confidence": "unverified" },
+    "airDefenseShare": { "value": 0.25, "confidence": "unverified" },
+    "generic": true,
+    "sources": [{ "citation": "Development placeholder written for WhatIfSim; not yet checked against a published source." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A deliberately simple model: a flight is a point at one altitude, burns fuel at a fixed rate whatever it does, and is refuelled and rearmed in one fixed turnaround. The fire shares are calibration factors like those of the combat model, set so that two fighter flights trading missiles decide it in minutes (one breaks after losing about three aircraft) and an unescorted strike into an intact SAM battery's coverage loses more than half its aircraft."
+  }
+]

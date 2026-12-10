@@ -1,11 +1,11 @@
 /**
- * Computer opponent and unit auto-behaviours (milestones 2–4).
+ * The computer opponent. A side handed to it with a `setAi` command is
+ * reviewed every `thinkSeconds` by the `ai` system (src/systems/ai.ts).
  *
- * - Side AI: rule/utility-based doctrine per role.
- *   Defender: layered defence around key points, SAM coverage, reserves, counter-attacks on landings.
- *   Attacker: suppress air defences → strike → manoeuvre/landing → seize key points.
- * - Unit auto-behaviours for both sides: engage in range, take cover, withdraw when cohesion is low.
+ * Milestone 2: a basic defence (defence.ts): hold posts, engage enemies that
+ * come near, fall back when broken, keep units supplied.
+ * Milestone 4: attacker and defender doctrines per role and country.
  *
  * AI decisions are issued as ordinary orders, so they are deterministic and replayable.
  */
-export {};
+export { reviewDefence } from "./defence";

@@ -1,19 +1,32 @@
-import type { SimEvent } from "@whatifsim/sim";
+import type { FlightState } from "@whatifsim/sim";
 import { useEffect } from "react";
-import { useRunStore } from "../state/runStore";
+import { unitIndex } from "../globe/UnitLayer";
+import { useRunStore, type ViewMode } from "../state/runStore";
 import { currentGrid, useScenarioStore } from "../state/scenarioStore";
 import { createDemoWorld } from "./demoScenario";
-import { formatSimTime } from "./format";
+import { describeEvent } from "./describeEvent";
+import { atBase, flightStatusText, formatDuration, formatStores } from "./flights";
+import { eventInView, nameInView } from "./fogView";
+import { formatSensors } from "./sensorView";
+import { formatLatLon, formatMobility, formatSimTime } from "./format";
+import { formatCargo, formatFuel, isFixed, resupplyText } from "./supply";
+import { PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
 import { simClient } from "./simClient";
 import { TimeControls } from "./TimeControls";
 
 export function RunPanel() {
   const hasRun = useRunStore((s) => s.snapshot !== null);
   const error = useRunStore((s) => s.error);
+  const notice = useRunStore((s) => s.notice);
+  const runHasTheater = useRunStore((s) => s.theater !== null);
   const targetArea = useScenarioStore((s) => s.targetArea);
+  const gridReady = useScenarioStore((s) => currentGrid(s) !== null);
   useSpaceToPlay();
 
-  const start = () => simClient.start(createDemoWorld(targetArea ?? undefined), currentGrid(useScenarioStore.getState()));
+  const start = () => {
+    const grid = currentGrid(useScenarioStore.getState());
+    simClient.start(createDemoWorld({ grid, ...SIM_RULES }, targetArea ?? undefined), grid, SIM_RULES);
+  };
 
   return (
     <>
@@ -23,49 +36,393 @@ export function RunPanel() {
         {hasRun ? "Restart demo run" : "Start demo run"}
       </button>
       <p className="hint">
-        Demo units only{targetArea ? ", placed in your target area" : " (draw a target area in the Editor to place them there)"}. Real forces, orders and combat
-        arrive in milestones 2 and 4.
+        Demo units only{targetArea ? ", placed in your target area" : " (draw a target area in the Editor to place them there)"}. Real forces arrive with the
+        full editor in milestone 4.
       </p>
+      {(hasRun ? !runHasTheater : !gridReady) && (
+        <p className="warning">
+          {hasRun ? "This run has" : "There is"} no baked theater, so units move in straight lines at their open-ground rate. Bake the theater in the Editor
+          for routes that follow roads and terrain.
+        </p>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
       <TimeControls />
+      {hasRun && <Sides />}
+      {hasRun && <ViewPicker />}
+      {hasRun && <Losses />}
+      {hasRun && <Flights />}
+      {hasRun && <SelectedUnit />}
+      {notice && (
+        <p className="warning" role="status">
+          {notice}
+        </p>
+      )}
       <EventLog />
     </>
   );
 }
 
-function EventLog() {
-  const log = useRunStore((s) => s.log);
+/** Who plays each side; the defender can be handed to the computer and taken back at any time. */
+function Sides() {
+  const defenderAi = useRunStore((s) => s.snapshot?.ai.defender ?? false);
+  const toggle = () => simClient.command({ kind: "setAi", side: "defender", enabled: !defenderAi });
+  return (
+    <section aria-label="Sides">
+      <h2>Sides</h2>
+      <dl className="facts">
+        <dt>Attacker</dt>
+        <dd>You</dd>
+        <dt>Defender</dt>
+        <dd>{defenderAi ? "The computer (basic defence)" : "You"}</dd>
+      </dl>
+      <div className="row">
+        <button
+          type="button"
+          className="btn"
+          onClick={toggle}
+          title={defenderAi ? "Give the defender's orders yourself from now on" : "Let the computer give the defender's orders from now on"}
+        >
+          {defenderAi ? "Take over the defender" : "Hand the defender to the computer"}
+        </button>
+      </div>
+      {defenderAi && (
+        <p className="hint">
+          Each defending unit holds its position and fires on what the defender sees. One that cannot reach an attacker it sees within{" "}
+          {SIM_RULES.ai.engageRadiusM / 1000} km of its position moves out to engage it, but never chases beyond {SIM_RULES.ai.pursuitM / 1000} km; artillery
+          stays put. Broken units fall back to a depot, and supply units are sent to units running short. The computer knows only what the defender has
+          spotted, and reviews its units every {Math.round(SIM_RULES.ai.thinkSeconds)} s.
+        </p>
+      )}
+    </section>
+  );
+}
+
+const VIEWS: { id: ViewMode; label: string; title: string }[] = [
+  { id: "all", label: "Everything", title: "Spectator: every unit of both sides" },
+  { id: "attacker", label: "Attacker", title: "Only what the attacker knows: its own units and the enemy units it has spotted" },
+  { id: "defender", label: "Defender", title: "Only what the defender knows: its own units and the enemy units it has spotted" },
+];
+
+/** Whose eyes to watch through: spectator, or one side under fog of war. */
+function ViewPicker() {
+  const view = useRunStore((s) => s.view);
+  const contacts = useRunStore((s) => (s.view === "all" ? null : s.snapshot?.contacts[s.view]));
+  const inSight = contacts?.filter((c) => c.inSight).length ?? 0;
+  return (
+    <section aria-label="View">
+      <h2>View</h2>
+      <div className="choices" role="group" aria-label="Show the map as seen by">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" className="choice" aria-pressed={v.id === view} title={v.title} onClick={() => useRunStore.getState().setView(v.id)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      {contacts ? (
+        <p className="hint">
+          Enemy units in sight: {inSight}. Known only by last position: {contacts.length - inSight}. Units look around every{" "}
+          {SIM_RULES.detection.scanSeconds} s; a lost contact is forgotten after {Math.round(SIM_RULES.detection.memorySeconds / 60)} min.
+        </p>
+      ) : (
+        <p className="hint">Showing both sides. Pick a side to see only what it knows.</p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The flights the view may command (both sides' for the spectator), with
+ * where each is in its sortie. Flights on the ground are not drawn on the
+ * globe, so this is where to pick one.
+ */
+function Flights() {
+  const view = useRunStore((s) => s.view);
+  const selectedId = useRunStore((s) => s.selectedUnitId);
   const units = useRunStore((s) => s.snapshot?.units);
-  if (log.length === 0) return null;
-  const nameOf = (id: unknown) => units?.find((u) => u.id === id)?.name ?? String(id);
+  const flights = units?.filter((u) => u.flight && (view === "all" || u.side === view)) ?? [];
+  if (flights.length === 0) return null;
+  return (
+    <section aria-label="Air">
+      <h2>Air</h2>
+      <ul className="flight-list">
+        {flights.map((u) => (
+          <li key={u.id}>
+            <button
+              type="button"
+              className="flight"
+              aria-pressed={u.id === selectedId}
+              onClick={() => useRunStore.getState().selectUnit(u.id === selectedId ? null : u.id)}
+            >
+              {u.name} {Math.round(u.strength * 100)}%<span className="status">{flightStatusText(u)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Orders of the selected unit, or how to select one. */
+function SelectedUnit() {
+  const unit = useRunStore((s) => (s.snapshot && s.selectedUnitId ? unitIndex(s.snapshot).get(s.selectedUnitId) : undefined));
+  const known = useRunStore((s) => s.knownUnits);
+  const view = useRunStore((s) => s.view);
+  const ai = useRunStore((s) => s.snapshot?.ai);
+  if (!unit) {
+    return (
+      <section aria-label="Orders">
+        <h2>Orders</h2>
+        <p className="hint">
+          Click a unit on the globe to select it (flights waiting at their airbase: pick one under Air). Then right-click the map to send it there, or
+          right-click an enemy unit your side has spotted to attack it; Shift + right-click adds the order after the current ones. Orders can be given
+          while paused (at H-hour this is your plan) or while the run plays. Units fire on their own at any enemy their side sees in range, and refill
+          their fuel and ammunition when they halt, out of the fight, near a friendly supply unit or depot.
+        </p>
+      </section>
+    );
+  }
+  const hold = () => simClient.command({ kind: "setOrders", unit: unit.id, orders: [] });
+  const f = unit.flight;
+  const fixed = isFixed(unit);
+  const byComputer = ai?.[unit.side] ?? false;
+  const sideName = unit.side === "attacker" ? "attacker" : "defender";
+  const fuel = formatFuel(unit);
+  const cargo = formatCargo(unit);
+  const resupply = resupplyText(unit, (id) => (known[id] ? nameInView(view, known[id]) : id));
+  const supplyKm = SIM_RULES.supply.rangeM / 1000;
+  const targetName = (id: string | null) => {
+    const t = id ? known[id] : undefined;
+    return t ? nameInView(view, t) : "an enemy unit";
+  };
+  return (
+    <section aria-label="Selected unit">
+      <h2>{unit.name}</h2>
+      <dl className="facts">
+        <dt>Side</dt>
+        <dd>{unit.side === "attacker" ? "Attacker" : "Defender"}</dd>
+        {f ? (
+          <>
+            <dt>Flies</dt>
+            <dd>
+              At {f.cruiseKph.toLocaleString("en-US")} km/h, up to {formatDuration(f.enduranceSeconds)} in the air
+            </dd>
+            <dt>Status</dt>
+            <dd>{flightStatusText(unit)}</dd>
+            {!atBase(unit) && (
+              <>
+                <dt>Fuel</dt>
+                <dd>{formatDuration(f.fuelSeconds)} of flying left</dd>
+              </>
+            )}
+            <dt>Weapons</dt>
+            <dd>{formatStores(unit)}</dd>
+          </>
+        ) : (
+          <>
+            <dt>Moves</dt>
+            <dd>{fixed ? "Never: a fixed installation" : formatMobility(unit.mobility, unit.maxSpeedKph)}</dd>
+            {fuel && (
+              <>
+                <dt>Fuel</dt>
+                <dd>{fuel}</dd>
+              </>
+            )}
+            {unit.stores.length > 0 && (
+              <>
+                <dt>Ammunition</dt>
+                <dd>
+                  {unit.stores.map((s) => (
+                    <div key={s.weapon} className="element">
+                      {s.name}: {s.rounds.toLocaleString("en-US")} of {s.full.toLocaleString("en-US")}
+                    </div>
+                  ))}
+                </dd>
+              </>
+            )}
+            {cargo && (
+              <>
+                <dt>Supplies</dt>
+                <dd>{cargo}</dd>
+              </>
+            )}
+            {resupply && (
+              <>
+                <dt>Supply</dt>
+                <dd>{resupply}</dd>
+              </>
+            )}
+          </>
+        )}
+        <dt>Sees</dt>
+        <dd>{formatSensors(unit)}</dd>
+        {unit.elements.length > 0 && (
+          <>
+            <dt>Strength</dt>
+            <dd>
+              {Math.round(unit.strength * 100)}%
+              {unit.elements.map((e) => (
+                <div key={e.platform} className="element">
+                  {e.name}: {e.count} of {e.initial}
+                </div>
+              ))}
+            </dd>
+          </>
+        )}
+      </dl>
+      {unit.broken && (
+        <p className="warning">
+          {f
+            ? "No longer combat effective: it flies back to base and stays there."
+            : "No longer combat effective: it has halted and will not attack or fire. Order it to move to pull it back out of range."}
+        </p>
+      )}
+      {unit.fuel === 0 && (
+        <p className="warning">Out of fuel: it cannot move until a friendly supply unit or depot within {supplyKm} km refuels it.</p>
+      )}
+      {!unit.broken && unit.suppression >= 0.25 && (
+        <p className="warning">Suppressed ({Math.round(unit.suppression * 100)}%): incoming fire is slowing its own fire.</p>
+      )}
+      {unit.orders.length === 0 ? (
+        <p>
+          {fixed ? "A fixed installation: it takes no orders." : !f ? "Holding position." : atBase(unit) ? "Waiting at its airbase for orders." : "No orders: flying back to base."}
+        </p>
+      ) : (
+        <ol className="order-list">
+          {unit.orders.map((o, k) => (
+            <li key={o.id}>
+              {o.kind === "attack" ? (
+                <>
+                  Attack {targetName(o.target)}
+                  {k === 0 && <span className="order-state"> {(f && groundedState(f)) ?? (o.engaged ? "engaging" : "closing in")}</span>}
+                </>
+              ) : o.kind === "patrol" ? (
+                <>
+                  Patrol over <span className="mono">{formatLatLon(o.to)}</span>
+                  {k === 0 && <span className="order-state"> {(f && groundedState(f)) ?? (o.onStation ? "on station" : "flying out")}</span>}
+                </>
+              ) : (
+                <>
+                  Move to <span className="mono">{formatLatLon(o.to)}</span>
+                  {k === 0 && o.next > 0 && <span className="order-state"> under way</span>}
+                </>
+              )}
+              {o.blocked && <div className="warning">Cannot be reached: the unit goes to the closest point it can reach.</div>}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="row">
+        {!fixed && !byComputer && (
+          <button
+            type="button"
+            className="btn"
+            disabled={unit.orders.length === 0}
+            onClick={hold}
+            title={f ? "Clear all orders: in the air it flies back to base" : "Stop and clear all orders"}
+          >
+            {f ? "Recall" : "Hold"}
+          </button>
+        )}
+        <button type="button" className="btn" onClick={() => useRunStore.getState().selectUnit(null)} title="Deselect (Esc)">
+          Done
+        </button>
+      </div>
+      {byComputer ? (
+        <p className="hint">
+          Played by the computer: these are its orders. Take over the {sideName} under Sides to give it orders yourself. Esc: deselect.
+        </p>
+      ) : f ? (
+        <p className="hint">
+          Right-click the map: patrol over that point. It holds there, firing at any enemy its side sees within reach of its weapons, until it runs low
+          on fuel or out of weapons; then it lands, is refuelled and rearmed ({Math.round(SIM_RULES.air.turnaroundSeconds / 60)} min) and flies back.
+          Right-click an enemy unit your side has spotted: attack it. Shift + right-click: add after the current orders. Esc: deselect.
+        </p>
+      ) : fixed ? (
+        <p className="hint">
+          Friendly units within {supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its stock, and supply
+          units reload their cargo here. Esc: deselect.
+        </p>
+      ) : (
+        <p className="hint">
+          Right-click: new destination, or attack an enemy unit. Shift + right-click: add after the current orders. Esc: deselect. The dashed ring is the
+          furthest it can spot a large target in the open; cover, smaller targets and hills bring that in.
+          {unit.cargo &&
+            ` Friendly units within ${supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its cargo; send it to a depot to reload.`}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** What a flight not yet flying its first order is doing about it; null once it is. */
+function groundedState(f: FlightState): string | null {
+  if (f.status === "airborne") return null;
+  return f.status === "ready" ? "taking off" : "once refuelled and rearmed";
+}
+
+/** Platforms lost so far: both sides for the spectator; in one side's view only its own (it cannot count the enemy's). */
+function Losses() {
+  const losses = useRunStore((s) => s.losses);
+  const view = useRunStore((s) => s.view);
+  const sides = view === "all" ? (["attacker", "defender"] as const) : [view];
+  const rows = sides.map((side) => ({ side, entries: Object.entries(losses[side]) }));
+  if (rows.every((r) => r.entries.length === 0)) return null;
+  return (
+    <section aria-label="Losses">
+      <h2>Losses</h2>
+      <dl className="facts">
+        {rows.map((r) => (
+          <div key={r.side} className="contents">
+            <dt>{r.side === "attacker" ? "Attacker" : "Defender"}</dt>
+            <dd>{r.entries.length === 0 ? "None" : r.entries.map(([id, n]) => `${n} × ${platformName(id)}`).join(", ")}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function platformName(id: string): string {
+  return PLATFORM_PROFILES.get(id)?.name ?? id;
+}
+
+function weaponName(id: string): string {
+  return WEAPONS[id]?.name ?? id;
+}
+
+function EventLog() {
+  const allEvents = useRunStore((s) => s.log);
+  const known = useRunStore((s) => s.knownUnits);
+  const view = useRunStore((s) => s.view);
+  const log = view === "all" ? allEvents : allEvents.filter((e) => eventInView(e, view, (id) => known[String(id)]?.side));
+  if (allEvents.length === 0) return null;
+  const nameOf = (id: unknown) => {
+    const u = known[String(id)];
+    return u ? nameInView(view, u) : String(id);
+  };
+  // A side's log does not name the enemy unit that fired on it: it may never have been seen.
+  const shooterKnown = (id: unknown) => view === "all" || known[String(id)]?.side === view;
+  const isFlight = (id: unknown) => known[String(id)]?.flight === true;
   return (
     <section aria-label="Event log">
       <h2>Events</h2>
+      {log.length === 0 && <p className="hint">Nothing yet that this side knows about.</p>}
       <ol className="event-log">
         {log
           .slice(-50)
           .reverse()
           .map((e, i) => (
             <li key={`${e.tick}-${log.length - i}`}>
-              <span className="mono">{formatSimTime(e.time)}</span> {describeEvent(e, nameOf)}
+              <span className="mono">{formatSimTime(e.time)}</span> {describeEvent(e, nameOf, { platformName, weaponName, shooterKnown, isFlight })}
             </li>
           ))}
       </ol>
     </section>
   );
-}
-
-function describeEvent(e: SimEvent, nameOf: (id: unknown) => string): string {
-  switch (e.type) {
-    case "arrived":
-      return `${nameOf(e.payload?.unit)} reached its destination`;
-    default:
-      return e.type;
-  }
 }
 
 /** Space toggles play/pause while the Run stage is open (ignored while typing or on a focused button). */

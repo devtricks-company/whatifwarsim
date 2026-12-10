@@ -1,5 +1,10 @@
 import type { System } from "../core/types";
+import { ai } from "./ai";
+import { flight } from "./flight";
 import { movement } from "./movement";
+import { combat } from "./combat";
+import { sensors } from "./sensors";
+import { supply } from "./supply";
 
 /**
  * Simulation systems, run in this order every tick:
@@ -13,9 +18,16 @@ import { movement } from "./movement";
  * 7. areaControl     – grid-cell control from uncontested presence
  * 8. victory         – objective checks
  *
- * Milestone 1 has straight-line movement only; the rest arrive in milestones 2–3.
+ * Milestone 2 so far: terrain-aware land movement (slice 1), sensors and fog of war (slice 2),
+ * ground combat with direct and indirect fire (slice 3), flights: strikes, patrols and
+ * air defence (slice 4; `flight` runs right after land movement), supply: counted
+ * ammunition and fuel, supply units and depots (slice 5; `supply` runs last, after the shooting),
+ * a computer opponent playing a basic defence (slice 6; `ai` runs first, so its orders apply at once).
+ * The rest arrive in later slices and milestone 3.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [movement];
+export const SYSTEMS: readonly System[] = [ai, movement, flight, sensors, combat, supply];
 
-export { movement };
+export { ai, combat, flight, movement, sensors, supply };
+export { isMoving } from "./combat";
+export { sightChance } from "./sensors";

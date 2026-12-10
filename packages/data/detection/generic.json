@@ -1,0 +1,36 @@
+[
+  {
+    "id": "standard",
+    "name": "Standard ground detection model",
+    "scanSeconds": { "value": 30, "confidence": "unverified" },
+    "memorySeconds": { "value": 1800, "confidence": "unverified" },
+    "signatureFactor": {
+      "very-low": { "value": 0.4, "confidence": "unverified" },
+      "low": { "value": 0.6, "confidence": "unverified" },
+      "medium": { "value": 0.8, "confidence": "unverified" },
+      "high": { "value": 1, "confidence": "unverified" },
+      "very-high": { "value": 1.2, "confidence": "unverified" }
+    },
+    "concealmentFactor": {
+      "open": { "value": 1, "confidence": "unverified" },
+      "rough": { "value": 0.8, "confidence": "unverified" },
+      "forest": { "value": 0.4, "confidence": "unverified" },
+      "urban": { "value": 0.5, "confidence": "unverified" },
+      "wetland": { "value": 0.9, "confidence": "unverified" }
+    },
+    "clutterHeightM": {
+      "open": { "value": 0, "confidence": "unverified" },
+      "rough": { "value": 0, "confidence": "unverified" },
+      "forest": { "value": 15, "confidence": "unverified" },
+      "urban": { "value": 10, "confidence": "unverified" },
+      "wetland": { "value": 0, "confidence": "unverified" }
+    },
+    "observerHeightM": { "value": 3, "confidence": "unverified" },
+    "targetHeightM": { "value": 2.5, "confidence": "unverified" },
+    "generic": true,
+    "sources": [{ "citation": "Development placeholder written for WhatIfSim; not yet checked against a published source." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "Sensor ranges are for a high-signature target in the open. Concealment applies to the target's own ground; clutter heights block sight lines that pass through other cells."
+  }
+]

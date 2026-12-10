@@ -1,9 +1,9 @@
 import { bboxSizeKm, type BBox } from "@whatifsim/geo";
 import type { GeoPoint } from "@whatifsim/sim";
 
-/** Box around the units and where they are heading, with some margin: what the camera shows at the start of a run. */
-export function operationBBox(units: readonly { position: GeoPoint; destination?: GeoPoint }[]): BBox {
-  const points = units.flatMap((u) => (u.destination ? [u.position, u.destination] : [u.position]));
+/** Box around the units and where they have been sent, with some margin: what the camera shows at the start of a run. */
+export function operationBBox(units: readonly { position: GeoPoint; orders?: readonly { to: GeoPoint }[] }[]): BBox {
+  const points = units.flatMap((u) => [u.position, ...(u.orders ?? []).map((o) => o.to)]);
   const lons = points.map((p) => p.lon);
   const lats = points.map((p) => p.lat);
   const padLon = Math.max(0.1, (Math.max(...lons) - Math.min(...lons)) * 0.15);

@@ -137,6 +137,11 @@ export const SensorKind = z.enum([
   "sonar",
   "esm",
 ]);
+export type SensorKind = z.infer<typeof SensorKind>;
+
+/** How a land platform moves: decides its march rate on each kind of ground (see MobilityProfile). */
+export const MobilityClass = z.enum(["tracked", "wheeled", "foot"]);
+export type MobilityClass = z.infer<typeof MobilityClass>;
 
 export const Echelon = z.enum([
   "team",
@@ -156,21 +161,60 @@ export const Echelon = z.enum([
 // Records
 // ---------------------------------------------------------------------------
 
-export const Platform = z.object({
-  id: Id,
-  name: z.string().min(1),
-  domain: Domain,
-  category: PlatformCategory,
-  targetClass: TargetClass,
-  signature: Signature,
-  maxSpeedKph: sourced(z.number().positive()),
-  /** Operational range / radius on internal fuel. */
-  rangeKm: sourced(z.number().positive()).optional(),
-  crew: z.number().int().nonnegative().optional(),
-  weapons: z.array(z.object({ weaponId: Id, count: z.number().int().positive() })).default([]),
-  sensors: z.array(Id).default([]),
-  ...recordMeta,
-});
+export const Platform = z
+  .object({
+    id: Id,
+    name: z.string().min(1),
+    domain: Domain,
+    category: PlatformCategory,
+    targetClass: TargetClass,
+    signature: Signature,
+    /** Top speed; 0 for a fixed installation (a land platform with no mobility class, e.g. a supply depot). */
+    maxSpeedKph: sourced(z.number().nonnegative()),
+    /** Aircraft: speed on a mission (transit and patrol), well below top speed. */
+    cruiseSpeedKph: sourced(z.number().positive()).optional(),
+    /** Distance it can fly or drive on internal fuel. For aircraft, with the cruise speed, this sets how long a flight can stay up. */
+    rangeKm: sourced(z.number().positive()).optional(),
+    /** Land vehicles: fuel in their own tanks when full, litres (with `rangeKm`, what refuelling has to haul). */
+    fuelCapacityL: sourced(z.number().positive()).optional(),
+    /** Supplies it can carry for others (a supply truck's payload, a depot's storage), tonnes. */
+    cargoCapacityT: sourced(z.number().positive()).optional(),
+    /** Land platforms only: which march rates apply. None: a fixed installation that cannot move. */
+    mobility: MobilityClass.optional(),
+    crew: z.number().int().nonnegative().optional(),
+    weapons: z
+      .array(
+        z.object({
+          weaponId: Id,
+          /** Weapons of this type on one platform that can fire at the same time (guns, launch rails, hardpoints in use). */
+          count: z.number().int().positive(),
+          /**
+           * Shots each weapon carries when full, counted as `ratePerMin` counts them (rounds, bursts or
+           * salvos). Aircraft rearm at their base; land units are resupplied. Omitted: not counted (unlimited).
+           */
+          load: z.number().int().positive().optional(),
+        }),
+      )
+      .default([]),
+    sensors: z.array(Id).default([]),
+    ...recordMeta,
+  })
+  .refine((p) => p.domain !== "air" || (p.cruiseSpeedKph !== undefined && p.rangeKm !== undefined), {
+    message: "aircraft need cruiseSpeedKph and rangeKm (they decide how far and how long a flight can go)",
+    path: ["cruiseSpeedKph"],
+  })
+  .refine((p) => p.cruiseSpeedKph === undefined || p.cruiseSpeedKph.value <= p.maxSpeedKph.value, {
+    message: "cruiseSpeedKph must be ≤ maxSpeedKph",
+    path: ["cruiseSpeedKph"],
+  })
+  .refine((p) => (p.domain === "land" && p.mobility === undefined) === (p.maxSpeedKph.value === 0), {
+    message: "a land platform with no mobility class is a fixed installation with maxSpeedKph 0; anything else moves (maxSpeedKph > 0)",
+    path: ["maxSpeedKph"],
+  })
+  .refine((p) => (p.mobility !== "tracked" && p.mobility !== "wheeled") || (p.rangeKm !== undefined && p.fuelCapacityL !== undefined), {
+    message: "land vehicles need rangeKm and fuelCapacityL (they decide how far it drives and how much fuel it takes)",
+    path: ["fuelCapacityL"],
+  });
 export type Platform = z.infer<typeof Platform>;
 
 export const Weapon = z
@@ -181,6 +225,13 @@ export const Weapon = z
     minRangeKm: sourced(z.number().nonnegative()),
     maxRangeKm: sourced(z.number().positive()),
     speedMps: sourced(z.number().positive()).optional(),
+    /** Sustained rate of fire per weapon: shots (or rounds, bursts, salvos) per minute. */
+    ratePerMin: sourced(z.number().positive()),
+    /**
+     * Weight of one shot as `ratePerMin` counts them (one round, or a whole burst or salvo), kg, packing included:
+     * what resupply has to haul. Needed for every weapon a land platform carries a counted load of.
+     */
+    roundWeightKg: sourced(z.number().positive()).optional(),
     /** Probability of kill per shot (or per salvo) against each target class it can engage. */
     pk: z.partialRecord(TargetClass, sourced(z.number().min(0).max(1))),
     salvo: z.number().int().positive().default(1),
@@ -211,6 +262,175 @@ export const UnitTemplate = z.object({
   ...recordMeta,
 });
 export type UnitTemplate = z.infer<typeof UnitTemplate>;
+
+/** A march rate in km/h; 0 = impassable. */
+const MarchRate = sourced(z.number().nonnegative());
+
+/**
+ * March rates of one mobility class: how fast a whole unit moves (a column on a
+ * road, a formation across country), not the top speed of a single vehicle.
+ * Every unit is also capped by its own top speed.
+ */
+export const MobilityProfile = z.object({
+  id: MobilityClass,
+  name: z.string().min(1),
+  /** On a usable road (motorway down to tertiary). Roads ignore slope; a road over water is a bridge. */
+  roadKph: sourced(z.number().positive()),
+  /** Off road, for each land-cover class of the baked grid. */
+  terrainKph: z.object({ open: MarchRate, rough: MarchRate, forest: MarchRate, urban: MarchRate, wetland: MarchRate }),
+  /** Off-road speed falls linearly with slope and reaches zero at this slope, in percent (100 % = 45°). */
+  maxSlopePct: sourced(z.number().positive()),
+  ...recordMeta,
+});
+export type MobilityProfile = z.infer<typeof MobilityProfile>;
+
+/** A factor applied to a detection range, 0–2. */
+const RangeFactor = sourced(z.number().min(0).max(2));
+const Height = sourced(z.number().nonnegative());
+
+/**
+ * How units spot each other: the assumptions behind fog of war. A sensor's
+ * range is scaled by the target's signature and by the cover the target is in;
+ * terrain, the cover in between (forest, buildings) and the Earth's curvature
+ * block the line of sight. The engine uses the record with id "standard".
+ */
+export const DetectionModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** How often every unit looks around, seconds. */
+  scanSeconds: sourced(z.number().positive()),
+  /** How long a side keeps an enemy's last known position after losing sight of it, seconds. */
+  memorySeconds: sourced(z.number().nonnegative()),
+  /** Detection range factor by target signature (1 = the sensor's listed range). */
+  signatureFactor: z.object({ "very-low": RangeFactor, low: RangeFactor, medium: RangeFactor, high: RangeFactor, "very-high": RangeFactor }),
+  /** Detection range factor for a target standing in each kind of ground (cover and concealment). */
+  concealmentFactor: z.object({ open: RangeFactor, rough: RangeFactor, forest: RangeFactor, urban: RangeFactor, wetland: RangeFactor }),
+  /** Height of the cover in each kind of ground, metres: blocks sight lines that pass through it. */
+  clutterHeightM: z.object({ open: Height, rough: Height, forest: Height, urban: Height, wetland: Height }),
+  /** Eye or sensor height of a ground observer above the ground, metres. */
+  observerHeightM: sourced(z.number().positive()),
+  /** Height of a ground target that has to be visible, metres. */
+  targetHeightM: sourced(z.number().positive()),
+  ...recordMeta,
+});
+export type DetectionModel = z.infer<typeof DetectionModel>;
+
+/** A multiplier, 0–1. */
+const Fraction = sourced(z.number().min(0).max(1));
+
+/**
+ * How ground combat is resolved: the assumptions behind every shot. A shot's
+ * kill chance is the weapon's pk against the target's class × the range
+ * factor × the cover of the target's ground. Fire also suppresses: it slows a
+ * unit's own fire until it recovers. The engine uses the record with id "standard".
+ */
+export const CombatModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** How often units fire, seconds. */
+  intervalSeconds: sourced(z.number().positive()),
+  /**
+   * Share of a direct-fire weapon's rate of fire that becomes aimed shots at the
+   * enemy in a sustained fight; the rest of the time goes into finding targets,
+   * moving between positions and keeping under cover.
+   */
+  directFireShare: Fraction,
+  /** The same for artillery and mortars, which fire at known positions. */
+  indirectFireShare: Fraction,
+  /** Kill chance at a weapon's maximum range, as a fraction of its listed pk (falls linearly from the full pk at zero range). */
+  pkAtMaxRange: Fraction,
+  /** Kill-chance factor for a target in each kind of ground (cover and protection). */
+  coverFactor: z.object({ open: Fraction, rough: Fraction, forest: Fraction, urban: Fraction, wetland: Fraction }),
+  /** Kill-chance factor when the firing unit is on the move. */
+  movingFireFactor: Fraction,
+  /** Suppression added to a unit per shot it receives, divided by its platforms still fighting (suppression runs 0–1). */
+  suppressionPerShot: sourced(z.number().nonnegative()),
+  /** Time for suppression to halve once fire stops, seconds. */
+  suppressionHalfLifeSeconds: sourced(z.number().positive()),
+  /** Rate-of-fire factor for a fully suppressed unit (1 = suppression has no effect). */
+  suppressedFireFactor: Fraction,
+  /** Strength (share of platforms still fighting) below which a unit stops attacking. */
+  breakpoint: Fraction,
+  /** An attacking unit closes to this share of its weapon range against the target, then halts and fires. */
+  standoff: Fraction,
+  ...recordMeta,
+});
+export type CombatModel = z.infer<typeof CombatModel>;
+
+/**
+ * How flights are run: the assumptions behind air missions. A flight takes
+ * off from its base, flies at its cruise speed and the cruise altitude, turns
+ * for home when its fuel (with a reserve) or its weapons run low, and is
+ * refuelled and rearmed on the ground before it can fly again. The engine uses
+ * the record with id "standard".
+ */
+export const AirModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** Height above the ground that aircraft fly their missions at, metres: decides who can see them over hills. */
+  cruiseAltitudeM: sourced(z.number().positive()),
+  /** Time on the ground between missions to refuel and rearm, minutes. */
+  turnaroundMinutes: sourced(z.number().positive()),
+  /** Fuel kept in hand beyond the flight home, as a share of it: a flight turns for home when fuel left ≤ (1 + reserve) × the time home. */
+  fuelReserve: Fraction,
+  /** Share of an aircraft's rate of fire that becomes aimed shots (missiles launched, bombs released). */
+  airborneFireShare: Fraction,
+  /** Share of a ground weapon's rate of fire against aircraft that becomes aimed shots (SAMs, guns). */
+  airDefenseShare: Fraction,
+  ...recordMeta,
+});
+export type AirModel = z.infer<typeof AirModel>;
+
+/**
+ * How land units are kept supplied. Units carry counted ammunition and fuel;
+ * firing and driving use them up. A unit near a friendly supply source (a
+ * supply unit at a halt, or a depot) takes them on again, paid for by weight
+ * out of the source's stock; supply units reload at depots.
+ */
+export const SupplyModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** How often supplies are handed over, seconds. */
+  intervalSeconds: sourced(z.number().positive()),
+  /** Distance from a supply source within which a unit can draw on it, km. */
+  resupplyRangeKm: sourced(z.number().positive()),
+  /** Time to fill a unit up from empty (ammunition and fuel at once; a supply unit's cargo at a depot), minutes. */
+  fullRefillMinutes: sourced(z.number().positive()),
+  /** Share of a full load below which a unit reports it is running low. */
+  lowLevel: Fraction,
+  /** Suppression above which a unit is too busy under fire to take on supplies (a unit that is firing cannot either). */
+  maxSuppression: Fraction,
+  /** Weight of a litre of vehicle fuel, kg (diesel is about 0.84). */
+  fuelDensityKgPerL: sourced(z.number().positive()),
+  ...recordMeta,
+});
+export type SupplyModel = z.infer<typeof SupplyModel>;
+
+/**
+ * How the computer plays a side. For now one posture, a basic defence: each
+ * unit holds a post, engages enemies that come near it, falls back when
+ * broken, and supply units keep the others going.
+ */
+export const AiDoctrine = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** How often the computer reviews its units and gives orders, seconds. */
+  thinkSeconds: sourced(z.number().positive()),
+  /** A unit goes after an enemy it can see this close to its post, km. */
+  engageRadiusKm: sourced(z.number().positive()),
+  /** A unit breaks off an attack whose target is further than this from its post, km. */
+  pursuitKm: sourced(z.number().positive()),
+  /** Share of its platforms a unit needs left to go on the attack. */
+  minAttackStrength: Fraction,
+  /** Suppression above which a unit stays where it is instead of attacking. */
+  maxAttackSuppression: Fraction,
+  /** Share of full fuel or of any weapon's ammunition below which a unit is sent supplies. */
+  resupplyLevel: Fraction,
+  /** A unit further than this from its post is sent back to it when it has nothing else to do, km. */
+  postToleranceKm: sourced(z.number().positive()),
+  ...recordMeta,
+}).refine((d) => d.pursuitKm.value >= d.engageRadiusKm.value, { message: "pursuitKm must be ≥ engageRadiusKm", path: ["pursuitKm"] });
+export type AiDoctrine = z.infer<typeof AiDoctrine>;
 
 export const CountryInventory = z.object({
   country: CountryCode,

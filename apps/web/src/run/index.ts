@@ -2,6 +2,24 @@
  * Live run.
  * Milestone 1 (done): sim worker client, time controls (1×–3600×, pause, step),
  * event log, demo scenario.
- * Milestone 2: pause & re-order, own-side fog-of-war view vs spectator view.
+ * Milestone 2 slice 1 (done): orders. Select a unit, right-click to send it,
+ * Shift + right-click to add a stop, Hold; routes drawn on the globe.
+ * Milestone 2 slice 2 (done): fog of war. View as spectator, attacker or
+ * defender; enemy units appear once spotted and fade to their last known position.
+ * Milestone 2 slice 3 (done): ground combat. Units built from equipment
+ * templates fire on enemies their side sees (fire lines, losses, strength, broken
+ * and destroyed units); right-click a spotted enemy to attack it.
+ * Milestone 2 slice 4 (done): air. Fighter flights patrol from airbases, a strike
+ * flight waits for orders, a SAM battery covers the defender; flights take off,
+ * fight, turn for home on low fuel or empty racks, and are refuelled and rearmed.
+ * Pick a flight under Air, right-click the map to patrol or a spotted enemy to strike.
+ * Milestone 2 slice 5 (done): supply. Land weapons carry counted ammunition and
+ * vehicles burn fuel; units at a halt and out of the fight refill from a nearby
+ * supply platoon or depot (solid ring), and supply platoons reload at depots.
+ * The unit panel shows fuel, ammunition and supplies; labels flag shortages.
+ * Milestone 2 slice 6 (done): a computer opponent. The demo hands the defender
+ * to the computer (a basic defence: hold posts, engage attackers that come
+ * near, fall back when broken, keep units supplied); take it over or hand it
+ * back under Sides. Its orders show in the log with their reasons.
  */
 export {};

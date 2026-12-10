@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { CountryInventory, Platform, Sensor, UnitTemplate, Weapon } from "./schema";
+import { AiDoctrine, AirModel, CombatModel, CountryInventory, DetectionModel, MobilityProfile, Platform, Sensor, SupplyModel, UnitTemplate, Weapon } from "./schema";
 
 export const COLLECTION_SCHEMAS = {
   platforms: Platform,
@@ -7,6 +7,12 @@ export const COLLECTION_SCHEMAS = {
   sensors: Sensor,
   unitTemplates: UnitTemplate,
   countries: CountryInventory,
+  mobility: MobilityProfile,
+  detection: DetectionModel,
+  combat: CombatModel,
+  air: AirModel,
+  supply: SupplyModel,
+  ai: AiDoctrine,
 } as const;
 
 export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
@@ -18,6 +24,12 @@ export const COLLECTION_DIRS: Record<CollectionName, string> = {
   sensors: "sensors",
   unitTemplates: "unit-templates",
   countries: "countries",
+  mobility: "mobility",
+  detection: "detection",
+  combat: "combat",
+  air: "air",
+  supply: "supply",
+  ai: "ai",
 };
 
 export interface RawFile {
@@ -35,6 +47,12 @@ export interface Database {
   sensors: Sensor[];
   unitTemplates: UnitTemplate[];
   countries: CountryInventory[];
+  mobility: MobilityProfile[];
+  detection: DetectionModel[];
+  combat: CombatModel[];
+  air: AirModel[];
+  supply: SupplyModel[];
+  ai: AiDoctrine[];
 }
 
 export interface ValidationIssue {
@@ -62,19 +80,39 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   const sensors = parseFiles(raw.sensors, Sensor, issues);
   const unitTemplates = parseFiles(raw.unitTemplates, UnitTemplate, issues);
   const countries = parseFiles(raw.countries, CountryInventory, issues);
+  const mobility = parseFiles(raw.mobility, MobilityProfile, issues);
+  const detection = parseFiles(raw.detection, DetectionModel, issues);
+  const combat = parseFiles(raw.combat, CombatModel, issues);
+  const air = parseFiles(raw.air, AirModel, issues);
+  const supply = parseFiles(raw.supply, SupplyModel, issues);
+  const ai = parseFiles(raw.ai, AiDoctrine, issues);
 
   const platformIds = uniqueKeys(platforms, (r) => r.id, "platform id", issues);
   const weaponIds = uniqueKeys(weapons, (r) => r.id, "weapon id", issues);
   const sensorIds = uniqueKeys(sensors, (r) => r.id, "sensor id", issues);
   uniqueKeys(unitTemplates, (r) => r.id, "unit template id", issues);
   uniqueKeys(countries, (r) => r.country, "country", issues);
+  const mobilityIds = uniqueKeys(mobility, (r) => r.id, "mobility profile", issues);
+  uniqueKeys(detection, (r) => r.id, "detection model", issues);
+  uniqueKeys(combat, (r) => r.id, "combat model", issues);
+  uniqueKeys(air, (r) => r.id, "air model", issues);
+  uniqueKeys(supply, (r) => r.id, "supply model", issues);
+  uniqueKeys(ai, (r) => r.id, "AI doctrine", issues);
+  const weaponById = new Map(weapons.map((w) => [w.record.id, w.record]));
 
   for (const { file, record } of platforms) {
     for (const w of record.weapons) {
       if (!weaponIds.has(w.weaponId)) issues.push({ file, record: record.id, message: `unknown weapon "${w.weaponId}"` });
+      // Land units are resupplied by weight.
+      else if (record.domain === "land" && w.load !== undefined && !weaponById.get(w.weaponId)?.roundWeightKg) {
+        issues.push({ file, record: record.id, message: `weapon "${w.weaponId}" has a counted load but no roundWeightKg to resupply it by` });
+      }
     }
     for (const s of record.sensors) {
       if (!sensorIds.has(s)) issues.push({ file, record: record.id, message: `unknown sensor "${s}"` });
+    }
+    if (record.mobility && !mobilityIds.has(record.mobility)) {
+      issues.push({ file, record: record.id, message: `no mobility profile for "${record.mobility}"` });
     }
   }
   for (const { file, record } of unitTemplates) {
@@ -96,6 +134,12 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
       sensors: strip(sensors),
       unitTemplates: strip(unitTemplates),
       countries: strip(countries),
+      mobility: strip(mobility),
+      detection: strip(detection),
+      combat: strip(combat),
+      air: strip(air),
+      supply: strip(supply),
+      ai: strip(ai),
     },
     issues,
   };

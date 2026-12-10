@@ -1,9 +1,15 @@
 import type { Viewer } from "cesium";
 import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../state/appStore";
+import { AirbaseLayer } from "./AirbaseLayer";
 import { createViewer, trackCursor } from "./createViewer";
 import { DrawTool } from "./DrawTool";
 import { GridOverlay } from "./GridOverlay";
+import { OrderTool } from "./OrderTool";
+import { FireLayer } from "./FireLayer";
+import { RouteLayer } from "./RouteLayer";
+import { SensorRingLayer } from "./SensorRingLayer";
+import { SupplyRingLayer } from "./SupplyRingLayer";
 import { TheaterLayer } from "./TheaterLayer";
 import { UnitLayer } from "./UnitLayer";
 
@@ -34,7 +40,13 @@ export function GlobeView() {
           <GridOverlay viewer={viewer} />
           <TheaterLayer viewer={viewer} />
           <DrawTool viewer={viewer} />
+          <SensorRingLayer viewer={viewer} />
+          <SupplyRingLayer viewer={viewer} />
+          <RouteLayer viewer={viewer} />
+          <FireLayer viewer={viewer} />
+          <AirbaseLayer viewer={viewer} />
           <UnitLayer viewer={viewer} />
+          <OrderTool viewer={viewer} />
         </>
       )}
     </>

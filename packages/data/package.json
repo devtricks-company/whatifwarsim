@@ -6,7 +6,18 @@
   "description": "Equipment database (platforms, weapons, sensors, unit templates, country inventories) with zod schemas and validation.",
   "exports": {
     ".": "./src/index.ts",
-    "./node": "./src/node/load.ts"
+    "./node": "./src/node/load.ts",
+    "./platforms/*.json": "./platforms/*.json",
+    "./weapons/*.json": "./weapons/*.json",
+    "./sensors/*.json": "./sensors/*.json",
+    "./unit-templates/*.json": "./unit-templates/*.json",
+    "./countries/*.json": "./countries/*.json",
+    "./mobility/*.json": "./mobility/*.json",
+    "./detection/*.json": "./detection/*.json",
+    "./combat/*.json": "./combat/*.json",
+    "./air/*.json": "./air/*.json",
+    "./supply/*.json": "./supply/*.json",
+    "./ai/*.json": "./ai/*.json"
   },
   "scripts": {
     "test": "vitest run",
