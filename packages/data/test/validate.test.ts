@@ -5,7 +5,7 @@ import { loadRawDatabase } from "../src/node/load";
 const SOURCE = [{ citation: "test" }];
 
 function emptyDb(): RawDatabase {
-  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility: [] };
+  return { platforms: [], weapons: [], sensors: [], unitTemplates: [], countries: [], mobility: [], detection: [] };
 }
 
 const weapon = {
@@ -81,6 +81,11 @@ describe("data validation", () => {
   it("has march rates for every mobility class", () => {
     const { db } = validateDatabase(loadRawDatabase());
     expect(db.mobility.map((m) => m.id).sort()).toEqual([...MobilityClass.options].sort());
+  });
+
+  it("has the standard detection model", () => {
+    const { db } = validateDatabase(loadRawDatabase());
+    expect(db.detection.map((d) => d.id)).toContain("standard");
   });
 
   it("reports a platform whose mobility class has no march rates", () => {

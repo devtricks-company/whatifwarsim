@@ -2,6 +2,7 @@ import type { TheaterGrid } from "@whatifsim/geo/grid";
 import type { RngState } from "./rng";
 
 export type SideId = "attacker" | "defender";
+export const SIDES: readonly SideId[] = ["attacker", "defender"];
 
 export interface GeoPoint {
   lon: number;
@@ -36,16 +37,95 @@ export interface MobilityProfile {
 
 export type MovementTable = Record<MobilityClass, MobilityProfile>;
 
+/** What a unit counts as when something tries to detect or shoot it (same list as the data package). */
+export type TargetClass =
+  | "infantry"
+  | "soft-vehicle"
+  | "light-armor"
+  | "heavy-armor"
+  | "structure"
+  | "fortification"
+  | "fixed-wing"
+  | "rotary-wing"
+  | "uav"
+  | "missile"
+  | "small-boat"
+  | "surface-ship"
+  | "submarine";
+export const TARGET_CLASSES: readonly TargetClass[] = [
+  "infantry",
+  "soft-vehicle",
+  "light-armor",
+  "heavy-armor",
+  "structure",
+  "fortification",
+  "fixed-wing",
+  "rotary-wing",
+  "uav",
+  "missile",
+  "small-boat",
+  "surface-ship",
+  "submarine",
+];
+
+/** How easy a unit is to detect (same list as the data package). */
+export type Signature = "very-low" | "low" | "medium" | "high" | "very-high";
+export const SIGNATURES: readonly Signature[] = ["very-low", "low", "medium", "high", "very-high"];
+
+/** One of a unit's sensors, as plain numbers (sources and confidence stay in the data package). */
+export interface SensorSpec {
+  name: string;
+  /** Range against a high-signature target in the open, metres. */
+  rangeM: number;
+  /** Target classes it can detect. */
+  detects: TargetClass[];
+  /** Needs a clear line of sight (eyes, optics, radar). */
+  lineOfSight: boolean;
+}
+
+/** The assumptions behind fog of war, as plain numbers (from the data package's DetectionModel). */
+export interface DetectionModel {
+  /** How often every unit looks around, seconds. */
+  scanSeconds: number;
+  /** How long a side keeps an enemy's last known position after losing sight of it, seconds. */
+  memorySeconds: number;
+  /** Range factor by target signature. */
+  signatureFactor: Record<Signature, number>;
+  /** Range factor for a target standing in each kind of ground. */
+  concealment: Record<TerrainKey, number>;
+  /** Height of the cover in each kind of ground, metres; blocks sight lines that pass through it. */
+  clutterHeightM: Record<TerrainKey, number>;
+  /** Observer eye or sensor height above the ground, metres. */
+  observerHeightM: number;
+  /** Height of a target that has to be visible, metres. */
+  targetHeightM: number;
+}
+
+/** What a side knows about one enemy unit. */
+export interface Contact {
+  /** The enemy unit's id. */
+  unit: string;
+  /** Where it was when last seen. */
+  position: GeoPoint;
+  /** Simulated seconds when the side first saw it, and when it last saw it. */
+  firstSeen: number;
+  lastSeen: number;
+  /** Seen at the latest scan. False: only its last known position is known. */
+  inSight: boolean;
+}
+
 /**
  * Static inputs handed to every system beside the world. Not part of
  * `WorldState`, so it is never cloned, posted every tick or hashed.
  * A run is reproducible only with the same context.
  */
 export interface SimContext {
-  /** Baked terrain of the theater, or null to move in straight lines over open ground. */
+  /** Baked terrain of the theater, or null to move in straight lines over open ground (and see over flat ground). */
   grid: TheaterGrid | null;
   /** March rates by mobility class and ground. */
   movement: MovementTable;
+  /** How units spot each other. */
+  detection: DetectionModel;
 }
 
 /** Go to a point, following the fastest route over the terrain. */
@@ -81,6 +161,10 @@ export interface UnitState {
   mobility: MobilityClass;
   /** Top speed of the unit's slowest vehicle (or soldiers), km/h. Caps every march rate. */
   maxSpeedKph: number;
+  /** What it counts as for enemy sensors (and, later, weapons). */
+  targetClass: TargetClass;
+  signature: Signature;
+  sensors: SensorSpec[];
   /** Order queue: the first order is being carried out; the rest follow in turn. Empty = holding. */
   orders: Order[];
 }
@@ -101,6 +185,8 @@ export interface WorldState {
   events: SimEvent[];
   /** Number of the next order id to hand out. */
   nextOrderId: number;
+  /** Each side's picture of the enemy (fog of war), in the order the units were first seen. */
+  contacts: Record<SideId, Contact[]>;
 }
 
 /** A system reads and mutates the world for one tick. Must be deterministic. */

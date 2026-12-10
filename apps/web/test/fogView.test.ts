@@ -1,0 +1,77 @@
+import type { SimEvent } from "@whatifsim/sim";
+import { describe, expect, it } from "vitest";
+import { circle } from "../src/globe/SensorRingLayer";
+import { eventInView, nameInView, unitSight } from "../src/run/fogView";
+import { bestSensor, formatSensors } from "../src/run/sensorView";
+import type { SimSnapshot } from "../src/workers/protocol";
+
+const p = (lon: number) => ({ lon, lat: 0 });
+const snapshot = {
+  contacts: {
+    attacker: [{ unit: "d1", position: p(1), firstSeen: 0, lastSeen: 30, inSight: true }],
+    defender: [{ unit: "a1", position: p(2), firstSeen: 0, lastSeen: 60, inSight: false }],
+  },
+} as unknown as SimSnapshot;
+const a1 = { id: "a1", side: "attacker" as const, name: "Attacker armour", targetClass: "heavy-armor" as const };
+const a2 = { id: "a2", side: "attacker" as const, name: "Attacker recon", targetClass: "light-armor" as const };
+const d1 = { id: "d1", side: "defender" as const, name: "Defender infantry", targetClass: "infantry" as const };
+
+describe("fog of war view", () => {
+  it("shows everything to the spectator", () => {
+    for (const u of [a1, a2, d1]) expect(unitSight(snapshot, "all", u)).toEqual({ kind: "known" });
+  });
+
+  it("shows a side its own units, the enemies it sees, and where it last saw the others", () => {
+    expect(unitSight(snapshot, "attacker", a1)).toEqual({ kind: "known" });
+    expect(unitSight(snapshot, "attacker", d1)).toMatchObject({ kind: "inSight", contact: { unit: "d1" } });
+    expect(unitSight(snapshot, "defender", a1)).toMatchObject({ kind: "lastKnown", contact: { position: p(2), lastSeen: 60 } });
+    expect(unitSight(snapshot, "defender", a2)).toEqual({ kind: "hidden" });
+  });
+
+  it("names spotted enemies by what they look like", () => {
+    expect(nameInView("all", d1)).toBe("Defender infantry");
+    expect(nameInView("attacker", d1)).toBe("enemy infantry");
+    expect(nameInView("defender", a1)).toBe("enemy heavy armour");
+    expect(nameInView("attacker", a1)).toBe("Attacker armour");
+  });
+
+  it("keeps the other side's sightings and orders out of a side's log", () => {
+    const sides: Record<string, string> = { a1: "attacker", d1: "defender" };
+    const sideOf = (id: unknown) => sides[String(id)];
+    const ev = (type: string, payload: Record<string, unknown>): SimEvent => ({ tick: 0, time: 0, type, payload });
+    const events = [
+      ev("contactGained", { side: "attacker", unit: "d1" }),
+      ev("contactGained", { side: "defender", unit: "a1" }),
+      ev("command", { command: { kind: "setOrders", unit: "d1", orders: [] } }),
+      ev("orderCompleted", { unit: "a1", order: "o1", remaining: 0 }),
+      ev("routeBlocked", { unit: "d1", order: "o2" }),
+    ];
+    const kept = (view: "all" | "attacker" | "defender") => events.filter((e) => eventInView(e, view, sideOf)).map((e) => events.indexOf(e));
+    expect(kept("all")).toEqual([0, 1, 2, 3, 4]);
+    expect(kept("attacker")).toEqual([0, 3]);
+    expect(kept("defender")).toEqual([1, 2, 4]);
+  });
+});
+
+describe("sensor display", () => {
+  it("finds the longest-ranged sensor and lists them all", () => {
+    const unit = { sensors: [{ name: "Eyes", rangeM: 2000 }, { name: "Optics", rangeM: 4500 }] };
+    expect(bestSensor(unit)).toEqual({ name: "Optics", rangeM: 4500 });
+    expect(bestSensor({ sensors: [] })).toBeNull();
+    expect(formatSensors(unit)).toBe("Eyes, 2 km; Optics, 4.5 km");
+    expect(formatSensors({ sensors: [] })).toBe("None");
+  });
+
+  it("draws the sensor ring at the right distance all the way round", () => {
+    const c = { lon: 25, lat: 35 };
+    const ring = circle(c, 8000, 36);
+    expect(ring).toHaveLength(37);
+    const R = 6_371_008.8;
+    const rad = Math.PI / 180;
+    for (const q of ring) {
+      const h = Math.sin(((q.lat - c.lat) * rad) / 2) ** 2 + Math.cos(c.lat * rad) * Math.cos(q.lat * rad) * Math.sin(((q.lon - c.lon) * rad) / 2) ** 2;
+      expect(2 * R * Math.asin(Math.sqrt(h))).toBeCloseTo(8000, 3);
+    }
+    expect(ring[0]!.lon).toBeCloseTo(ring[36]!.lon, 9);
+  });
+});

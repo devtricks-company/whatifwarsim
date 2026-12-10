@@ -1,0 +1,88 @@
+import type { Command, Contact, SimEvent, TargetClass } from "@whatifsim/sim";
+import type { ViewMode } from "../state/runStore";
+import type { SimSnapshot, UnitView } from "../workers/protocol";
+
+/** How one unit appears in the chosen view. */
+export type UnitSight =
+  /** Spectator view, or one of the viewing side's own units: drawn where it is, with its name. */
+  | { kind: "known" }
+  /** An enemy unit the side sees now: drawn where it is, named only by what it looks like. */
+  | { kind: "inSight"; contact: Contact }
+  /** An enemy unit the side has lost sight of: drawn faded where it was last seen. */
+  | { kind: "lastKnown"; contact: Contact }
+  /** An enemy unit the side knows nothing about. */
+  | { kind: "hidden" };
+
+const contactCache = new WeakMap<SimSnapshot, Map<string, Map<string, Contact>>>();
+
+function contactsOf(snapshot: SimSnapshot, side: "attacker" | "defender"): Map<string, Contact> {
+  let bySide = contactCache.get(snapshot);
+  if (!bySide) {
+    bySide = new Map();
+    contactCache.set(snapshot, bySide);
+  }
+  let contacts = bySide.get(side);
+  if (!contacts) {
+    contacts = new Map(snapshot.contacts[side].map((c) => [c.unit, c]));
+    bySide.set(side, contacts);
+  }
+  return contacts;
+}
+
+export function unitSight(snapshot: SimSnapshot, view: ViewMode, unit: Pick<UnitView, "id" | "side">): UnitSight {
+  if (view === "all" || unit.side === view) return { kind: "known" };
+  const contact = contactsOf(snapshot, view).get(unit.id);
+  if (!contact) return { kind: "hidden" };
+  return contact.inSight ? { kind: "inSight", contact } : { kind: "lastKnown", contact };
+}
+
+const CONTACT_NAMES: Record<TargetClass, string> = {
+  infantry: "enemy infantry",
+  "soft-vehicle": "enemy vehicles",
+  "light-armor": "enemy light armour",
+  "heavy-armor": "enemy heavy armour",
+  structure: "enemy installation",
+  fortification: "enemy fortification",
+  "fixed-wing": "enemy aircraft",
+  "rotary-wing": "enemy helicopters",
+  uav: "enemy drone",
+  missile: "enemy missile",
+  "small-boat": "enemy boats",
+  "surface-ship": "enemy ship",
+  submarine: "enemy submarine",
+};
+
+/** What a side calls an enemy unit it has spotted: what it looks like, not its name (lower case, for use in a sentence). */
+export function contactName(targetClass: TargetClass): string {
+  return CONTACT_NAMES[targetClass];
+}
+
+export function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Name of a unit as the chosen view knows it. */
+export function nameInView(view: ViewMode, unit: Pick<UnitView, "side" | "name" | "targetClass">): string {
+  return view === "all" || unit.side === view ? unit.name : contactName(unit.targetClass);
+}
+
+/**
+ * Whether an event belongs in the chosen view's log: a side sees its own
+ * sightings and what happens to its own units, not the enemy's.
+ */
+export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknown) => string | undefined): boolean {
+  if (view === "all") return true;
+  const p = e.payload ?? {};
+  switch (e.type) {
+    case "contactGained":
+    case "contactLost":
+      return p.side === view;
+    case "command":
+      return sideOf((p.command as Command).unit) === view;
+    case "routeBlocked":
+    case "orderCompleted":
+      return sideOf(p.unit) === view;
+    default:
+      return true;
+  }
+}

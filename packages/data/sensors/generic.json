@@ -20,5 +20,16 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-recon-optics",
+    "name": "Generic reconnaissance day/thermal optics",
+    "kind": "eo-ir",
+    "rangeKm": { "value": 8, "confidence": "unverified" },
+    "detects": ["infantry", "soft-vehicle", "light-armor", "heavy-armor", "structure", "rotary-wing"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

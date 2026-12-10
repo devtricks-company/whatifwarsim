@@ -9,6 +9,11 @@ const TERRAIN_KEY: Record<Exclude<TerrainClass, typeof TerrainClass.Water>, Terr
   [TerrainClass.Rough]: "rough",
 };
 
+/** Land-cover key of a grid cell's terrain class, or null for water. */
+export function terrainKeyOf(t: TerrainClass): TerrainKey | null {
+  return t === TerrainClass.Water ? null : TERRAIN_KEY[t];
+}
+
 /*
  * Per-grid derived data, cached outside the world state. The grid and the
  * movement table are static for a run, so caching by object identity is safe

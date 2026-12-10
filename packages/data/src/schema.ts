@@ -137,6 +137,7 @@ export const SensorKind = z.enum([
   "sonar",
   "esm",
 ]);
+export type SensorKind = z.infer<typeof SensorKind>;
 
 /** How a land platform moves: decides its march rate on each kind of ground (see MobilityProfile). */
 export const MobilityClass = z.enum(["tracked", "wheeled", "foot"]);
@@ -238,6 +239,37 @@ export const MobilityProfile = z.object({
   ...recordMeta,
 });
 export type MobilityProfile = z.infer<typeof MobilityProfile>;
+
+/** A factor applied to a detection range, 0–2. */
+const RangeFactor = sourced(z.number().min(0).max(2));
+const Height = sourced(z.number().nonnegative());
+
+/**
+ * How units spot each other: the assumptions behind fog of war. A sensor's
+ * range is scaled by the target's signature and by the cover the target is in;
+ * terrain, the cover in between (forest, buildings) and the Earth's curvature
+ * block the line of sight. The engine uses the record with id "standard".
+ */
+export const DetectionModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** How often every unit looks around, seconds. */
+  scanSeconds: sourced(z.number().positive()),
+  /** How long a side keeps an enemy's last known position after losing sight of it, seconds. */
+  memorySeconds: sourced(z.number().nonnegative()),
+  /** Detection range factor by target signature (1 = the sensor's listed range). */
+  signatureFactor: z.object({ "very-low": RangeFactor, low: RangeFactor, medium: RangeFactor, high: RangeFactor, "very-high": RangeFactor }),
+  /** Detection range factor for a target standing in each kind of ground (cover and concealment). */
+  concealmentFactor: z.object({ open: RangeFactor, rough: RangeFactor, forest: RangeFactor, urban: RangeFactor, wetland: RangeFactor }),
+  /** Height of the cover in each kind of ground, metres: blocks sight lines that pass through it. */
+  clutterHeightM: z.object({ open: Height, rough: Height, forest: Height, urban: Height, wetland: Height }),
+  /** Eye or sensor height of a ground observer above the ground, metres. */
+  observerHeightM: sourced(z.number().positive()),
+  /** Height of a ground target that has to be visible, metres. */
+  targetHeightM: sourced(z.number().positive()),
+  ...recordMeta,
+});
+export type DetectionModel = z.infer<typeof DetectionModel>;
 
 export const CountryInventory = z.object({
   country: CountryCode,

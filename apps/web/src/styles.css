@@ -319,7 +319,14 @@ body {
   margin-top: 10px;
 }
 
-.speed {
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.speed,
+.choice {
   background: var(--panel-raised);
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -331,7 +338,8 @@ body {
   cursor: pointer;
 }
 
-.speed[aria-pressed="true"] {
+.speed[aria-pressed="true"],
+.choice[aria-pressed="true"] {
   color: var(--accent);
   background: var(--accent-soft);
   border-color: rgba(212, 167, 44, 0.35);

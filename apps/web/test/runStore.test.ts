@@ -41,4 +41,9 @@ describe("event log wording", () => {
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0 }), name)).toBe("Unit a reached its destination");
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, blocked: true }), name)).toBe("Unit a stopped at the closest point it can reach");
   });
+
+  it("describes sightings", () => {
+    expect(describeEvent(ev("contactGained", { side: "attacker", unit: "d" }), name)).toBe("Attacker spotted Unit d");
+    expect(describeEvent(ev("contactLost", { side: "defender", unit: "a" }), name)).toBe("Defender lost sight of Unit a");
+  });
 });

@@ -1,5 +1,5 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo/grid";
-import type { GeoPoint, MovementTable, SimContext, UnitSpec } from "../src";
+import type { DetectionModel, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec } from "../src";
 
 /** Round numbers: 36 km/h = 10 m/s, 18 = 5 m/s, 7.2 = 2 m/s, 3.6 = 1 m/s. */
 export const TEST_TABLE: MovementTable = {
@@ -7,6 +7,19 @@ export const TEST_TABLE: MovementTable = {
   wheeled: { roadKph: 54, terrainKph: { open: 18, rough: 7.2, forest: 3.6, urban: 18, wetland: 0 }, maxSlope: 0.3 },
   foot: { roadKph: 3.6, terrainKph: { open: 3.6, rough: 1.8, forest: 1.8, urban: 3.6, wetland: 1.8 }, maxSlope: 1 },
 };
+
+export const TEST_DETECTION: DetectionModel = {
+  scanSeconds: 30,
+  memorySeconds: 600,
+  signatureFactor: { "very-low": 0.4, low: 0.6, medium: 0.8, high: 1, "very-high": 1.2 },
+  concealment: { open: 1, rough: 1, forest: 0.5, urban: 0.5, wetland: 1 },
+  clutterHeightM: { open: 0, rough: 0, forest: 15, urban: 10, wetland: 0 },
+  observerHeightM: 3,
+  targetHeightM: 2.5,
+};
+
+/** 4 km optics that see ground units. */
+export const OPTICS: SensorSpec = { name: "optics", rangeM: 4000, detects: ["infantry", "light-armor", "heavy-armor"], lineOfSight: true };
 
 /** Metres per degree of latitude (and of longitude at the equator) on the engine's sphere. */
 const M_PER_DEG = 111_194.93;
@@ -34,8 +47,8 @@ export function makeGrid(cols: number, rows: number, { cellSizeM = 500, terrain,
   };
 }
 
-export function ctxWith(grid: TheaterGrid | null): SimContext {
-  return { grid, movement: TEST_TABLE };
+export function ctxWith(grid: TheaterGrid | null, detection: DetectionModel = TEST_DETECTION): SimContext {
+  return { grid, movement: TEST_TABLE, detection };
 }
 
 export function at(grid: TheaterGrid, col: number, row: number): GeoPoint {
@@ -64,5 +77,5 @@ export function samplePath(path: readonly GeoPoint[], stepsPerSegment = 200): Ge
 }
 
 export function landUnit(id: string, position: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {
-  return { id, side: "attacker", name: id, position, mobility: "tracked", maxSpeedKph: 100, ...extra };
+  return { id, side: "attacker", name: id, position, mobility: "tracked", maxSpeedKph: 100, targetClass: "heavy-armor", signature: "high", sensors: [], ...extra };
 }

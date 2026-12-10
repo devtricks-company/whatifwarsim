@@ -1,7 +1,7 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { Command, MovementTable, WorldState } from "@whatifsim/sim";
+import type { Command, WorldState } from "@whatifsim/sim";
 import { useRunStore } from "../state/runStore";
-import type { SimToUi, UiToSim } from "../workers/protocol";
+import type { SimRules, SimToUi, UiToSim } from "../workers/protocol";
 
 let worker: Worker | null = null;
 let nextRunId = 1;
@@ -28,10 +28,10 @@ function send(msg: UiToSim): void {
 /** UI-side handle on the live-play simulation worker. */
 export const simClient = {
   /** Load a new world (replacing any current run) and show it paused at H-hour. */
-  start(world: WorldState, theater: TheaterGrid | null, movement: MovementTable): void {
+  start(world: WorldState, theater: TheaterGrid | null, rules: SimRules): void {
     const runId = nextRunId++;
     useRunStore.getState().beginRun(runId, theater);
-    send({ type: "init", runId, world, speed: useRunStore.getState().speed, theater, movement });
+    send({ type: "init", runId, world, speed: useRunStore.getState().speed, theater, rules });
   },
   play: () => send({ type: "play" }),
   pause: () => send({ type: "pause" }),

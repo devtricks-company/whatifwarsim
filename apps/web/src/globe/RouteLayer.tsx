@@ -51,6 +51,11 @@ export function RouteLayer({ viewer }: { viewer: Viewer }) {
       return viewer.entities.add({
         id: `route:${u.id}`,
         polyline: {
+          // A side sees only its own routes.
+          show: new CallbackProperty(() => {
+            const view = useRunStore.getState().view;
+            return view === "all" || view === u.side;
+          }, false),
           positions: new CallbackProperty(() => routePositions(u.id), false),
           width: new CallbackProperty(() => (useRunStore.getState().selectedUnitId === u.id ? 3 : 2), false),
           material,
@@ -134,7 +139,8 @@ function remainingRoute(snapshot: SimSnapshot, paths: Record<string, GeoPoint[]>
   return routes;
 }
 
-function lifted(p: GeoPoint, theater: TheaterGrid | null): Cartesian3 {
+/** A point on the map as a globe position a little above the ground (see LIFT_M). */
+export function lifted(p: GeoPoint, theater: TheaterGrid | null): Cartesian3 {
   let ground = 0;
   if (ON_TERRAIN && theater) {
     const i = cellIndexAt(theater, p);

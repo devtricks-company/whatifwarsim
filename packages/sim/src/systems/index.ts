@@ -1,5 +1,6 @@
 import type { System } from "../core/types";
 import { movement } from "./movement";
+import { sensors } from "./sensors";
 
 /**
  * Simulation systems, run in this order every tick:
@@ -13,9 +14,11 @@ import { movement } from "./movement";
  * 7. areaControl     – grid-cell control from uncontested presence
  * 8. victory         – objective checks
  *
- * Movement is terrain-aware for land units (milestone 2, slice 1); the rest arrive in milestones 2–3.
+ * Milestone 2 so far: terrain-aware land movement (slice 1), sensors and fog of war (slice 2).
+ * The rest arrive in later slices and milestone 3.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [movement];
+export const SYSTEMS: readonly System[] = [movement, sensors];
 
-export { movement };
+export { movement, sensors };
+export { sightChance } from "./sensors";

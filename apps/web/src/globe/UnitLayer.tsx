@@ -14,6 +14,8 @@ import {
 } from "cesium";
 import type { GeoPoint, SideId } from "@whatifsim/sim";
 import { useEffect, useRef } from "react";
+import { capitalize, contactName, unitSight, type UnitSight } from "../run/fogView";
+import { formatSimTime } from "../run/format";
 import { labelMaxDistanceM, operationBBox } from "../run/operationArea";
 import { useRunStore } from "../state/runStore";
 import type { SimSnapshot, UnitView } from "../workers/protocol";
@@ -24,7 +26,17 @@ export const SIDE_COLORS: Record<SideId, Color> = {
   defender: Color.fromCssColorString("#3fa7d6"),
 };
 
-/** Draws the current run's units, interpolated smoothly between simulation ticks. The selected unit is drawn larger with a white outline. */
+const LAST_KNOWN_ALPHA = 0.45;
+const LAST_KNOWN_TEXT = Color.fromCssColorString("#b8c0cc");
+
+/**
+ * Draws the current run's units, interpolated smoothly between simulation
+ * ticks. The selected unit is drawn larger with a white outline.
+ *
+ * In one side's view (fog of war) that side's units are drawn as usual; enemy
+ * units appear only once spotted, named by what they look like, and stay
+ * faded at their last known position after the side loses sight of them.
+ */
 export function UnitLayer({ viewer }: { viewer: Viewer }) {
   const runId = useRunStore((s) => s.runId);
   // Changes only when units appear or disappear, not on every snapshot.
@@ -42,17 +54,19 @@ export function UnitLayer({ viewer }: { viewer: Viewer }) {
         name: u.name,
         position: new CallbackPositionProperty((_time, result) => displayPosition(u.id, result), false),
         point: {
+          show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
           pixelSize: new CallbackProperty(() => (isSelected(u.id) ? 16 : 12), false),
-          color: SIDE_COLORS[u.side],
+          color: new CallbackProperty(() => (sightOf(u.id).kind === "lastKnown" ? SIDE_COLORS[u.side].withAlpha(LAST_KNOWN_ALPHA) : SIDE_COLORS[u.side]), false),
           outlineColor: new CallbackProperty(() => (isSelected(u.id) ? Color.WHITE : Color.BLACK), false),
           outlineWidth: 2,
           heightReference: HeightReference.CLAMP_TO_GROUND,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
         label: {
-          text: u.name,
+          show: new CallbackProperty(() => sightOf(u.id).kind !== "hidden", false),
+          text: new CallbackProperty(() => labelText(u, sightOf(u.id)), false),
           font: "12px system-ui, sans-serif",
-          fillColor: Color.WHITE,
+          fillColor: new CallbackProperty(() => (sightOf(u.id).kind === "lastKnown" ? LAST_KNOWN_TEXT : Color.WHITE), false),
           outlineColor: Color.BLACK,
           outlineWidth: 3,
           style: LabelStyle.FILL_AND_OUTLINE,
@@ -84,9 +98,30 @@ function isSelected(id: string): boolean {
   return useRunStore.getState().selectedUnitId === id;
 }
 
-/** Position to draw now: between the last two ticks, advanced locally since the snapshot arrived. */
+const HIDDEN: UnitSight = { kind: "hidden" };
+
+/** How a unit appears in the current view. */
+export function sightOf(id: string): UnitSight {
+  const { snapshot, view } = useRunStore.getState();
+  const unit = snapshot ? unitIndex(snapshot).get(id) : undefined;
+  return snapshot && unit ? unitSight(snapshot, view, unit) : HIDDEN;
+}
+
+function labelText(u: UnitView, sight: UnitSight): string {
+  switch (sight.kind) {
+    case "inSight":
+      return capitalize(contactName(u.targetClass));
+    case "lastKnown":
+      return `${capitalize(contactName(u.targetClass))} (last seen ${formatSimTime(sight.contact.lastSeen)})`;
+    default:
+      return u.name;
+  }
+}
+
+/** Position to draw now: between the last two ticks, advanced locally since the snapshot arrived; a lost enemy contact stays where it was last seen. */
 function displayPosition(id: string, result?: Cartesian3): Cartesian3 | undefined {
-  const p = displayLonLat(id);
+  const sight = sightOf(id);
+  const p = sight.kind === "lastKnown" ? sight.contact.position : displayLonLat(id);
   return p ? Cartesian3.fromDegrees(p.lon, p.lat, 0, undefined, result) : undefined;
 }
 

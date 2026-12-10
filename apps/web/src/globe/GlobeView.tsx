@@ -6,6 +6,7 @@ import { DrawTool } from "./DrawTool";
 import { GridOverlay } from "./GridOverlay";
 import { OrderTool } from "./OrderTool";
 import { RouteLayer } from "./RouteLayer";
+import { SensorRingLayer } from "./SensorRingLayer";
 import { TheaterLayer } from "./TheaterLayer";
 import { UnitLayer } from "./UnitLayer";
 
@@ -36,6 +37,7 @@ export function GlobeView() {
           <GridOverlay viewer={viewer} />
           <TheaterLayer viewer={viewer} />
           <DrawTool viewer={viewer} />
+          <SensorRingLayer viewer={viewer} />
           <RouteLayer viewer={viewer} />
           <UnitLayer viewer={viewer} />
           <OrderTool viewer={viewer} />

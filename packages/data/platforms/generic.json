@@ -57,5 +57,23 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-recon-vehicle",
+    "name": "Generic wheeled reconnaissance vehicle",
+    "domain": "land",
+    "category": "recon",
+    "targetClass": "light-armor",
+    "signature": "low",
+    "maxSpeedKph": { "value": 90, "confidence": "unverified" },
+    "rangeKm": { "value": 700, "confidence": "unverified" },
+    "mobility": "wheeled",
+    "crew": 4,
+    "weapons": [{ "weaponId": "generic-machine-gun", "count": 1 }],
+    "sensors": ["generic-recon-optics"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

@@ -1,11 +1,13 @@
 import { useEffect } from "react";
 import { unitIndex } from "../globe/UnitLayer";
-import { useRunStore } from "../state/runStore";
+import { useRunStore, type ViewMode } from "../state/runStore";
 import { currentGrid, useScenarioStore } from "../state/scenarioStore";
 import { createDemoWorld } from "./demoScenario";
 import { describeEvent } from "./describeEvent";
+import { eventInView, nameInView } from "./fogView";
+import { formatSensors } from "./sensorView";
 import { formatLatLon, formatMobility, formatSimTime } from "./format";
-import { MOVEMENT_TABLE } from "./movementTable";
+import { SIM_RULES } from "./simRules";
 import { simClient } from "./simClient";
 import { TimeControls } from "./TimeControls";
 
@@ -20,8 +22,7 @@ export function RunPanel() {
 
   const start = () => {
     const grid = currentGrid(useScenarioStore.getState());
-    const ctx = { grid, movement: MOVEMENT_TABLE };
-    simClient.start(createDemoWorld(ctx, targetArea ?? undefined), grid, MOVEMENT_TABLE);
+    simClient.start(createDemoWorld({ grid, ...SIM_RULES }, targetArea ?? undefined), grid, SIM_RULES);
   };
 
   return (
@@ -47,6 +48,7 @@ export function RunPanel() {
         </p>
       )}
       <TimeControls />
+      {hasRun && <ViewPicker />}
       {hasRun && <SelectedUnit />}
       {notice && (
         <p className="warning" role="status">
@@ -55,6 +57,39 @@ export function RunPanel() {
       )}
       <EventLog />
     </>
+  );
+}
+
+const VIEWS: { id: ViewMode; label: string; title: string }[] = [
+  { id: "all", label: "Everything", title: "Spectator: every unit of both sides" },
+  { id: "attacker", label: "Attacker", title: "Only what the attacker knows: its own units and the enemy units it has spotted" },
+  { id: "defender", label: "Defender", title: "Only what the defender knows: its own units and the enemy units it has spotted" },
+];
+
+/** Whose eyes to watch through: spectator, or one side under fog of war. */
+function ViewPicker() {
+  const view = useRunStore((s) => s.view);
+  const contacts = useRunStore((s) => (s.view === "all" ? null : s.snapshot?.contacts[s.view]));
+  const inSight = contacts?.filter((c) => c.inSight).length ?? 0;
+  return (
+    <section aria-label="View">
+      <h2>View</h2>
+      <div className="choices" role="group" aria-label="Show the map as seen by">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" className="choice" aria-pressed={v.id === view} title={v.title} onClick={() => useRunStore.getState().setView(v.id)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      {contacts ? (
+        <p className="hint">
+          Enemy units in sight: {inSight}. Known only by last position: {contacts.length - inSight}. Units look around every{" "}
+          {SIM_RULES.detection.scanSeconds} s; a lost contact is forgotten after {Math.round(SIM_RULES.detection.memorySeconds / 60)} min.
+        </p>
+      ) : (
+        <p className="hint">Showing both sides. Pick a side to see only what it knows.</p>
+      )}
+    </section>
   );
 }
 
@@ -81,6 +116,8 @@ function SelectedUnit() {
         <dd>{unit.side === "attacker" ? "Attacker" : "Defender"}</dd>
         <dt>Moves</dt>
         <dd>{formatMobility(unit.mobility, unit.maxSpeedKph)}</dd>
+        <dt>Sees</dt>
+        <dd>{formatSensors(unit)}</dd>
       </dl>
       {unit.orders.length === 0 ? (
         <p>Holding position.</p>
@@ -103,19 +140,29 @@ function SelectedUnit() {
           Done
         </button>
       </div>
-      <p className="hint">Right-click: new destination. Shift + right-click: add a stop. Esc: deselect.</p>
+      <p className="hint">
+        Right-click: new destination. Shift + right-click: add a stop. Esc: deselect. The dashed ring is the furthest it can spot a large target in the open;
+        cover, smaller targets and hills bring that in.
+      </p>
     </section>
   );
 }
 
 function EventLog() {
-  const log = useRunStore((s) => s.log);
+  const allEvents = useRunStore((s) => s.log);
   const units = useRunStore((s) => s.snapshot?.units);
-  if (log.length === 0) return null;
-  const nameOf = (id: unknown) => units?.find((u) => u.id === id)?.name ?? String(id);
+  const view = useRunStore((s) => s.view);
+  const unitOf = (id: unknown) => units?.find((u) => u.id === id);
+  const log = view === "all" ? allEvents : allEvents.filter((e) => eventInView(e, view, (id) => unitOf(id)?.side));
+  if (allEvents.length === 0) return null;
+  const nameOf = (id: unknown) => {
+    const u = unitOf(id);
+    return u ? nameInView(view, u) : String(id);
+  };
   return (
     <section aria-label="Event log">
       <h2>Events</h2>
+      {log.length === 0 && <p className="hint">Nothing yet that this side knows about.</p>}
       <ol className="event-log">
         {log
           .slice(-50)

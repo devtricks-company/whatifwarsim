@@ -1,15 +1,18 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { Command, GeoPoint, MobilityClass, MovementTable, SideId, SimEvent, WorldState } from "@whatifsim/sim";
+import type { Command, Contact, GeoPoint, MobilityClass, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
 
 /** Speed multipliers offered in the UI (simulated seconds per wall-clock second). */
 export const SPEEDS = [1, 10, 60, 300, 900, 3600] as const;
 export const DEFAULT_SPEED = 60;
 export const MAX_SPEED = 3600;
 
+/** Static rules the engine needs besides the world and the baked grid (march rates, detection). */
+export type SimRules = Omit<SimContext, "grid">;
+
 /** Messages from the UI to the simulation worker. */
 export type UiToSim =
-  /** `theater` (the baked grid) and `movement` are static inputs kept beside the world, not inside it. */
-  | { type: "init"; runId: number; world: WorldState; speed: number; theater: TheaterGrid | null; movement: MovementTable }
+  /** `theater` (the baked grid) and `rules` are static inputs kept beside the world, not inside it. */
+  | { type: "init"; runId: number; world: WorldState; speed: number; theater: TheaterGrid | null; rules: SimRules }
   | { type: "play" }
   | { type: "pause" }
   | { type: "setSpeed"; speed: number }
@@ -35,6 +38,11 @@ export interface UnitView {
   name: string;
   mobility: MobilityClass;
   maxSpeedKph: number;
+  /** What it counts as for enemy sensors. */
+  targetClass: TargetClass;
+  signature: Signature;
+  /** Its sensors, with their range against a large target in the open, metres. */
+  sensors: { name: string; rangeM: number }[];
   /** Position after the latest tick. */
   position: GeoPoint;
   /** Position before the latest tick; the globe interpolates between the two. */
@@ -61,6 +69,8 @@ export interface SimSnapshot {
    * order id. Routes change rarely, so they are not repeated in every snapshot.
    */
   paths: Record<string, GeoPoint[]>;
+  /** Each side's picture of the enemy (fog of war), as of the latest scan. */
+  contacts: Record<SideId, Contact[]>;
 }
 
 /** Messages from the simulation worker to the UI. */

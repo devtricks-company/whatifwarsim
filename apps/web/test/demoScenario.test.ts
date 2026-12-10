@@ -1,7 +1,8 @@
 import { cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
+import { runTicks, SYSTEMS } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
 import { createDemoWorld, DEFAULT_DEMO_AREA, nearestLand } from "../src/run/demoScenario";
-import { MOVEMENT_TABLE } from "../src/run/movementTable";
+import { SIM_RULES } from "../src/run/simRules";
 
 /** The demo area as a grid with sea along the north, south and west edges. */
 function coastalGrid(): TheaterGrid {
@@ -29,7 +30,7 @@ const onLand = (grid: TheaterGrid, p: { lon: number; lat: number }) => grid.terr
 describe("demo scenario", () => {
   it("places every unit and destination on land when there is a grid", () => {
     const grid = coastalGrid();
-    const world = createDemoWorld({ grid, movement: MOVEMENT_TABLE });
+    const world = createDemoWorld({ grid, ...SIM_RULES });
     expect(world.units).toHaveLength(5);
     for (const u of world.units) {
       expect(onLand(grid, u.position)).toBe(true);
@@ -41,10 +42,25 @@ describe("demo scenario", () => {
   });
 
   it("starts the attackers with orders and leaves the defenders holding", () => {
-    const world = createDemoWorld({ grid: null, movement: MOVEMENT_TABLE });
+    const world = createDemoWorld({ grid: null, ...SIM_RULES });
     const ordered = Object.fromEntries(world.units.map((u) => [u.id, u.orders.length]));
     expect(ordered).toEqual({ "a-armour": 1, "a-recon": 1, "a-infantry": 1, "d-armour": 0, "d-infantry": 0 });
     expect(new Set(world.units.map((u) => u.mobility))).toEqual(new Set(["tracked", "wheeled", "foot"]));
+  });
+
+  it("takes each unit's movement, signature and sensors from the platform data", () => {
+    const world = createDemoWorld({ grid: null, ...SIM_RULES });
+    const recon = world.units.find((u) => u.id === "a-recon")!;
+    expect(recon).toMatchObject({ mobility: "wheeled", maxSpeedKph: 90, targetClass: "light-armor", signature: "low" });
+    expect(recon.sensors).toEqual([expect.objectContaining({ rangeM: 8000, lineOfSight: true })]);
+    expect(world.units.find((u) => u.id === "d-infantry")).toMatchObject({ targetClass: "infantry", sensors: [expect.objectContaining({ rangeM: 2000 })] });
+  });
+
+  it("lets the two sides find each other when the attack goes in", () => {
+    const world = createDemoWorld({ grid: null, ...SIM_RULES });
+    runTicks(world, SYSTEMS, { grid: null, ...SIM_RULES }, (6 * 3600) / world.tickSeconds);
+    expect(world.events.some((e) => e.type === "contactGained" && e.payload?.side === "attacker")).toBe(true);
+    expect(world.events.some((e) => e.type === "contactGained" && e.payload?.side === "defender")).toBe(true);
   });
 
   it("leaves points that are already on land where they are", () => {

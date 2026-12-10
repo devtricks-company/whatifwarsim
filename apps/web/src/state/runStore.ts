@@ -1,7 +1,13 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { GeoPoint, SimEvent } from "@whatifsim/sim";
+import type { GeoPoint, SideId, SimEvent } from "@whatifsim/sim";
 import { create } from "zustand";
 import { DEFAULT_SPEED, type SimSnapshot, type UnitView } from "../workers/protocol";
+
+/**
+ * Whose eyes the globe and log show: everything (spectator), or only what one
+ * side knows: its own units and the enemy units it has spotted (fog of war).
+ */
+export type ViewMode = "all" | SideId;
 
 /** Most events kept for the on-screen log. */
 const LOG_LIMIT = 200;
@@ -24,12 +30,15 @@ interface RunState {
   notice: string | null;
   /** Speed chosen in the UI. */
   speed: number;
+  /** Kept across runs. */
+  view: ViewMode;
   error: string | null;
   beginRun: (runId: number, theater: TheaterGrid | null) => void;
   receiveSnapshot: (snapshot: SimSnapshot) => void;
   selectUnit: (id: string | null) => void;
   setNotice: (notice: string | null) => void;
   setSpeed: (speed: number) => void;
+  setView: (view: ViewMode) => void;
   setError: (message: string) => void;
 }
 
@@ -43,6 +52,7 @@ export const useRunStore = create<RunState>()((set, get) => ({
   selectedUnitId: null,
   notice: null,
   speed: DEFAULT_SPEED,
+  view: "all",
   error: null,
   beginRun: (runId, theater) => set({ runId, theater, snapshot: null, log: [], paths: {}, selectedUnitId: null, notice: null, error: null }),
   receiveSnapshot: (snapshot) => {
@@ -53,6 +63,12 @@ export const useRunStore = create<RunState>()((set, get) => ({
   selectUnit: (selectedUnitId) => set({ selectedUnitId, notice: null }),
   setNotice: (notice) => set({ notice }),
   setSpeed: (speed) => set({ speed }),
+  setView: (view) => {
+    const { snapshot, selectedUnitId } = get();
+    // An enemy unit cannot stay selected in a side's view: its orders are not that side's to see.
+    const selected = snapshot?.units.find((u) => u.id === selectedUnitId);
+    set({ view, ...(selected && view !== "all" && selected.side !== view ? { selectedUnitId: null } : {}) });
+  },
   setError: (error) => set({ error }),
 }));
 

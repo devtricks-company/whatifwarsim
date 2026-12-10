@@ -25,8 +25,8 @@ import {
 import { at, ctxWith, landUnit, makeGrid } from "./helpers";
 
 const units: UnitSpec[] = [
-  { id: "a1", side: "attacker", name: "Test unit A", position: { lon: 10, lat: 20 }, mobility: "tracked", maxSpeedKph: 60 },
-  { id: "d1", side: "defender", name: "Test unit D", position: { lon: 10.5, lat: 20.5 }, mobility: "foot", maxSpeedKph: 5 },
+  landUnit("a1", { lon: 10, lat: 20 }, { name: "Test unit A", maxSpeedKph: 60 }),
+  landUnit("d1", { lon: 10.5, lat: 20.5 }, { name: "Test unit D", side: "defender", mobility: "foot", maxSpeedKph: 5 }),
 ];
 const noGrid = ctxWith(null);
 

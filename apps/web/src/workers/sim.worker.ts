@@ -21,7 +21,7 @@ const scope = self as unknown as {
 
 let runId = 0;
 let world: WorldState | null = null;
-/** Static inputs for the run: baked terrain and march rates. */
+/** Static inputs for the run: baked terrain, march rates, detection. */
 let ctx: SimContext | null = null;
 let prevPositions = new Map<string, GeoPoint>();
 /** Route of every order as last sent to the UI, by order id; a route is re-sent only when its array changes. */
@@ -42,7 +42,7 @@ scope.onmessage = (event) => {
         stop();
         runId = msg.runId;
         world = msg.world;
-        ctx = { grid: msg.theater, movement: msg.movement };
+        ctx = { grid: msg.theater, ...msg.rules };
         speed = clampSpeed(msg.speed);
         carrySeconds = 0;
         eventCursor = 0;
@@ -134,6 +134,9 @@ function post(): void {
     name: u.name,
     mobility: u.mobility,
     maxSpeedKph: u.maxSpeedKph,
+    targetClass: u.targetClass,
+    signature: u.signature,
+    sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
     position: { lon: u.position.lon, lat: u.position.lat },
     prevPosition: prevPositions.get(u.id) ?? { lon: u.position.lon, lat: u.position.lat },
     orders: u.orders.map((o) => ({ id: o.id, to: { lon: o.to.lon, lat: o.to.lat }, blocked: o.blocked, next: o.next })),
@@ -161,6 +164,7 @@ function post(): void {
       units,
       newEvents,
       paths,
+      contacts: world.contacts,
     },
   });
 }

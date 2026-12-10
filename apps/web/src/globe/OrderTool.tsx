@@ -7,7 +7,8 @@ import { pickLonLat } from "./createViewer";
 
 /**
  * Mouse input for giving orders while the Run stage is open:
- * - left-click a unit to select it; left-click empty ground or press Esc to deselect
+ * - left-click a unit to select it (in one side's view, only that side's units);
+ *   left-click empty ground or press Esc to deselect
  * - right-click: send the selected unit there (replaces its orders)
  * - Shift + right-click: add a stop after its current orders
  * Camera controls stay on: Cesium reports a click only when the mouse did not drag.
@@ -26,7 +27,10 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
       const picked: unknown = scene.pick(e.position);
       const entity = picked && typeof picked === "object" && "id" in picked ? picked.id : undefined;
       const id = entity instanceof Entity ? entity.id : "";
-      useRunStore.getState().selectUnit(id.startsWith("unit:") ? id.slice("unit:".length) : null);
+      const { snapshot, view, selectUnit } = useRunStore.getState();
+      const unit = id.startsWith("unit:") ? snapshot?.units.find((u) => u.id === id.slice("unit:".length)) : undefined;
+      // In one side's view only that side's own units can be selected and given orders.
+      selectUnit(unit && (view === "all" || unit.side === view) ? unit.id : null);
     }, ScreenSpaceEventType.LEFT_CLICK);
 
     const sendTo = (append: boolean) => (e: { position: Cartesian2 }) => {

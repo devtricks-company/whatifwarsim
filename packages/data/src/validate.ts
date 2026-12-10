@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { CountryInventory, MobilityProfile, Platform, Sensor, UnitTemplate, Weapon } from "./schema";
+import { CountryInventory, DetectionModel, MobilityProfile, Platform, Sensor, UnitTemplate, Weapon } from "./schema";
 
 export const COLLECTION_SCHEMAS = {
   platforms: Platform,
@@ -8,6 +8,7 @@ export const COLLECTION_SCHEMAS = {
   unitTemplates: UnitTemplate,
   countries: CountryInventory,
   mobility: MobilityProfile,
+  detection: DetectionModel,
 } as const;
 
 export type CollectionName = keyof typeof COLLECTION_SCHEMAS;
@@ -20,6 +21,7 @@ export const COLLECTION_DIRS: Record<CollectionName, string> = {
   unitTemplates: "unit-templates",
   countries: "countries",
   mobility: "mobility",
+  detection: "detection",
 };
 
 export interface RawFile {
@@ -38,6 +40,7 @@ export interface Database {
   unitTemplates: UnitTemplate[];
   countries: CountryInventory[];
   mobility: MobilityProfile[];
+  detection: DetectionModel[];
 }
 
 export interface ValidationIssue {
@@ -66,6 +69,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   const unitTemplates = parseFiles(raw.unitTemplates, UnitTemplate, issues);
   const countries = parseFiles(raw.countries, CountryInventory, issues);
   const mobility = parseFiles(raw.mobility, MobilityProfile, issues);
+  const detection = parseFiles(raw.detection, DetectionModel, issues);
 
   const platformIds = uniqueKeys(platforms, (r) => r.id, "platform id", issues);
   const weaponIds = uniqueKeys(weapons, (r) => r.id, "weapon id", issues);
@@ -73,6 +77,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   uniqueKeys(unitTemplates, (r) => r.id, "unit template id", issues);
   uniqueKeys(countries, (r) => r.country, "country", issues);
   const mobilityIds = uniqueKeys(mobility, (r) => r.id, "mobility profile", issues);
+  uniqueKeys(detection, (r) => r.id, "detection model", issues);
 
   for (const { file, record } of platforms) {
     for (const w of record.weapons) {
@@ -105,6 +110,7 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
       unitTemplates: strip(unitTemplates),
       countries: strip(countries),
       mobility: strip(mobility),
+      detection: strip(detection),
     },
     issues,
   };

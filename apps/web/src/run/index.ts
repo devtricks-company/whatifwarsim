@@ -4,6 +4,7 @@
  * event log, demo scenario.
  * Milestone 2 slice 1 (done): orders. Select a unit, right-click to send it,
  * Shift + right-click to add a stop, Hold; routes drawn on the globe.
- * Milestone 2, later slices: own-side fog-of-war view vs spectator view.
+ * Milestone 2 slice 2 (done): fog of war. View as spectator, attacker or
+ * defender; enemy units appear once spotted and fade to their last known position.
  */
 export {};

@@ -1,5 +1,6 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
-import { applyCommand, createWorld, type GeoPoint, type SimContext, type UnitSpec, type WorldState } from "@whatifsim/sim";
+import { applyCommand, createWorld, type GeoPoint, type SideId, type SimContext, type WorldState } from "@whatifsim/sim";
+import { platformProfile } from "./simRules";
 
 export interface DemoArea {
   west: number;
@@ -13,26 +14,39 @@ export const DEFAULT_DEMO_AREA: DemoArea = { west: 24.6, south: 35.05, east: 25.
 
 export const DEMO_SEED = 1;
 
+interface DemoUnit {
+  id: string;
+  side: SideId;
+  name: string;
+  /** Generic land platform in packages/data: decides how it moves, how visible it is and what it sees with. */
+  platform: string;
+  position: GeoPoint;
+  to?: GeoPoint;
+}
+
 /**
- * Placeholder scenario for trying out orders and movement: three attacker
- * units (tracked, wheeled, on foot) start on the west side of the area with
- * orders to cross it, and two defender units hold near the middle. With a
- * baked grid, every unit and destination is moved onto the nearest land.
- * Real forces come with the full editor (milestone 4).
+ * Placeholder scenario for trying out orders, movement and fog of war: three
+ * attacker units (armour, wheeled recon, infantry) start on the west side of
+ * the area with orders to cross it, and two defender units hold near the
+ * middle. With a baked grid, every unit and destination is moved onto the
+ * nearest land. Real forces come with the full editor (milestone 4).
  */
 export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_AREA, seed = DEMO_SEED): WorldState {
   const point = (fx: number, fy: number) =>
     nearestLand(ctx.grid, { lon: area.west + fx * (area.east - area.west), lat: area.south + fy * (area.north - area.south) });
 
-  const units: (UnitSpec & { to?: GeoPoint })[] = [
-    { id: "a-armour", side: "attacker", name: "Attacker armour", mobility: "tracked", maxSpeedKph: 60, position: point(0.08, 0.65), to: point(0.88, 0.6) },
-    { id: "a-recon", side: "attacker", name: "Attacker recon", mobility: "wheeled", maxSpeedKph: 90, position: point(0.08, 0.45), to: point(0.92, 0.45) },
-    { id: "a-infantry", side: "attacker", name: "Attacker infantry", mobility: "foot", maxSpeedKph: 5, position: point(0.1, 0.3), to: point(0.4, 0.35) },
-    { id: "d-armour", side: "defender", name: "Defender armour", mobility: "tracked", maxSpeedKph: 60, position: point(0.6, 0.6) },
-    { id: "d-infantry", side: "defender", name: "Defender infantry", mobility: "foot", maxSpeedKph: 5, position: point(0.55, 0.35) },
+  const units: DemoUnit[] = [
+    { id: "a-armour", side: "attacker", name: "Attacker armour", platform: "generic-mbt", position: point(0.08, 0.65), to: point(0.88, 0.6) },
+    { id: "a-recon", side: "attacker", name: "Attacker recon", platform: "generic-recon-vehicle", position: point(0.08, 0.45), to: point(0.92, 0.45) },
+    { id: "a-infantry", side: "attacker", name: "Attacker infantry", platform: "generic-infantry-squad", position: point(0.1, 0.3), to: point(0.4, 0.35) },
+    { id: "d-armour", side: "defender", name: "Defender armour", platform: "generic-mbt", position: point(0.6, 0.6) },
+    { id: "d-infantry", side: "defender", name: "Defender infantry", platform: "generic-infantry-squad", position: point(0.55, 0.35) },
   ];
 
-  const world = createWorld({ seed, units: units.map(({ to: _to, ...spec }) => spec) });
+  const world = createWorld({
+    seed,
+    units: units.map((u) => ({ id: u.id, side: u.side, name: u.name, position: u.position, ...platformProfile(u.platform) })),
+  });
   for (const u of units) {
     if (u.to) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "move", to: u.to }] });
   }

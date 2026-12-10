@@ -19,6 +19,7 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
     units: cloneData(units).map((u) => ({ ...u, orders: [] })),
     events: [],
     nextOrderId: 1,
+    contacts: { attacker: [], defender: [] },
   };
 }
 
