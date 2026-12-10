@@ -3,7 +3,7 @@
  * paced by the wall clock and the chosen speed, and posts snapshots to the UI.
  */
 import { applyCommand, cargoCapacityT, fullRounds, strength, SYSTEMS, step, ticksDue, type GeoPoint, type SimContext, type WorldState } from "@whatifsim/sim";
-import { MAX_SPEED, type SimToUi, type UiToSim, type UnitView } from "./protocol";
+import { MAX_SPEED, type MissileView, type SimToUi, type UiToSim, type UnitView } from "./protocol";
 
 /** Wall-clock milliseconds between simulation frames. */
 const FRAME_MS = 16;
@@ -24,6 +24,8 @@ let world: WorldState | null = null;
 /** Static inputs for the run: baked terrain, march rates, detection. */
 let ctx: SimContext | null = null;
 let prevPositions = new Map<string, GeoPoint>();
+/** The same for missile salvos, by salvo id. */
+let prevMissilePositions = new Map<string, GeoPoint>();
 /** Route of every order as last sent to the UI, by order id; a route is re-sent only when its array changes. */
 let sentPaths = new Map<string, GeoPoint[]>();
 let running = false;
@@ -111,6 +113,7 @@ function advance(ticks: number): void {
 
 function rememberPositions(): void {
   prevPositions = new Map(world?.units.map((u) => [u.id, { lon: u.position.lon, lat: u.position.lat }]));
+  prevMissilePositions = new Map(world?.missiles.map((m) => [m.id, { lon: m.position.lon, lat: m.position.lat }]));
 }
 
 function schedule(): void {
@@ -162,6 +165,17 @@ function post(): void {
       next: o.next,
     })),
   }));
+  const missiles: MissileView[] = world.missiles.map((m) => ({
+    id: m.id,
+    side: m.side,
+    weapon: m.weapon,
+    shooter: m.shooter,
+    target: m.target,
+    count: m.count,
+    spotted: m.spotted,
+    position: { lon: m.position.lon, lat: m.position.lat },
+    prevPosition: prevMissilePositions.get(m.id) ?? { lon: m.position.lon, lat: m.position.lat },
+  }));
   // postMessage copies the arrays, so sending them as they are is safe.
   const paths: Record<string, GeoPoint[]> = {};
   const current = new Map<string, GeoPoint[]>();
@@ -183,6 +197,7 @@ function post(): void {
       running,
       speed,
       units,
+      missiles,
       newEvents,
       paths,
       contacts: world.contacts,

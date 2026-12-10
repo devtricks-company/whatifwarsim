@@ -7,6 +7,7 @@ import { DrawTool } from "./DrawTool";
 import { GridOverlay } from "./GridOverlay";
 import { OrderTool } from "./OrderTool";
 import { FireLayer } from "./FireLayer";
+import { MissileLayer } from "./MissileLayer";
 import { RouteLayer } from "./RouteLayer";
 import { SensorRingLayer } from "./SensorRingLayer";
 import { SupplyRingLayer } from "./SupplyRingLayer";
@@ -46,6 +47,7 @@ export function GlobeView() {
           <FireLayer viewer={viewer} />
           <AirbaseLayer viewer={viewer} />
           <UnitLayer viewer={viewer} />
+          <MissileLayer viewer={viewer} />
           <OrderTool viewer={viewer} />
         </>
       )}

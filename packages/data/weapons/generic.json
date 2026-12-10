@@ -121,12 +121,14 @@
     "pk": {
       "fixed-wing": { "value": 0.35, "confidence": "unverified" },
       "rotary-wing": { "value": 0.6, "confidence": "unverified" },
-      "uav": { "value": 0.6, "confidence": "unverified" }
+      "uav": { "value": 0.6, "confidence": "unverified" },
+      "missile": { "value": 0.4, "confidence": "unverified" }
     },
     "generic": true,
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
     "confidence": "unverified",
-    "review": "draft"
+    "review": "draft",
+    "notes": "The missile pk is per shot at an incoming missile in flight, such as an anti-ship missile skimming the sea."
   },
   {
     "id": "generic-aam",
@@ -192,5 +194,47 @@
     "confidence": "unverified",
     "review": "draft",
     "notes": "A 76 mm-class gun firing at ships, boats and targets near the shore. A kill against a ship means putting it out of action, which takes many hits, hence the low pk."
+  },
+  {
+    "id": "generic-anti-ship-missile",
+    "name": "Generic subsonic anti-ship missile",
+    "kind": "anti-ship-missile",
+    "minRangeKm": { "value": 5, "confidence": "unverified" },
+    "maxRangeKm": { "value": 120, "confidence": "unverified" },
+    "speedMps": { "value": 280, "confidence": "unverified" },
+    "flightHeightM": { "value": 5, "confidence": "unverified" },
+    "signature": "low",
+    "ratePerMin": { "value": 2, "confidence": "unverified" },
+    "roundWeightKg": { "value": 700, "confidence": "unverified" },
+    "pk": {
+      "surface-ship": { "value": 0.5, "confidence": "unverified" },
+      "small-boat": { "value": 0.3, "confidence": "unverified" }
+    },
+    "salvo": 4,
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A turbojet sea-skimmer of about 700 kg with a 150-200 kg warhead, flying at about Mach 0.8, a few metres above the waves. Fired in salvos of four per ship, to swamp the target's defences; a ship fires its next salvo at a target only once the last one is over, so ratePerMin is not used. The pk is per missile that gets through the target's defences: one hit puts a frigate out of action about half the time."
+  },
+  {
+    "id": "generic-ciws",
+    "name": "Generic close-in weapon system",
+    "kind": "ciws",
+    "minRangeKm": { "value": 0, "confidence": "unverified" },
+    "maxRangeKm": { "value": 2, "confidence": "unverified" },
+    "ratePerMin": { "value": 20, "confidence": "unverified" },
+    "roundWeightKg": { "value": 30, "confidence": "unverified" },
+    "pk": {
+      "missile": { "value": 0.2, "confidence": "unverified" },
+      "uav": { "value": 0.3, "confidence": "unverified" },
+      "rotary-wing": { "value": 0.15, "confidence": "unverified" },
+      "small-boat": { "value": 0.05, "confidence": "unverified" }
+    },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A radar-directed rotary cannon, the last layer of a ship's air defence. ratePerMin counts bursts of about 100 rounds; each burst is one try at one missile. Its 2 km reach gives it only a few seconds against a missile."
   }
 ]

@@ -1,20 +1,11 @@
-import { capRounds, inPlay, inTheAir, rangeBetweenM, roundsLeft } from "../air/status";
-import { platformsAlive, strength } from "../combat/strength";
-import { chance, nextInt } from "../core/rng";
-import type { ElementState, SimContext, System, UnitState, WeaponSpec, WorldState } from "../core/types";
+import { inPlay, inTheAir, rangeBetweenM, roundsLeft } from "../air/status";
+import { applyLosses, randomElement, removeUnits, type Incoming } from "../combat/losses";
+import { chance } from "../core/rng";
+import type { ElementState, MissileSpec, MissileState, SimContext, System, UnitState, WeaponMount, WeaponSpec, WorldState } from "../core/types";
 import { emit } from "../core/world";
 import { isShip } from "../naval/status";
-import { capCargo, reportShortages } from "../supply/levels";
+import { reportShortages } from "../supply/levels";
 import { clearSight, terrainFactorAt } from "../terrain/sight";
-
-/** Shots that landed on one unit in a combat round, and what they killed. */
-interface Incoming {
-  shots: number;
-  /** Kills per element, by index. */
-  kills: number[];
-  /** Units that fired at it, in firing order. */
-  by: string[];
-}
 
 /**
  * Ground combat, resolved every `intervalSeconds`.
@@ -41,6 +32,16 @@ interface Incoming {
  * way its `movingFireFactor` applies instead of the combat model's. A ship
  * at sea has no cover, and ships are not suppressed.
  *
+ * Missiles in flight (weapons with a `missile` spec: anti-ship missiles):
+ * instead of shots that land at once, each platform launches a salvo of
+ * `salvo` missiles at the target, which fly to it in the `missiles` system.
+ * Like artillery they need no line of sight from the shooter, only a target
+ * its side sees now, so a ship can fire beyond its own horizon at a ship that
+ * another unit spots. A unit fires at a target again only once none of its
+ * missiles of that weapon are still flying at it (shoot, look, shoot).
+ * Rate of fire, fire shares, the range factor and the moving-fire factor do
+ * not apply to launches.
+ *
  * All units fire before losses are applied, so fire is simultaneous within a
  * round. Every shot received adds suppression, which wears off with a
  * half-life. A unit whose strength falls below the breakpoint is broken: it
@@ -53,7 +54,8 @@ interface Incoming {
  * weapons falls below the supply model's low level or runs dry. Platforms lost
  * take their share of a supply unit's cargo with them.
  *
- * Events: `fireOpened` (a unit starts firing at a target), `losses` (with the
+ * Events: `fireOpened` (a unit starts firing at a target), `missilesLaunched`
+ * (with the `missile` salvo's id, `weapon` and `count`), `losses` (with the
  * platforms lost and who fired), `unitBroken`, `unitDestroyed`, `ammoLow`, `ammoOut`.
  */
 export const combat: System = (world, ctx) => {
@@ -65,9 +67,9 @@ export const combat: System = (world, ctx) => {
   const byId = new Map(world.units.map((u) => [u.id, u]));
   const incoming = new Map<string, Incoming>();
   for (const shooter of world.units) {
-    fire(world, ctx, shooter, byId, incoming, roundSeconds);
-    // Flights rearm at their base and say so when they turn for home; land units report running short.
-    if (shooter.firing.length > 0) reportShortages(world, shooter, ctx.supply);
+    const launched = fire(world, ctx, shooter, byId, incoming, roundSeconds);
+    // Flights rearm at their base and say so when they turn for home; land units and ships report running short.
+    if (shooter.firing.length > 0 || launched) reportShortages(world, shooter, ctx.supply);
   }
 
   const decay = Math.pow(0.5, roundSeconds / model.suppressionHalfLifeSeconds);
@@ -75,48 +77,23 @@ export const combat: System = (world, ctx) => {
   for (const unit of world.units) {
     unit.suppression *= decay;
     const hit = incoming.get(unit.id);
-    if (!hit) continue;
-    const aliveBefore = platformsAlive(unit);
-    const airborne = inTheAir(unit);
-    const lost: Record<string, number> = {};
-    unit.elements.forEach((e, i) => {
-      const k = Math.min(e.count, hit.kills[i] ?? 0);
-      if (k <= 0) return;
-      e.count -= k;
-      capRounds(e);
-      lost[e.platform] = (lost[e.platform] ?? 0) + k;
-    });
-    capCargo(unit);
-    if (!airborne && !isShip(unit)) unit.suppression = Math.min(1, unit.suppression + (hit.shots * model.suppressionPerShot) / Math.max(1, aliveBefore));
-    if (Object.keys(lost).length > 0) emit(world, "losses", { unit: unit.id, lost, by: hit.by });
-    if (platformsAlive(unit) === 0) {
-      destroyed.add(unit.id);
-      emit(world, "unitDestroyed", { unit: unit.id });
-    } else if (!unit.broken && strength(unit) < model.breakpoint) {
-      unit.broken = true;
-      unit.orders = [];
-      unit.firing = [];
-      emit(world, "unitBroken", { unit: unit.id });
-    }
+    if (hit && applyLosses(world, ctx, unit, hit)) destroyed.add(unit.id);
   }
-
-  if (destroyed.size > 0) {
-    world.units = world.units.filter((u) => !destroyed.has(u.id));
-    for (const side of ["attacker", "defender"] as const) world.contacts[side] = world.contacts[side].filter((c) => !destroyed.has(c.unit));
-  }
+  removeUnits(world, destroyed);
 };
 
-function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<string, UnitState>, incoming: Map<string, Incoming>, roundSeconds: number): void {
+/** One round of a unit's fire; returns whether it launched missiles. */
+function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<string, UnitState>, incoming: Map<string, Incoming>, roundSeconds: number): boolean {
   const before = new Set(shooter.firing.map((f) => f.target));
   shooter.firing = [];
-  if (shooter.broken || shooter.elements.length === 0 || !inPlay(shooter)) return;
+  if (shooter.broken || shooter.elements.length === 0 || !inPlay(shooter)) return false;
 
   const candidates: UnitState[] = [];
   for (const c of world.contacts[shooter.side]) {
     const u = c.inSight ? byId.get(c.unit) : undefined;
     if (u && u.elements.length > 0 && inPlay(u)) candidates.push(u);
   }
-  if (candidates.length === 0) return;
+  if (candidates.length === 0) return false;
 
   const model = ctx.combat;
   const first = shooter.orders[0];
@@ -134,14 +111,22 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
     }
     return clear;
   };
+  // Targets each of its missile weapons still has missiles flying at, as `weapon>target`; salvos launched this round.
+  const inFlight = new Set(world.missiles.filter((m) => m.shooter === shooter.id).map((m) => `${m.weapon}>${m.target}`));
+  const salvos = new Map<string, MissileState>();
 
   for (const element of shooter.elements) {
     if (element.count <= 0) continue;
     for (const mount of element.weapons) {
       const w = ctx.weapons[mount.weapon];
       if (!w || roundsLeft(mount) <= 0) continue;
-      const target = chooseTarget(ctx, shooter, w, candidates, preferred, incoming, inSight);
+      const busy = w.missile ? (t: UnitState) => inFlight.has(`${mount.weapon}>${t.id}`) : null;
+      const target = chooseTarget(ctx, shooter, w, candidates, preferred, incoming, inSight, busy);
       if (!target) continue;
+      if (w.missile) {
+        launch(world, shooter, element, mount, w.missile, target.unit, salvos);
+        continue;
+      }
 
       // Engaging the target, even in a round where no aimed shot comes off.
       if (!shooter.firing.some((f) => f.target === target.unit.id && f.indirect === w.indirect)) {
@@ -187,12 +172,56 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
       }
     }
   }
+  for (const m of salvos.values()) emit(world, "missilesLaunched", { unit: shooter.id, target: m.target, missile: m.id, weapon: m.weapon, count: m.fired });
+  return salvos.size > 0;
+}
+
+/**
+ * Launch one element's salvo of `spec.salvo` missiles per platform (as many as
+ * it has left) at the target. Salvos of the same weapon at the same target in
+ * one round fly together.
+ */
+function launch(
+  world: WorldState,
+  shooter: UnitState,
+  element: ElementState,
+  mount: WeaponMount,
+  spec: MissileSpec,
+  target: UnitState,
+  salvos: Map<string, MissileState>,
+): void {
+  const n = Math.min(spec.salvo * element.count, roundsLeft(mount));
+  if (!(n > 0)) return;
+  if (mount.rounds !== undefined) mount.rounds -= n;
+  const key = `${mount.weapon}>${target.id}`;
+  let m = salvos.get(key);
+  if (!m) {
+    m = {
+      id: `m${world.nextMissileId++}`,
+      side: shooter.side,
+      weapon: mount.weapon,
+      shooter: shooter.id,
+      target: target.id,
+      position: { lon: shooter.position.lon, lat: shooter.position.lat },
+      fired: 0,
+      count: 0,
+      flownM: 0,
+      spotted: false,
+    };
+    salvos.set(key, m);
+    world.missiles.push(m);
+  }
+  m.fired += n;
+  m.count += n;
 }
 
 /**
  * The target for one weapon: the attack order's target if the weapon can
  * reach and hurt it, otherwise the reachable target it can do most harm to
- * (platforms left × pk); ties go to the target the side saw first.
+ * (platforms left × pk); ties go to the target the side saw first. Direct
+ * fire needs the shooter's own line of sight; artillery and missiles in flight
+ * do not. Targets `busy` says the weapon already has missiles flying at are
+ * skipped.
  */
 function chooseTarget(
   ctx: SimContext,
@@ -202,6 +231,7 @@ function chooseTarget(
   preferred: string | null,
   incoming: Map<string, Incoming>,
   inSight: (t: UnitState) => boolean,
+  busy: ((t: UnitState) => boolean) | null,
 ): { unit: UnitState; distanceM: number } | null {
   let best: { unit: UnitState; distanceM: number } | null = null;
   let bestScore = 0;
@@ -214,7 +244,8 @@ function chooseTarget(
       score += Math.max(0, e.count - (kills?.[i] ?? 0)) * (w.pk[e.targetClass] ?? 0);
     });
     if (!(score > 0)) continue;
-    if (!w.indirect && !inSight(unit)) continue;
+    if (busy?.(unit)) continue;
+    if (!w.indirect && !w.missile && !inSight(unit)) continue;
     if (unit.id === preferred) return { unit, distanceM: d };
     if (score > bestScore) {
       best = { unit, distanceM: d };
@@ -236,20 +267,6 @@ function bestElement(w: WeaponSpec, elements: readonly ElementState[], kills: re
     }
   });
   return best;
-}
-
-/** A platform chosen at random among those left (one RNG draw); returns its element's index, -1 if none. */
-function randomElement(world: WorldState, elements: readonly ElementState[], kills: readonly number[]): number {
-  let left = 0;
-  for (let i = 0; i < elements.length; i++) left += Math.max(0, elements[i]!.count - kills[i]!);
-  if (left === 0) return -1;
-  let k = nextInt(world.rng, left);
-  for (let i = 0; i < elements.length; i++) {
-    const n = Math.max(0, elements[i]!.count - kills[i]!);
-    if (k < n) return i;
-    k -= n;
-  }
-  return -1;
 }
 
 /** A land unit or ship on the move: carrying out a move, or closing on an attack target. */

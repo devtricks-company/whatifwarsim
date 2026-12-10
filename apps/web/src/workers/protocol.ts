@@ -84,6 +84,26 @@ export interface UnitView {
   orders: OrderView[];
 }
 
+/** What the UI needs to draw one salvo of missiles in flight. */
+export interface MissileView {
+  id: string;
+  /** The side that fired it. */
+  side: SideId;
+  /** Weapon id in the rules' weapon table. */
+  weapon: string;
+  /** The unit that fired it, and the enemy unit it flies at. */
+  shooter: string;
+  target: string;
+  /** Missiles still flying. */
+  count: number;
+  /** The other side has it on a sensor. */
+  spotted: boolean;
+  /** Position after the latest tick. */
+  position: GeoPoint;
+  /** Position before the latest tick (where it was fired, for a salvo fired in the latest tick); the globe interpolates between the two. */
+  prevPosition: GeoPoint;
+}
+
 export interface SimSnapshot {
   runId: number;
   tick: number;
@@ -95,6 +115,8 @@ export interface SimSnapshot {
   running: boolean;
   speed: number;
   units: UnitView[];
+  /** Salvos of missiles in flight. */
+  missiles: MissileView[];
   /** Events emitted since the previous snapshot. */
   newEvents: SimEvent[];
   /**

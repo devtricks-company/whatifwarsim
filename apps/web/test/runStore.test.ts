@@ -75,6 +75,20 @@ describe("event log wording", () => {
     expect(describeEvent(ev("losses", { unit: "d", lost: { tank: 2, ifv: 1 }, by: ["a"] }), name, { platformName: (id) => id.toUpperCase() })).toBe("Unit d lost 2 × TANK, 1 × IFV");
     expect(describeEvent(ev("unitBroken", { unit: "d" }), name)).toBe("Unit d is no longer combat effective");
     expect(describeEvent(ev("unitDestroyed", { unit: "d" }), name)).toBe("Unit d destroyed");
+    const about = { missile: "m1", unit: "a", target: "d" };
+    const weaponName = (id: string) => (id === "asm" ? "Anti-ship missile" : id);
+    expect(describeEvent(ev("missilesLaunched", { ...about, weapon: "asm", count: 8 }), name, { weaponName })).toBe("Unit a fired 8 × Anti-ship missile at Unit d");
+    expect(describeEvent(ev("missilesSpotted", { ...about, side: "defender", count: 8 }), name)).toBe("Defender spotted 8 missiles flying at Unit d");
+    expect(describeEvent(ev("missilesShotDown", { ...about, count: 3, left: 5, by: ["d", "s"] }), name)).toBe(
+      "Unit d, Unit s shot down 3 missiles flying at Unit d (5 still flying)",
+    );
+    expect(describeEvent(ev("missilesShotDown", { ...about, count: 1, left: 0, by: ["d"] }), name)).toBe("Unit d shot down 1 missile flying at Unit d");
+    expect(describeEvent(ev("missilesArrived", { ...about, count: 2, hits: 1 }), name)).toBe("2 missiles reached Unit d: 1 hit");
+    expect(describeEvent(ev("missilesArrived", { ...about, count: 1, hits: 0 }), name)).toBe("1 missile reached Unit d: it missed");
+    expect(describeEvent(ev("missilesLost", { ...about, count: 4, reason: "target" }), name)).toBe("4 missiles fired by Unit a lost their target");
+    expect(describeEvent(ev("missilesLost", { ...about, count: 1, reason: "range" }), name)).toBe(
+      "1 missile fired by Unit a ran out of fuel before reaching Unit d",
+    );
     expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "a", orders: [{ kind: "attack", target: "d" }] } }), name)).toBe(
       "Unit a ordered to attack Unit d",
     );

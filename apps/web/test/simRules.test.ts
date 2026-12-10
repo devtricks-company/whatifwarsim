@@ -47,6 +47,20 @@ describe("weapons and combat model from the data package", () => {
       roundKg: 20,
     });
     expect(WEAPONS["generic-howitzer"]).toMatchObject({ minRangeM: 3000, maxRangeM: 24000, indirect: true });
+    expect(WEAPONS["generic-tank-gun"]!.missile).toBeUndefined();
+  });
+
+  it("marks anti-ship missiles as missiles in flight, with their speed, flight height, signature and salvo", () => {
+    expect(WEAPONS["generic-anti-ship-missile"]).toMatchObject({
+      maxRangeM: 120_000,
+      indirect: false,
+      pk: { "surface-ship": 0.5 },
+      missile: { speedMps: 280, heightM: 5, signature: "low", salvo: 4 },
+    });
+    // SAMs and close-in weapons can shoot them down; neither flies as a missile in flight itself.
+    expect(WEAPONS["generic-sam"]!.pk.missile).toBeGreaterThan(0);
+    expect(WEAPONS["generic-ciws"]).toMatchObject({ maxRangeM: 2000, pk: { missile: 0.2 } });
+    expect(WEAPONS["generic-sam"]!.missile).toBeUndefined();
   });
 
   it("turns the standard combat record into plain numbers", () => {
@@ -161,7 +175,9 @@ describe("units from templates", () => {
     expect(frigate.sensors.map((s) => s.rangeM)).toEqual([60000, 60000]);
     expect(frigate.elements[0]!.weapons).toEqual([
       { weapon: "generic-naval-gun", count: 1, load: 400 },
+      { weapon: "generic-anti-ship-missile", count: 8, load: 1 },
       { weapon: "generic-sam", count: 1, load: 16 },
+      { weapon: "generic-ciws", count: 1, load: 40 },
     ]);
     expect(templateUnit("generic-surface-group").elements[0]!.count).toBe(2);
     expect(templateUnit("generic-naval-base")).toMatchObject({ mobility: null, maxSpeedKph: 0, heightM: null, targetClass: "structure" });

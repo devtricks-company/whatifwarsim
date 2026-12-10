@@ -104,6 +104,18 @@ export interface DetectionModel {
   targetHeightM: number;
 }
 
+/** How the missiles of a weapon that fires missiles in flight fly (anti-ship and cruise missiles). */
+export interface MissileSpec {
+  /** Flight speed, m/s. */
+  speedMps: number;
+  /** Height it flies at above the ground or the sea, metres: what a sight line to it has to clear. */
+  heightM: number;
+  /** How easy it is to detect. */
+  signature: Signature;
+  /** Missiles each platform fires together at one target. */
+  salvo: number;
+}
+
 /** One weapon type, as plain numbers (from the data package's Weapon record). */
 export interface WeaponSpec {
   name: string;
@@ -117,6 +129,12 @@ export interface WeaponSpec {
   indirect: boolean;
   /** Weight of one shot as `ratePerMin` counts them, kg: what resupply hauls for it. 0 if unknown (resupplied for nothing). */
   roundKg: number;
+  /**
+   * Set for a weapon whose shots fly to the target as missiles in flight
+   * (`WorldState.missiles`): they are fired in salvos, take time to arrive and
+   * can be shot down on the way. Unset: shots land at once.
+   */
+  missile?: MissileSpec;
 }
 
 /** Weapon types by id. */
@@ -469,6 +487,33 @@ export type UnitSpec = Omit<
   heightM?: number | null;
 };
 
+/**
+ * A salvo of missiles in flight, fired together by one unit at one enemy
+ * unit. It homes on the target's position and enemy defences shoot at it on
+ * the way; the missiles left when it arrives each get one try at the target.
+ */
+export interface MissileState {
+  /** Unique within the world (`m1`, `m2`, …). */
+  id: string;
+  /** The side that fired it. */
+  side: SideId;
+  /** Weapon id in `SimContext.weapons`. */
+  weapon: string;
+  /** The unit that fired it. */
+  shooter: string;
+  /** The enemy unit it flies at. */
+  target: string;
+  position: GeoPoint;
+  /** Missiles fired in the salvo. */
+  fired: number;
+  /** Missiles still flying. */
+  count: number;
+  /** Distance flown, metres: it falls short once past its weapon's maximum range. */
+  flownM: number;
+  /** The other side had it on a sensor in the latest tick. */
+  spotted: boolean;
+}
+
 /** Complete simulation state. Must stay JSON-serialisable. */
 export interface WorldState {
   seed: number;
@@ -479,9 +524,13 @@ export interface WorldState {
   tickSeconds: number;
   rng: RngState;
   units: UnitState[];
+  /** Salvos of missiles in flight, in the order they were fired. */
+  missiles: MissileState[];
   events: SimEvent[];
   /** Number of the next order id to hand out. */
   nextOrderId: number;
+  /** Number of the next missile salvo id to hand out. */
+  nextMissileId: number;
   /** Each side's picture of the enemy (fog of war), in the order the units were first seen. */
   contacts: Record<SideId, Contact[]>;
   /** The computer's state for each side it plays; null for a side the player commands. */

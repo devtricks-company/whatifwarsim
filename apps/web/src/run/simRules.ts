@@ -3,6 +3,7 @@ import {
   AirModel as AirRecord,
   CombatModel as CombatRecord,
   DetectionModel as DetectionRecord,
+  MISSILE_IN_FLIGHT_KINDS,
   NavalModel as NavalRecord,
   Platform,
   Sensor,
@@ -105,6 +106,8 @@ export function navalModelFromRecords(input: unknown, id = STANDARD_RECORD): Nav
 
 /** Weapon kinds that fire over hills at targets other units see. */
 const INDIRECT_KINDS = new Set(["mortar", "howitzer", "rocket-artillery"]);
+/** Weapon kinds fired as salvos of missiles that fly to the target (and can be shot down on the way). */
+const IN_FLIGHT_KINDS = new Set<string>(MISSILE_IN_FLIGHT_KINDS);
 
 /** Weapon records as plain numbers, by id. */
 /** The standard AI doctrine (a basic defence) as plain numbers, in metres. */
@@ -158,6 +161,10 @@ export function weaponTableFromRecords(input: unknown): WeaponTable {
       indirect: INDIRECT_KINDS.has(w.kind),
       roundKg: w.roundWeightKg?.value ?? 0,
     };
+    // The schema makes sure a missile in flight has its speed, flight height and signature.
+    if (IN_FLIGHT_KINDS.has(w.kind) && w.speedMps && w.flightHeightM && w.signature) {
+      table[w.id]!.missile = { speedMps: w.speedMps.value, heightM: w.flightHeightM.value, signature: w.signature, salvo: w.salvo };
+    }
   }
   return table;
 }

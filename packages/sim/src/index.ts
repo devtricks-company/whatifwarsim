@@ -1,4 +1,4 @@
-export const ENGINE_VERSION = "0.8.0";
+export const ENGINE_VERSION = "0.9.0";
 
 export * from "./core/types";
 export * from "./core/rng";
@@ -10,6 +10,7 @@ export * from "./terrain/speed";
 export * from "./terrain/route";
 export * from "./terrain/sight";
 export * from "./combat/strength";
+export * from "./combat/losses";
 export * from "./air/status";
 export * from "./supply/levels";
 export * from "./naval/status";

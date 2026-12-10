@@ -1,6 +1,6 @@
 import type { Command, Contact, SideId, SimEvent, TargetClass } from "@whatifsim/sim";
 import type { ViewMode } from "../state/runStore";
-import type { SimSnapshot, UnitView } from "../workers/protocol";
+import type { MissileView, SimSnapshot, UnitView } from "../workers/protocol";
 import { atBase } from "./flights";
 
 /** How one unit appears in the chosen view. */
@@ -36,6 +36,11 @@ export function unitSight(snapshot: SimSnapshot, view: ViewMode, unit: Pick<Unit
   const contact = contactsOf(snapshot, view).get(unit.id);
   if (!contact) return { kind: "hidden" };
   return contact.inSight ? { kind: "inSight", contact } : { kind: "lastKnown", contact };
+}
+
+/** Whether a salvo of missiles in flight shows in the chosen view: a side always knows its own, and sees the enemy's only while it has them on a sensor. */
+export function missileVisible(view: ViewMode, missile: Pick<MissileView, "side" | "spotted">): boolean {
+  return view === "all" || missile.side === view || missile.spotted;
 }
 
 const CONTACT_NAMES: Record<TargetClass, string> = {
@@ -104,6 +109,16 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
       return sideOf(p.unit) === view;
     case "fireOpened":
       // A side knows when its units fire and when they are fired on.
+      return sideOf(p.unit) === view || sideOf(p.target) === view;
+    case "missilesLaunched":
+    case "missilesLost":
+      // A side knows what it fires; the enemy learns of a salvo only when it spots it.
+      return sideOf(p.unit) === view;
+    case "missilesSpotted":
+      return p.side === view;
+    case "missilesShotDown":
+    case "missilesArrived":
+      // The defender shot or was hit; the side that fired watches its salvo.
       return sideOf(p.unit) === view || sideOf(p.target) === view;
     case "unitDestroyed":
       // Only units a side was firing at can be destroyed by it, so it always knows.

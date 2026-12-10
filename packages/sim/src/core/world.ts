@@ -41,8 +41,10 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
         shortages: {},
       };
     }),
+    missiles: [],
     events: [],
     nextOrderId: 1,
+    nextMissileId: 1,
     contacts: { attacker: [], defender: [] },
     ai: { attacker: null, defender: null },
   };

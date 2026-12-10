@@ -45,10 +45,26 @@ export const TEST_WEAPONS: WeaponTable = {
   bomb: { name: "Bomb", minRangeM: 0, maxRangeM: 10000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.5 }, indirect: false, roundKg: 10 },
   sam: { name: "SAM", minRangeM: 2000, maxRangeM: 30000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false, roundKg: 10 },
   naval: { name: "Naval gun", minRangeM: 0, maxRangeM: 15000, ratePerMin: 4, pk: { "surface-ship": 0.1, "heavy-armor": 0.1 }, indirect: false, roundKg: 10 },
+  // 250 m/s: 1250 m per 5 s tick. Two missiles per ship in a salvo.
+  asm: {
+    name: "Anti-ship missile",
+    minRangeM: 2000,
+    maxRangeM: 100000,
+    ratePerMin: 1,
+    pk: { "surface-ship": 0.5 },
+    indirect: false,
+    roundKg: 100,
+    missile: { speedMps: 250, heightM: 5, signature: "low", salvo: 2 },
+  },
+  // One shot a second, every one of them a kill: a salvo in its band is shot down at once.
+  interceptor: { name: "Interceptor", minRangeM: 2000, maxRangeM: 20000, ratePerMin: 60, pk: { missile: 1 }, indirect: false, roundKg: 10 },
 };
 
 /** Round numbers: half of a ship's rate of fire is aimed, and under way it hits half as often. */
 export const TEST_NAVAL: NavalModel = { fireShare: 0.5, movingFireFactor: 0.5 };
+
+/** 60 km air search radar that sees aircraft and missiles (36 km against a low-signature missile). */
+export const MISSILE_RADAR: SensorSpec = { name: "air radar", rangeM: 60000, detects: ["fixed-wing", "missile"], lineOfSight: true };
 
 /** 60 km surface search radar that sees ships. */
 export const SURFACE_RADAR: SensorSpec = { name: "surface radar", rangeM: 60000, detects: ["surface-ship"], lineOfSight: true };
@@ -131,6 +147,11 @@ export function strikers(count: number): ElementState {
 /** `count` frigates with one naval gun each. */
 export function frigates(count: number): ElementState {
   return { platform: "frigate", name: "Frigate", targetClass: "surface-ship", count, initial: count, weapons: [{ weapon: "naval", count: 1 }] };
+}
+
+/** `count` missile ships: each with four anti-ship missiles (one in each launcher) and nothing else. */
+export function missileShips(count: number): ElementState {
+  return { platform: "missile-ship", name: "Missile ship", targetClass: "surface-ship", count, initial: count, weapons: [{ weapon: "asm", count: 4, load: 1 }] };
 }
 
 /** A ship unit: 36 km/h (10 m/s), a 25 m mast. */

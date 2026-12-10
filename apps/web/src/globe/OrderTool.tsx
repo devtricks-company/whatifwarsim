@@ -28,13 +28,15 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
     const { scene } = viewer;
     const handler = new ScreenSpaceEventHandler(scene.canvas);
 
-    /** The unit drawn at a screen position, if any. */
+    /** The unit drawn at a screen position, if any, even under something else drawn there (a missile salvo flying past). */
     const unitAt = (position: Cartesian2) => {
-      const picked: unknown = scene.pick(position);
-      const entity = picked && typeof picked === "object" && "id" in picked ? picked.id : undefined;
-      const id = entity instanceof Entity ? entity.id : "";
       const snapshot = useRunStore.getState().snapshot;
-      return id.startsWith("unit:") ? snapshot?.units.find((u) => u.id === id.slice("unit:".length)) : undefined;
+      for (const picked of scene.drillPick(position, 8) as unknown[]) {
+        const entity = picked && typeof picked === "object" && "id" in picked ? picked.id : undefined;
+        const id = entity instanceof Entity ? entity.id : "";
+        if (id.startsWith("unit:")) return snapshot?.units.find((u) => u.id === id.slice("unit:".length));
+      }
+      return undefined;
     };
 
     handler.setInputAction((e: { position: Cartesian2 }) => {

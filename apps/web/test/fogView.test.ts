@@ -1,7 +1,7 @@
 import type { SimEvent } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
 import { circle } from "../src/globe/SensorRingLayer";
-import { eventInView, nameInView, unitSight } from "../src/run/fogView";
+import { eventInView, missileVisible, nameInView, unitSight } from "../src/run/fogView";
 import { bestSensor, formatSensors } from "../src/run/sensorView";
 import type { SimSnapshot } from "../src/workers/protocol";
 
@@ -72,6 +72,29 @@ describe("fog of war view", () => {
     // Each side follows only its own flights and its own supplies; who plays which side is known to both.
     expect(kept("attacker")).toEqual([0, 3, 5, 7, 8, 11, 13]);
     expect(kept("defender")).toEqual([1, 2, 4, 5, 6, 7, 9, 10, 12, 13, 14]);
+  });
+
+  it("tells a side about the enemy's missiles only once it spots them, and always about its own", () => {
+    const sides: Record<string, string> = { a1: "attacker", d1: "defender" };
+    const sideOf = (id: unknown) => sides[String(id)];
+    const ev = (type: string, payload: Record<string, unknown>): SimEvent => ({ tick: 0, time: 0, type, payload });
+    const about = { missile: "m1", unit: "a1", target: "d1" };
+    const events = [
+      ev("missilesLaunched", { ...about, weapon: "asm", count: 4 }),
+      ev("missilesSpotted", { ...about, side: "defender", count: 4 }),
+      ev("missilesShotDown", { ...about, count: 3, left: 1, by: ["d1"] }),
+      ev("missilesArrived", { ...about, count: 1, hits: 1 }),
+      ev("missilesLost", { ...about, count: 1, reason: "target" }),
+    ];
+    const kept = (view: "all" | "attacker" | "defender") => events.filter((e) => eventInView(e, view, sideOf)).map((e) => events.indexOf(e));
+    expect(kept("all")).toEqual([0, 1, 2, 3, 4]);
+    expect(kept("attacker")).toEqual([0, 2, 3, 4]);
+    expect(kept("defender")).toEqual([1, 2, 3]);
+
+    expect(missileVisible("all", { side: "attacker", spotted: false })).toBe(true);
+    expect(missileVisible("attacker", { side: "attacker", spotted: false })).toBe(true);
+    expect(missileVisible("defender", { side: "attacker", spotted: false })).toBe(false);
+    expect(missileVisible("defender", { side: "attacker", spotted: true })).toBe(true);
   });
 });
 

@@ -15,6 +15,12 @@ export interface DescribeOptions {
 
 const sideName = (side: unknown) => (side === "attacker" ? "Attacker" : side === "defender" ? "Defender" : String(side));
 
+/** "1 missile", "3 missiles". */
+const plural = (n: unknown, noun: string) => `${String(n)} ${noun}${Number(n) === 1 ? "" : "s"}`;
+const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** "2 × Generic anti-ship missile". */
+const missiles = (n: unknown, weapon: string) => `${String(n)} × ${weapon}`;
+
 /** What the computer did with one of its units, and why. */
 function describeAiOrder(unit: string, reason: string, about: string): string {
   switch (reason) {
@@ -70,6 +76,24 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
     case "fireOpened":
       if (!shooterKnown(p.unit)) return p.indirect ? `${nameOf(p.target)} came under artillery fire` : `${nameOf(p.target)} came under fire`;
       return p.indirect ? `${nameOf(p.unit)} fired on ${nameOf(p.target)}` : `${nameOf(p.unit)} opened fire on ${nameOf(p.target)}`;
+    case "missilesLaunched":
+      return `${nameOf(p.unit)} fired ${missiles(p.count, weaponName(String(p.weapon)))} at ${nameOf(p.target)}`;
+    case "missilesSpotted":
+      return `${sideName(p.side)} spotted ${plural(p.count, "missile")} flying at ${nameOf(p.target)}`;
+    case "missilesShotDown": {
+      const by = (Array.isArray(p.by) ? p.by : []).map(nameOf).join(", ");
+      const left = Number(p.left) > 0 ? ` (${p.left} still flying)` : "";
+      return `${by} shot down ${plural(p.count, "missile")} flying at ${nameOf(p.target)}${left}`;
+    }
+    case "missilesArrived": {
+      const hits = Number(p.hits);
+      const result = hits === 0 ? (Number(p.count) === 1 ? "it missed" : "all missed") : `${plural(hits, "hit")}`;
+      return `${capitalizeFirst(plural(p.count, "missile"))} reached ${nameOf(p.target)}: ${result}`;
+    }
+    case "missilesLost":
+      return p.reason === "range"
+        ? `${plural(p.count, "missile")} fired by ${nameOf(p.unit)} ran out of fuel before reaching ${nameOf(p.target)}`
+        : `${plural(p.count, "missile")} fired by ${nameOf(p.unit)} lost ${Number(p.count) === 1 ? "its" : "their"} target`;
     case "losses": {
       const lost = Object.entries(p.lost as Record<string, number>).map(([id, n]) => `${n} × ${platformName(id)}`);
       return `${nameOf(p.unit)} lost ${lost.join(", ")}`;

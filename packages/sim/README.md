@@ -16,7 +16,7 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - **Orders enter only through commands.** `applyCommand` is called between ticks and logs a `command` event, so a run replays exactly from its start state and `commandsFromEvents(world.events)`. The computer gives orders the same way, marked `by: "ai"`; `commandsFromEvents` leaves those out, because a replay makes them again.
 - **No trigonometry in route planning or line of sight over the grid.** Both use only + − × ÷ and √ with fixed tie-breaks, so every machine plans the same route and sees the same things. Off the grid, sight is limited by the horizon over the great-circle distance, like every range.
 - **Fog of war is part of the world.** Each side's contacts live in `WorldState.contacts` (hashed and replayed like everything else). Spotting draws from the world RNG at fixed scan times; which side the UI shows is display only.
-- **Units fire only at what their side sees.** Combat targets are contacts in sight; direct fire also needs the shooter's own line of sight, artillery does not. All units fire in the same round and losses land together afterwards, so the order units are listed in never decides who shoots first.
+- **Units fire only at what their side sees.** Combat targets are contacts in sight; direct fire also needs the shooter's own line of sight, artillery and missiles in flight do not. All units fire in the same round and losses land together afterwards, so the order units are listed in never decides who shoots first.
 
 ## Combat model
 
@@ -48,6 +48,17 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - **Naval bases.** A naval base is a fixed installation with cargo, like a depot, on the coast. A ship at a halt and out of combat rearms from the nearest depot or base within the supply range (by weight, as land units do); supply units cannot reach ships, and the computer never sends them.
 - Known limits: no water depth or draught (the terrain tiles' sea floor is too coarse near the coast), no sea state, no submarines, and a ship's mast height stands in for its whole silhouette.
 
+## Missiles in flight
+
+- A weapon with a `missile` spec (anti-ship missiles; cruise missiles later) does not hit at once. In the combat round it fires, each platform launches a **salvo** of `salvo` missiles at one target, and the salvo flies in `WorldState.missiles` as an object of its own: it is part of the world, hashed and replayed like the units.
+- **Firing.** Like artillery a missile needs no sight line from the shooter, only a target its side sees now and within the weapon's range, so a ship can fire past its own horizon at a ship another unit has spotted. It fires at that target again only when none of its missiles of that weapon are still flying at it (shoot, look, shoot). The rate of fire, fire shares, range factor and moving-fire factor do not apply to launches.
+- **Flight.** The `missiles` system (right before `combat`) moves each salvo `speedMps` × the tick toward where its target is now, so it homes on a moving target. It flies at `heightM` (a sea-skimmer at a few metres). A salvo whose target is gone, or that has flown its weapon's maximum range, is lost.
+- **Seeing it.** An enemy unit sees a salvo while one of its sensors that detects missiles has it within range × the missile's signature factor and in its line of sight to the missile's flight height, with no roll. A ship's radar at 30 m sees a sea-skimmer at 5 m only about 32 km out: under two minutes before it arrives at Mach 0.8.
+- **Shooting it down.** Each tick, every enemy unit that sees the salvo and is not broken fires each weapon with a pk against `missile` (SAMs, close-in weapons) for as long as the salvo was inside that weapon's range band during the tick (`secondsInBand`), at the weapon's full rate of fire, cut by suppression. Each shot kills one missile with that pk; firing stops when none are left, and the shots come off the load. Escorts and SAM sites ashore shoot at salvos flying past them, not only at ones aimed at them.
+- **Arrival.** The missiles left each pick one of the target's platforms at random and kill it with the weapon's pk against it × the cover of its ground. Losses, suppression (not for ships) and breaking follow as in combat (`applyLosses`).
+- Events: `missilesLaunched`, `missilesSpotted` (the other `side` first sees the salvo), `missilesShotDown` (`count`, `left`, `by`), `missilesArrived` (`count`, `hits`), `missilesLost` (`reason`: "target" or "range"); each with the salvo's `missile` id, the `unit` that fired it and its `target`.
+- Known limits: a salvo is a single point: its missiles arrive together, and each defender fires at it as a whole. There is no decoy, jamming or seeker that switches to another ship, and missiles do not hit the ground over hills on the way.
+
 ## Supply model
 
 - Weapons with a counted **load** (shots as `ratePerMin` counts them) fire only what they have left, on land as in the air. Weapons without one never run dry.
@@ -78,16 +89,17 @@ src/core/      world state, fixed-step loop, seeded RNG, events, state hash,
 src/air/       flight status helpers: in play, altitude, slant range, rounds left, rearming, time home
 src/supply/    supply levels: fixed installations, full loads, cargo and fuel capacity, shortage reports
 src/naval/     ship status (isShip)
-src/combat/    unit strength and weapon reach
+src/combat/    unit strength and weapon reach, applying losses
 src/terrain/   march rate per grid cell (land cover, roads, slope; water for ships), A* route planning,
                line of sight (terrain, forest and buildings, Earth curvature), the horizon
 src/orders/    orders (move, attack, patrol) and commands (setOrders / addOrders / setAi), replay from the event log
 src/systems/   ai (the computer's orders for the sides it plays), movement (land units and ships along
                planned routes, closing on attack targets), flight (take-off, patrols, strikes, fuel,
                landing and turnaround), sensors and fog of war (each side's contacts), combat (direct
-               and indirect fire, air-to-air, air-to-ground and air defence, suppression, breaking),
-               supply (fuel and ammunition from supply units and depots); then missiles, area
-               control, victory check (milestone 3 onwards)
+               and indirect fire, air-to-air, air-to-ground and air defence, suppression, breaking,
+               missile launches), missiles (salvos in flight, shot at by defences on the way),
+               supply (fuel and ammunition from supply units and depots); then area control,
+               victory check (later milestones)
 src/ai/        the computer opponent: a basic defence (milestone 2); attacker and defender doctrines (milestone 4)
 test/          Vitest tests (determinism, maths, scenario regressions)
 ```

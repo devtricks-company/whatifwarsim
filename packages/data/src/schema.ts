@@ -234,6 +234,13 @@ export const Platform = z
   });
 export type Platform = z.infer<typeof Platform>;
 
+/**
+ * Weapon kinds whose shots fly to the target as missiles in flight: fired in
+ * salvos, they take time to arrive and can be shot down on the way.
+ */
+export const MISSILE_IN_FLIGHT_KINDS = ["anti-ship-missile", "cruise-missile"] as const satisfies readonly z.infer<typeof WeaponKind>[];
+const inFlight = (kind: string) => (MISSILE_IN_FLIGHT_KINDS as readonly string[]).includes(kind);
+
 export const Weapon = z
   .object({
     id: Id,
@@ -241,7 +248,12 @@ export const Weapon = z
     kind: WeaponKind,
     minRangeKm: sourced(z.number().nonnegative()),
     maxRangeKm: sourced(z.number().positive()),
+    /** Missiles in flight: flight speed, m/s. */
     speedMps: sourced(z.number().positive()).optional(),
+    /** Missiles in flight: height it flies at above the ground or the sea, m (a sea-skimmer's few metres keep it under the radar horizon). */
+    flightHeightM: sourced(z.number().positive()).optional(),
+    /** Missiles in flight: how easy the missile is to detect. */
+    signature: Signature.optional(),
     /** Sustained rate of fire per weapon: shots (or rounds, bursts, salvos) per minute. */
     ratePerMin: sourced(z.number().positive()),
     /**
@@ -249,13 +261,25 @@ export const Weapon = z
      * what resupply has to haul. Needed for every weapon a land platform carries a counted load of.
      */
     roundWeightKg: sourced(z.number().positive()).optional(),
-    /** Probability of kill per shot (or per salvo) against each target class it can engage. */
+    /**
+     * Probability of kill per shot (or per salvo; for missiles in flight, per missile that gets through) against each
+     * target class it can engage. Against "missile": per shot at a missile in flight (SAMs, close-in weapons).
+     */
     pk: z.partialRecord(TargetClass, sourced(z.number().min(0).max(1))),
+    /** Missiles in flight: how many each platform fires together at one target. */
     salvo: z.number().int().positive().default(1),
     ...recordMeta,
   })
   .refine((w) => w.maxRangeKm.value >= w.minRangeKm.value, { message: "maxRangeKm must be ≥ minRangeKm", path: ["maxRangeKm"] })
-  .refine((w) => Object.keys(w.pk).length > 0, { message: "pk must list at least one target class", path: ["pk"] });
+  .refine((w) => Object.keys(w.pk).length > 0, { message: "pk must list at least one target class", path: ["pk"] })
+  .refine((w) => !inFlight(w.kind) || (w.speedMps !== undefined && w.flightHeightM !== undefined && w.signature !== undefined), {
+    message: "anti-ship and cruise missiles need speedMps, flightHeightM and signature (they fly to the target and can be shot down on the way)",
+    path: ["speedMps"],
+  })
+  .refine((w) => inFlight(w.kind) || (w.flightHeightM === undefined && w.signature === undefined), {
+    message: "only anti-ship and cruise missiles have a flightHeightM and a signature",
+    path: ["flightHeightM"],
+  });
 export type Weapon = z.infer<typeof Weapon>;
 
 export const Sensor = z.object({

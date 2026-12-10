@@ -65,14 +65,20 @@ describe("demo scenario", () => {
     }
   });
 
-  it("has the two navies find and fight each other at sea", () => {
+  it("has the two navies find each other at sea and trade missile salvos, most of them shot down", () => {
     const ctx = { grid: coastalGrid(), ...SIM_RULES };
     const world = createDemoWorld(ctx);
     runTicks(world, SYSTEMS, ctx, (4 * 3600) / world.tickSeconds);
-    const fired = (unit: string) => world.events.filter((e) => e.type === "fireOpened" && e.payload?.unit === unit).map((e) => e.payload!.target);
-    expect(fired("a-ships")).toContain("d-frigate");
-    expect(fired("d-frigate")).toContain("a-ships");
-    expect(world.events.some((e) => e.type === "losses" && (e.payload?.unit === "a-ships" || e.payload?.unit === "d-frigate"))).toBe(true);
+    const payloads = (type: string) => world.events.filter((e) => e.type === type).map((e) => e.payload!);
+    const launched = payloads("missilesLaunched");
+    expect(launched.filter((p) => p.unit === "a-ships").map((p) => p.target)).toContain("d-frigate");
+    expect(launched.filter((p) => p.unit === "d-frigate").map((p) => p.target)).toContain("a-ships");
+    const fired = launched.reduce((n, p) => n + Number(p.count), 0);
+    const shotDown = payloads("missilesShotDown").reduce((n, p) => n + Number(p.count), 0);
+    expect(shotDown).toBeGreaterThan(fired / 2);
+    expect(shotDown).toBeLessThan(fired);
+    expect(payloads("missilesArrived").some((p) => Number(p.hits) > 0)).toBe(true);
+    expect(world.missiles).toEqual([]);
   });
 
   it("finds the largest sea, and none in a grid without enough water", () => {

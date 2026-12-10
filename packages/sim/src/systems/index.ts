@@ -3,6 +3,7 @@ import { ai } from "./ai";
 import { flight } from "./flight";
 import { movement } from "./movement";
 import { combat } from "./combat";
+import { missiles } from "./missiles";
 import { sensors } from "./sensors";
 import { supply } from "./supply";
 
@@ -25,11 +26,14 @@ import { supply } from "./supply";
  * a computer opponent playing a basic defence (slice 6; `ai` runs first, so its orders apply at once).
  * Milestone 3 slice 1: ships sail on water routes in the `movement` system, see as far as the
  * horizon from their masts, fire with the naval model's shares and rearm at naval bases.
+ * Slice 2: anti-ship missiles fly as salvos (`missiles`, right before `combat`, which
+ * launches them) that SAMs and close-in weapons can shoot down on the way.
  * The rest arrive in later slices.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [ai, movement, flight, sensors, combat, supply];
+export const SYSTEMS: readonly System[] = [ai, movement, flight, sensors, missiles, combat, supply];
 
-export { ai, combat, flight, movement, sensors, supply };
+export { ai, combat, flight, missiles, movement, sensors, supply };
+export { secondsInBand, seesMissile } from "./missiles";
 export { isMoving } from "./combat";
 export { sightChance } from "./sensors";

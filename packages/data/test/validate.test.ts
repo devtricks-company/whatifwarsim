@@ -155,6 +155,20 @@ describe("data validation", () => {
     expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["heightM: only ships have a heightM"]);
   });
 
+  it("requires a missile in flight's speed, flight height and signature, and keeps those to missiles in flight", () => {
+    const raw = emptyDb();
+    const missile = { ...weapon, kind: "anti-ship-missile", pk: { "surface-ship": { value: 0.5, confidence: "low" } }, salvo: 2 };
+    raw.weapons.push({ file: "w.json", data: [missile] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("need speedMps, flightHeightM and signature")]);
+
+    const flying = { ...missile, speedMps: { value: 280, confidence: "low" }, flightHeightM: { value: 5, confidence: "low" }, signature: "low" };
+    raw.weapons[0] = { file: "w.json", data: [flying] };
+    expect(validateDatabase(raw).issues).toEqual([]);
+
+    raw.weapons[0] = { file: "w.json", data: [{ ...weapon, signature: "low" }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["flightHeightM: only anti-ship and cruise missiles have a flightHeightM and a signature"]);
+  });
+
   it("accepts a weapon load (rounds carried) and rejects a zero one", () => {
     const raw = emptyDb();
     raw.weapons.push({ file: "w.json", data: [weapon] });

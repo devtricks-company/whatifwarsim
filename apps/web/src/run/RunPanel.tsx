@@ -357,8 +357,9 @@ function SelectedUnit() {
         <p className="hint">
           Right-click open water: sail there, on a route that keeps to the water (a point on land: the closest water it can reach). Right-click an enemy unit
           your side has spotted: attack it. Shift + right-click: add after the current orders. Esc: deselect. The dashed ring is the reach of its best sensor
-          against a large target; at sea the horizon cuts that short. It fires on its own at any enemy its side sees in range, and rearms at a halt, out of
-          the fight, within {supplyKm} km of a friendly naval base or depot.
+          against a large target; at sea the horizon cuts that short. It fires on its own at any enemy its side sees in range: its guns at what it can see
+          itself, its anti-ship missiles at any ship its side has spotted, beyond its own horizon too, one salvo at a time. Its SAMs and close-in guns shoot
+          at incoming missiles once its radar picks them up. It rearms at a halt, out of the fight, within {supplyKm} km of a friendly naval base or depot.
         </p>
       ) : (
         <p className="hint">

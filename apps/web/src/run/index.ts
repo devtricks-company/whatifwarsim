@@ -26,5 +26,9 @@
  * sent at the defender's frigate). Ships sail water-only routes, see as far as
  * the horizon from their masts, fire with guns and SAMs, and rearm at a
  * naval base. Select one and right-click open water to send it.
+ * Slice 2: anti-ship missiles. Frigates fire salvos of four missiles per ship
+ * at enemy ships their side sees, even past their own horizon; the salvos fly
+ * across the globe as darts, and SAMs and close-in guns that see them shoot
+ * them down on the way. The log reports launches, interceptions and hits.
  */
 export {};
