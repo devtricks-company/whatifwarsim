@@ -25,6 +25,10 @@ export interface UnitState {
   side: SideId;
   name: string;
   position: GeoPoint;
+  /** Where the unit is heading; cleared on arrival. Milestone 2 replaces this with orders. */
+  destination?: GeoPoint;
+  /** Movement speed, km/h. */
+  speedKph?: number;
 }
 
 /** Complete simulation state. Must stay JSON-serialisable. */

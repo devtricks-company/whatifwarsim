@@ -1,7 +1,9 @@
 import { ENGINE_VERSION } from "@whatifsim/sim";
 import { GlobeView } from "./globe/GlobeView";
 import { getMapMode } from "./globe/createViewer";
-import { STAGES, useAppStore } from "./state/appStore";
+import { EditorPanel } from "./editor/EditorPanel";
+import { RunPanel } from "./run/RunPanel";
+import { STAGES, useAppStore, type Stage } from "./state/appStore";
 
 export function App() {
   return (
@@ -38,13 +40,21 @@ function TopBar() {
 
 function StagePanel() {
   const stage = useAppStore((s) => s.stage);
-  const info = STAGES.find((s) => s.id === stage) ?? STAGES[0]!;
   return (
     <aside className="panel">
+      {stage === "editor" ? <EditorPanel /> : stage === "run" ? <RunPanel /> : <PlaceholderPanel stage={stage} />}
+    </aside>
+  );
+}
+
+function PlaceholderPanel({ stage }: { stage: Stage }) {
+  const info = STAGES.find((s) => s.id === stage) ?? STAGES[0]!;
+  return (
+    <>
       <h1>{info.title}</h1>
       <p>{info.description}</p>
       <p className="badge">Coming in {info.milestone}</p>
-    </aside>
+    </>
   );
 }
 

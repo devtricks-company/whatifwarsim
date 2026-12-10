@@ -61,19 +61,21 @@ export function createViewer(container: HTMLElement): Viewer {
   return viewer;
 }
 
+/** Lon/lat on the globe under a screen position (terrain first, then the ellipsoid), or null when off the globe. */
+export function pickLonLat(viewer: Viewer, screenPosition: Cartesian2): { lon: number; lat: number } | null {
+  const { scene, camera } = viewer;
+  const ray = camera.getPickRay(screenPosition);
+  const hit = (ray && scene.globe.pick(ray, scene)) ?? camera.pickEllipsoid(screenPosition, scene.globe.ellipsoid);
+  if (!hit) return null;
+  const c = Cartographic.fromCartesian(hit);
+  return { lon: CesiumMath.toDegrees(c.longitude), lat: CesiumMath.toDegrees(c.latitude) };
+}
+
 /** Report the lon/lat under the mouse (null when off the globe). Returns a cleanup function. */
 export function trackCursor(viewer: Viewer, onMove: (p: { lon: number; lat: number } | null) => void): () => void {
   const handler = new ScreenSpaceEventHandler(viewer.scene.canvas);
   handler.setInputAction((movement: { endPosition: Cartesian2 }) => {
-    const { scene, camera } = viewer;
-    const ray = camera.getPickRay(movement.endPosition);
-    const hit = (ray && scene.globe.pick(ray, scene)) ?? camera.pickEllipsoid(movement.endPosition, scene.globe.ellipsoid);
-    if (!hit) {
-      onMove(null);
-      return;
-    }
-    const c = Cartographic.fromCartesian(hit);
-    onMove({ lon: CesiumMath.toDegrees(c.longitude), lat: CesiumMath.toDegrees(c.latitude) });
+    onMove(pickLonLat(viewer, movement.endPosition));
   }, ScreenSpaceEventType.MOUSE_MOVE);
   return () => handler.destroy();
 }

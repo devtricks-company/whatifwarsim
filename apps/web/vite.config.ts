@@ -21,6 +21,10 @@ export default defineConfig({
       ],
     }),
   ],
+  // Module workers (sim.worker.ts, bake.worker.ts) are built as ES modules.
+  worker: {
+    format: "es",
+  },
   server: {
     port: 5173,
     strictPort: true,
