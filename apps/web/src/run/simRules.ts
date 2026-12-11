@@ -27,6 +27,7 @@ import {
   TARGET_CLASSES,
   TERRAIN_KEYS,
   type AiModel,
+  type AiPosture,
   type AirModel,
   type CombatModel,
   type DetectionModel,
@@ -34,6 +35,7 @@ import {
   type FlightSpec,
   type NavalModel,
   type SensorSpec,
+  type SideId,
   type Signature,
   type SupplyModel,
   type UnitSpec,
@@ -114,19 +116,40 @@ const INDIRECT_KINDS = new Set(["mortar", "howitzer", "rocket-artillery"]);
 /** Weapon kinds fired as salvos of missiles that fly to the target (and can be shot down on the way). */
 const IN_FLIGHT_KINDS = new Set<string>(MISSILE_IN_FLIGHT_KINDS);
 
-/** The standard AI doctrine (a basic defence) as plain numbers, in metres. */
-export function aiModelFromRecords(input: unknown, id = STANDARD_RECORD): AiModel {
-  const r = AiRecord.array().parse(input).find((d) => d.id === id);
-  if (!r) throw new Error(`The data has no AI doctrine "${id}".`);
-  return {
-    thinkSeconds: r.thinkSeconds.value,
-    engageRadiusM: r.engageRadiusKm.value * 1000,
-    pursuitM: r.pursuitKm.value * 1000,
-    minAttackStrength: r.minAttackStrength.value,
-    maxAttackSuppression: r.maxAttackSuppression.value,
-    resupplyLevel: r.resupplyLevel.value,
-    postToleranceM: r.postToleranceKm.value * 1000,
-  };
+/** A doctrine the computer can play a side by: what the UI shows of it, and its plain numbers for the engine. */
+export interface DoctrineInfo {
+  id: string;
+  name: string;
+  posture: AiPosture;
+  /** One sentence on how it plays. */
+  summary: string;
+  model: AiModel;
+}
+
+/** Every AI doctrine in the data, in the order listed, with its numbers in metres. */
+export function aiDoctrinesFromRecords(input: unknown): DoctrineInfo[] {
+  return AiRecord.array()
+    .parse(input)
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      posture: r.posture,
+      summary: r.summary,
+      model: {
+        name: r.name,
+        posture: r.posture,
+        thinkSeconds: r.thinkSeconds.value,
+        engageRadiusM: r.engageRadiusKm.value * 1000,
+        pursuitM: r.pursuitKm.value * 1000,
+        minAttackStrength: r.minAttackStrength.value,
+        maxAttackSuppression: r.maxAttackSuppression.value,
+        resupplyLevel: r.resupplyLevel.value,
+        postToleranceM: r.postToleranceKm.value * 1000,
+        counterattackM: (r.counterattackKm?.value ?? 0) * 1000,
+        boundM: (r.boundKm?.value ?? 0) * 1000,
+        cohesionM: (r.cohesionKm?.value ?? 0) * 1000,
+      },
+    }));
 }
 
 /**
@@ -403,7 +426,21 @@ export const AIR_MODEL: AirModel = airModelFromRecords(airRecords);
 export const NAVAL_MODEL: NavalModel = navalModelFromRecords(navalRecords);
 
 /** How the computer plays a side, bundled with the app (packages/data/ai). */
-export const AI_MODEL: AiModel = aiModelFromRecords(aiRecords);
+export const AI_DOCTRINES: readonly DoctrineInfo[] = aiDoctrinesFromRecords(aiRecords);
+
+/** The doctrine each side starts with: the attacker attacks, the defender defends. */
+export const DEFAULT_DOCTRINE: Readonly<Record<SideId, string>> = { attacker: "deliberate-attack", defender: "positional-defence" };
+for (const [side, id] of Object.entries(DEFAULT_DOCTRINE)) {
+  if (!AI_DOCTRINES.some((d) => d.id === id)) throw new Error(`The data has no AI doctrine "${id}" for the ${side}.`);
+}
+
+/** The doctrine with this id; a doctrine the data no longer has gives the side's default. */
+export function doctrineFor(side: SideId, id: string | undefined): DoctrineInfo {
+  return AI_DOCTRINES.find((d) => d.id === id) ?? AI_DOCTRINES.find((d) => d.id === DEFAULT_DOCTRINE[side])!;
+}
+
+/** The defender's default doctrine: the engine's fallback for a side handed over without one. */
+export const AI_MODEL: AiModel = doctrineFor("defender", DEFAULT_DOCTRINE.defender).model;
 
 /** Everything the engine needs besides the world and the baked grid. */
 export const SIM_RULES: SimRules = {

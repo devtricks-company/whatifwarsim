@@ -135,6 +135,8 @@ interface ScenarioState {
   /** The country fighting on a side; null for none. */
   setSideCountry: (side: SideId, country: string | null) => void;
   setSideController: (side: SideId, controller: Controller) => void;
+  /** The AI doctrine the computer plays the side by (an id from packages/data/ai). */
+  setSideDoctrine: (side: SideId, doctrine: string) => void;
 
   /** Wait for a click on the globe to place a unit or airbase; any drawing in progress stops. */
   startPlacing: (placing: Placing) => void;
@@ -241,6 +243,7 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
 
   setSideCountry: (side, country) => set((s) => ({ sides: { ...s.sides, [side]: { ...s.sides[side], country } } })),
   setSideController: (side, controller) => set((s) => ({ sides: { ...s.sides, [side]: { ...s.sides[side], controller } } })),
+  setSideDoctrine: (side, doctrine) => set((s) => ({ sides: { ...s.sides, [side]: { ...s.sides[side], doctrine } } })),
 
   startPlacing: (placing) => set({ placing, forcesNotice: null, drawing: false, draftArea: null, drawingZone: null, draftZone: null }),
   cancelPlacing: () => set({ placing: null, forcesNotice: null }),

@@ -4,7 +4,7 @@ import { craftLiftT, heaviestPlatformT, isCarrier, roomAboardT, shipCarrying, un
 import { minefieldsToAvoid, minesAboard } from "../naval/mines";
 import { isShip } from "../naval/status";
 import { attackRangeM } from "../combat/strength";
-import { SIDES, type GeoPoint, type Order, type SideId, type SimContext, type SimEvent, type UnitState, type WorldState } from "../core/types";
+import { AI_POSTURES, SIDES, type AiModel, type GeoPoint, type Order, type SideId, type SimContext, type SimEvent, type UnitState, type WorldState } from "../core/types";
 import { cloneData, emit } from "../core/world";
 import { planRoute } from "../terrain/route";
 
@@ -65,13 +65,31 @@ export type UnitCommand =
  */
 export type Command =
   | UnitCommand
-  /** Hand a side to the computer (it starts giving orders at the next tick) or take it back. */
-  | { kind: "setAi"; side: SideId; enabled: boolean };
+  /**
+   * Hand a side to the computer (it starts giving orders at the next tick) or take it back. `doctrine`: how it is to
+   * play the side (the context's `ai` if left out); given for a side it already plays, it changes the doctrine.
+   */
+  | { kind: "setAi"; side: SideId; enabled: boolean; doctrine?: AiModel };
 
 /** Why the computer gave an order: logged with it, so the log can explain it. */
-export type AiReason = "withdraw" | "breakOff" | "engage" | "resupply" | "reload" | "rearm" | "sweep" | "return" | "patrol";
+export type AiReason =
+  | "withdraw"
+  | "breakOff"
+  | "engage"
+  | "resupply"
+  | "reload"
+  | "rearm"
+  | "sweep"
+  | "return"
+  | "patrol"
+  | "advance"
+  | "moveUp"
+  | "counterattack";
 
-/** Marks a command as the computer's: `about` is the other unit the reason refers to (a depot, a unit to resupply, a target). */
+/**
+ * Marks a command as the computer's: `about` is what the reason refers to: another unit (a depot, a unit to
+ * resupply, a target) or an objective (one to advance on or take back).
+ */
 export interface AiOrigin {
   by: "ai";
   reason: AiReason;
@@ -122,13 +140,16 @@ export interface TimedCommand {
  */
 export function applyCommand(world: WorldState, ctx: SimContext, command: Command, origin?: CommandOrigin): boolean {
   if (command.kind === "setAi") {
-    if (!SIDES.includes(command.side)) {
-      emit(world, "commandRejected", { command: cloneData(command), reason: `unknown side "${String(command.side)}"` });
+    const problem = !SIDES.includes(command.side) ? `unknown side "${String(command.side)}"` : command.doctrine ? doctrineProblem(command.doctrine) : null;
+    if (problem) {
+      emit(world, "commandRejected", { command: cloneData(command), reason: problem });
       return false;
     }
     emit(world, "command", { command: cloneData(command) });
+    const state = world.ai[command.side];
     if (!command.enabled) world.ai[command.side] = null;
-    else if (!world.ai[command.side]) world.ai[command.side] = { posts: {}, nextThink: world.tick };
+    else if (!state) world.ai[command.side] = { doctrine: cloneData(command.doctrine ?? ctx.ai), posts: {}, nextThink: world.tick };
+    else if (command.doctrine) state.doctrine = cloneData(command.doctrine);
     return true;
   }
   const unit = world.units.find((u) => u.id === command.unit);
@@ -141,6 +162,19 @@ export function applyCommand(world: WorldState, ctx: SimContext, command: Comman
   if (command.kind === "setOrders") unit.orders = [];
   for (const spec of command.orders) unit.orders.push(planOrder(world, ctx, unit, spec));
   return true;
+}
+
+/** Why the computer cannot play by a doctrine, or null if it can. */
+export function doctrineProblem(d: AiModel): string | null {
+  if (!AI_POSTURES.includes(d.posture)) return `unknown posture "${String(d.posture)}"`;
+  // A bound is only used on the attack, where it has to take the unit somewhere.
+  const positive = { thinkSeconds: d.thinkSeconds, engageRadiusM: d.engageRadiusM, ...(d.posture === "attack" && { boundM: d.boundM }) };
+  for (const [k, v] of Object.entries(positive)) if (!(Number.isFinite(v) && v > 0)) return `the doctrine's ${k} must be a positive number`;
+  const atLeastZero = { pursuitM: d.pursuitM, postToleranceM: d.postToleranceM, counterattackM: d.counterattackM, boundM: d.boundM, cohesionM: d.cohesionM };
+  for (const [k, v] of Object.entries(atLeastZero)) if (!(Number.isFinite(v) && v >= 0)) return `the doctrine's ${k} must be a number of at least 0`;
+  const shares = { minAttackStrength: d.minAttackStrength, maxAttackSuppression: d.maxAttackSuppression, resupplyLevel: d.resupplyLevel };
+  for (const [k, v] of Object.entries(shares)) if (!(Number.isFinite(v) && v >= 0 && v <= 1)) return `the doctrine's ${k} must be between 0 and 1`;
+  return null;
 }
 
 function unknownUnit(world: WorldState, id: string): string {

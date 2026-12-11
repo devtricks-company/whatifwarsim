@@ -5,6 +5,7 @@ import sensorRecords from "@whatifsim/data/sensors/generic.json";
 import { liftCapacityT, unitWeightT } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
 import {
+  AI_DOCTRINES,
   AI_MODEL,
   AIR_MODEL,
   COMBAT_MODEL,
@@ -73,8 +74,16 @@ describe("weapons and combat model from the data package", () => {
     expect(WEAPONS["generic-sam"]).toMatchObject({ minRangeM: 3000, maxRangeM: 40000, indirect: false });
   });
 
-  it("turns the standard AI doctrine into plain numbers, in metres", () => {
+  it("turns the AI doctrines into plain numbers, in metres; the defender's default is the engine's fallback", () => {
+    expect(AI_DOCTRINES.map((d) => `${d.id} ${d.posture}`)).toEqual([
+      "positional-defence defence",
+      "mobile-defence defence",
+      "deliberate-attack attack",
+      "rapid-advance attack",
+    ]);
     expect(AI_MODEL).toEqual({
+      name: "Positional defence",
+      posture: "defence",
       thinkSeconds: 60,
       engageRadiusM: 5000,
       pursuitM: 8000,
@@ -82,7 +91,12 @@ describe("weapons and combat model from the data package", () => {
       maxAttackSuppression: 0.25,
       resupplyLevel: 0.5,
       postToleranceM: 500,
+      counterattackM: 0,
+      boundM: 0,
+      cohesionM: 0,
     });
+    expect(AI_DOCTRINES.find((d) => d.id === "deliberate-attack")!.model).toMatchObject({ boundM: 2000, cohesionM: 1500, counterattackM: 0 });
+    expect(AI_DOCTRINES.find((d) => d.id === "mobile-defence")!.model).toMatchObject({ counterattackM: 15000, boundM: 0 });
     expect(SIM_RULES.ai).toBe(AI_MODEL);
   });
 

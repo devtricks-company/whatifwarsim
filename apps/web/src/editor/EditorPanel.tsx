@@ -2,7 +2,7 @@ import { bboxSizeKm, type BakeProgress, type BBox } from "@whatifsim/geo";
 import { SIDES, type SideId } from "@whatifsim/sim";
 import { useMemo, useState } from "react";
 import { formatHOffset } from "../run/format";
-import { UNIT_TEMPLATES } from "../run/simRules";
+import { AI_DOCTRINES, doctrineFor, UNIT_TEMPLATES } from "../run/simRules";
 import { COUNTRIES, countryName, SAMPLE_COUNTRIES, SIDE_ROLE, sideLabel } from "../scenario/countries";
 import { flightsAt, findUnit, templateLabel, unitKind, type UnitKind } from "../scenario/forces";
 import { inventoryLines, inventoryOf, moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
@@ -200,8 +200,9 @@ function SidesSection() {
         <SideFields key={side} side={side} />
       ))}
       <p className="hint">
-        The computer plays a basic defence for now: it holds its positions, engages enemies that come near, and keeps its units supplied. Either side can be
-        handed over or taken back during a run.
+        The computer plays a side by its doctrine: on the attack it goes for the objectives its side does not hold, in defence it holds its ground. It
+        gives orders only to units that have none left, so the opening orders and the Planner&apos;s phases still apply. Either side can be handed over or
+        taken back during a run. The doctrines are generic, not any country&apos;s.
       </p>
     </section>
   );
@@ -211,7 +212,15 @@ function SideFields({ side }: { side: SideId }) {
   const setup = useScenarioStore((s) => s.sides[side]);
   const setSideCountry = useScenarioStore((s) => s.setSideCountry);
   const setSideController = useScenarioStore((s) => s.setSideController);
+  const setSideDoctrine = useScenarioStore((s) => s.setSideDoctrine);
   const role = SIDE_ROLE[side];
+  const doctrine = doctrineFor(side, setup.doctrine);
+  // The posture that suits the side first.
+  const groups = (side === "attacker" ? (["attack", "defence"] as const) : (["defence", "attack"] as const)).map((posture) => ({
+    posture,
+    label: posture === "attack" ? "Attack: take the objectives" : "Defence: hold the ground",
+    doctrines: AI_DOCTRINES.filter((d) => d.posture === posture),
+  }));
   return (
     <div className="side-fields">
       <label className="field">
@@ -241,6 +250,21 @@ function SideFields({ side }: { side: SideId }) {
           </button>
         ))}
       </div>
+      <label className="field">
+        <span>{setup.controller === "computer" ? "Doctrine" : "Doctrine, if handed to the computer"}</span>
+        <select value={doctrine.id} onChange={(e) => setSideDoctrine(side, e.target.value)}>
+          {groups.map((g) => (
+            <optgroup key={g.posture} label={g.label}>
+              {g.doctrines.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <p className="hint">{doctrine.summary}</p>
     </div>
   );
 }

@@ -207,7 +207,7 @@ export interface SimSnapshot {
   /** Each side's picture of the enemy (fog of war), as of the latest scan. */
   contacts: Record<SideId, Contact[]>;
   /** Which sides the computer plays. */
-  ai: Record<SideId, boolean>;
+  ai: Record<SideId, string | null>;
 }
 
 /** Messages from the simulation worker to the UI. */

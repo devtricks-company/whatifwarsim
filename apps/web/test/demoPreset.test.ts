@@ -1,8 +1,8 @@
 import { cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
-import { commandsFromEvents, distanceM, embarkedWeightT, liftCapacityT, runTicks, SYSTEMS, type SimContext } from "@whatifsim/sim";
+import { commandsFromEvents, distanceM, embarkedWeightT, liftCapacityT, runTicks, step, SYSTEMS, type SimContext } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
 import { buildWorld, DEFAULT_DEMO_AREA, demoScenario, highGround, largestSea, nearestLand, nearestOpenWater } from "../src/scenario";
-import { SIM_RULES } from "../src/run/simRules";
+import { doctrineFor, SIM_RULES } from "../src/run/simRules";
 
 /** The demo area as a grid with sea along the north, south and west edges. */
 function coastalGrid(): TheaterGrid {
@@ -253,12 +253,35 @@ describe("demo preset", () => {
   it("hands the defender to the computer, which pulls its broken units back to the depot", () => {
     const ctx = { grid: null, ...SIM_RULES };
     const world = demoWorld(ctx);
-    expect(world.ai).toEqual({ attacker: null, defender: { posts: {}, nextThink: 0 } });
-    expect(commandsFromEvents(world.events)[0]).toEqual({ tick: 0, command: { kind: "setAi", side: "defender", enabled: true } });
+    const doctrine = doctrineFor("defender", "positional-defence").model;
+    expect(world.ai).toEqual({ attacker: null, defender: { doctrine, posts: {}, nextThink: 0 } });
+    expect(commandsFromEvents(world.events)[0]).toEqual({ tick: 0, command: { kind: "setAi", side: "defender", enabled: true, doctrine } });
     runTicks(world, SYSTEMS, ctx, (3 * 3600) / world.tickSeconds);
     const withdrawn = world.events.filter((e) => e.type === "command" && e.payload?.by === "ai" && e.payload.reason === "withdraw");
     expect(withdrawn.length).toBeGreaterThan(0);
     for (const e of withdrawn) expect(e.payload!.about).toBe("d-depot");
+  });
+
+  it("lets the computer play the attacker too: with no plan, its attack takes both objectives and wins, faster when it is rapid", () => {
+    const ctx = { grid: null, ...SIM_RULES };
+    const run = (doctrine: string) => {
+      const s = demoScenario(null);
+      s.sides.attacker = { ...s.sides.attacker, controller: "computer", doctrine };
+      s.phases = [];
+      for (const u of s.units) if (u.side === "attacker") u.orders = [];
+      const world = buildWorld(s, ctx);
+      while (world.time < 8 * 3600 && !world.victory!.outcome) step(world, SYSTEMS, ctx);
+      const advances = world.events.filter((e) => e.type === "command" && e.payload?.by === "ai" && e.payload.reason === "advance");
+      return { outcome: world.victory!.outcome, advances: advances.length, firstOn: advances[0]?.payload!.about };
+    };
+    const deliberate = run("deliberate-attack");
+    expect(deliberate.outcome).toMatchObject({ winner: "attacker", reason: "held" });
+    // It goes first for Objective A, on the defender's infantry, the nearer of the two.
+    expect(deliberate.firstOn).toBe("obj-1");
+    const rapid = run("rapid-advance");
+    expect(rapid.outcome).toMatchObject({ winner: "attacker", reason: "held" });
+    expect(rapid.advances).toBeLessThan(deliberate.advances);
+    expect(rapid.outcome!.time).toBeLessThan(deliberate.outcome!.time);
   });
 
   it("puts the defenders within range of the attacker's artillery", () => {

@@ -1,5 +1,6 @@
 import { SIDES, type OrderSpec, type PhaseStart } from "@whatifsim/sim";
 import { formatHOffset } from "../run/format";
+import { doctrineFor } from "../run/simRules";
 import { SIDE_ROLE, sideLabel } from "../scenario/countries";
 import { allUnits, unitKind } from "../scenario/forces";
 import { earlierPhases, ordersText, phasesOf, startText } from "../scenario/phases";
@@ -71,8 +72,8 @@ function SidePicker() {
       </div>
       {sides[side].controller === "computer" && (
         <p className="hint">
-          The computer plays the {SIDE_ROLE[side].toLowerCase()}: its plan still gives the orders below, and the computer gives its own to units with none
-          left, or to keep its defence together.
+          The computer plays the {SIDE_ROLE[side].toLowerCase()} ({doctrineFor(side, sides[side].doctrine).name}): the plan still gives the orders below,
+          and the computer gives its own to units with none left, or to pull back units that chase too far.
         </p>
       )}
     </section>

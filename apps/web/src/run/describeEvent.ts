@@ -42,6 +42,12 @@ function describeAiOrder(unit: string, reason: string, about: string): string {
       return `${unit} returns to its position`;
     case "patrol":
       return `${unit} sent on patrol`;
+    case "advance":
+      return `${unit} advances on ${about}`;
+    case "moveUp":
+      return `${unit} moves up to keep ${about} in range`;
+    case "counterattack":
+      return `${unit} counterattacks to take back ${about}`;
     default:
       return `${unit} given new orders`;
   }
@@ -54,7 +60,10 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
   switch (e.type) {
     case "command": {
       const c = p.command as Command;
-      if (c.kind === "setAi") return c.enabled ? `${sideName(c.side)} handed to the computer` : `${sideName(c.side)} taken over by the player`;
+      if (c.kind === "setAi") {
+        if (!c.enabled) return `${sideName(c.side)} taken over by the player`;
+        return `${sideName(c.side)} handed to the computer${c.doctrine ? ` (${c.doctrine.name})` : ""}`;
+      }
       if (p.by === "ai") return describeAiOrder(nameOf(c.unit), String(p.reason), nameOf(p.about));
       if (p.by === "plan") return `${nameOf(c.unit)} sets off on its planned orders`;
       const attack = c.orders.find((o) => o.kind === "attack");

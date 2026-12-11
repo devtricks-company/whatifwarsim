@@ -13,6 +13,8 @@ export interface SideSetup {
   country: string | null;
   /** Who gives its orders from H-hour. Either side can be handed over or taken back during a run. */
   controller: Controller;
+  /** Id of the AI doctrine the computer plays it by (packages/data/ai), whenever it plays it. */
+  doctrine: string;
 }
 
 /** A land unit that starts aboard a landing ship or transport helicopters. */

@@ -15,7 +15,7 @@ A web platform for real-world military **what-if** scenarios. Pick a region on a
 
 1. **Editor:** draw the target area, adjust the wider theater, choose sides, allocate forces (with arrival times), set objectives.
 2. **Planner:** give orders and arrange them into phases.
-3. **Run:** watch at sped-up time; pause at any moment to change orders. A computer opponent plays the other side.
+3. **Run:** watch at sped-up time; pause at any moment to change orders. The computer can play either side, or both, by an attack or a defence doctrine.
 4. **Report:** losses, area control over time, and odds across many runs.
 
 ## Project layout

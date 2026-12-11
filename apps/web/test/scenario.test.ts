@@ -1,7 +1,7 @@
 import { TerrainClass, type BBox, type TheaterGrid } from "@whatifsim/geo";
 import { hashState, runTicks, SYSTEMS } from "@whatifsim/sim";
 import { beforeEach, describe, expect, it } from "vitest";
-import { SIM_RULES } from "../src/run/simRules";
+import { doctrineFor, SIM_RULES } from "../src/run/simRules";
 import { buildWorld, COUNTRIES, country, countryName, demoScenario, sideLabel, type Scenario } from "../src/scenario";
 import { scenarioOf, useScenarioStore } from "../src/state/scenarioStore";
 
@@ -30,12 +30,19 @@ describe("countries", () => {
 });
 
 describe("building a run's world from a scenario", () => {
-  it("gives the computer the sides it plays, and nothing else", () => {
+  it("gives the computer the sides it plays, by their doctrines, and nothing else", () => {
     const scenario = demoScenario(null);
-    expect(buildWorld(scenario, ctx).ai).toEqual({ attacker: null, defender: { posts: {}, nextThink: 0 } });
+    const positional = doctrineFor("defender", "positional-defence").model;
+    expect(buildWorld(scenario, ctx).ai).toEqual({ attacker: null, defender: { doctrine: positional, posts: {}, nextThink: 0 } });
     scenario.sides.attacker.controller = "computer";
+    scenario.sides.attacker.doctrine = "rapid-advance";
     scenario.sides.defender.controller = "player";
-    expect(buildWorld(scenario, ctx).ai).toEqual({ attacker: { posts: {}, nextThink: 0 }, defender: null });
+    const rapid = doctrineFor("attacker", "rapid-advance").model;
+    expect(rapid).toMatchObject({ name: "Rapid advance", posture: "attack" });
+    expect(buildWorld(scenario, ctx).ai).toEqual({ attacker: { doctrine: rapid, posts: {}, nextThink: 0 }, defender: null });
+    // A doctrine the data no longer has: the side's default.
+    scenario.sides.attacker.doctrine = "gone";
+    expect(buildWorld(scenario, ctx).ai.attacker!.doctrine.name).toBe("Deliberate attack");
   });
 
   it("gives each unit its orders for H-hour, and logs the ones the engine refuses", () => {
@@ -98,18 +105,26 @@ describe("scenario store: sides and forces", () => {
 
   it("starts with the demo's sides and forces in central Crete", () => {
     const s = useScenarioStore.getState();
-    expect(s.sides).toEqual({ attacker: { country: null, controller: "player" }, defender: { country: null, controller: "computer" } });
+    expect(s.sides).toEqual({
+      attacker: { country: null, controller: "player", doctrine: "deliberate-attack" },
+      defender: { country: null, controller: "computer", doctrine: "positional-defence" },
+    });
     expect(s.units).toEqual(demoScenario(null).units);
     expect(scenarioOf(s)).toEqual({ ...demoScenario(null), marginKm: s.marginKm });
   });
 
-  it("sets each side's country and who plays it", () => {
+  it("sets each side's country, who plays it and the computer's doctrine for it", () => {
     const s = useScenarioStore.getState();
     s.setSideCountry("attacker", "GRC");
     s.setSideController("defender", "player");
     s.setSideCountry("defender", "TUR");
     s.setSideCountry("attacker", null);
-    expect(useScenarioStore.getState().sides).toEqual({ attacker: { country: null, controller: "player" }, defender: { country: "TUR", controller: "player" } });
+    s.setSideDoctrine("attacker", "rapid-advance");
+    s.setSideDoctrine("defender", "mobile-defence");
+    expect(useScenarioStore.getState().sides).toEqual({
+      attacker: { country: null, controller: "player", doctrine: "rapid-advance" },
+      defender: { country: "TUR", controller: "player", doctrine: "mobile-defence" },
+    });
   });
 
   it("places the demo forces again in a new target area, and on the baked terrain once it is current", () => {

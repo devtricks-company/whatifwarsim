@@ -1,11 +1,14 @@
 /**
- * The computer opponent. A side handed to it with a `setAi` command is
- * reviewed every `thinkSeconds` by the `ai` system (src/systems/ai.ts).
+ * The computer player. A side handed to it with a `setAi` command, with a
+ * doctrine, is reviewed every `thinkSeconds` by the `ai` system
+ * (src/systems/ai.ts).
  *
- * Milestone 2: a basic defence (defence.ts): hold posts, engage enemies that
- * come near, fall back when broken, keep units supplied.
- * Milestone 4: attacker and defender doctrines per role and country.
+ * review.ts: the review, shared by both postures: hold posts, engage enemies
+ * that come near, fall back when broken, keep units supplied. In defence it
+ * may also counterattack lost objectives; on the attack (attack.ts) it goes
+ * after the objectives its side does not hold, a bound at a time.
  *
- * AI decisions are issued as ordinary orders, so they are deterministic and replayable.
+ * Its decisions are issued as ordinary orders, so they are deterministic and replayable.
  */
-export { reviewDefence } from "./defence";
+export { reviewSide } from "./review";
+export { isArtillery, isManoeuvre, planAttack, type AttackPlan } from "./attack";

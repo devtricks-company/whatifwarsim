@@ -75,7 +75,7 @@ describe("handing a side to the computer", () => {
     const w = createWorld({ seed: 1, units: [defender("d1", km(0)), defender("d2", km(1)), landUnit("a", km(20), { elements: [tanks(1)] })] });
     applyCommand(w, ctx, { kind: "setOrders", unit: "d2", orders: [{ kind: "move", to: km(2) }] });
     expect(handOver(w)).toBe(true);
-    expect(w.ai.defender).toEqual({ posts: {}, nextThink: 0 });
+    expect(w.ai.defender).toEqual({ doctrine: TEST_AI, posts: {}, nextThink: 0 });
     runTicks(w, SYSTEMS, ctx, 1);
     expect(w.ai.defender!.posts).toEqual({ d1: km(0), d2: km(2) });
     expect(w.ai.defender!.nextThink).toBe(REVIEW);

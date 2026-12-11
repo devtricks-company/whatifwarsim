@@ -222,7 +222,7 @@ function post(): void {
       newEvents,
       paths,
       contacts: world.contacts,
-      ai: { attacker: world.ai.attacker !== null, defender: world.ai.defender !== null },
+      ai: { attacker: world.ai.attacker?.doctrine.name ?? null, defender: world.ai.defender?.doctrine.name ?? null },
     },
   });
 }

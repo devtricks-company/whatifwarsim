@@ -225,8 +225,14 @@ export interface SupplyModel {
   maxSuppression: number;
 }
 
-/** How the computer plays a side (a basic defence), as plain numbers (from the data package's AiDoctrine). */
+/** What the computer sets out to do with a side: hold its ground, or take the objectives it does not hold. */
+export type AiPosture = "defence" | "attack";
+export const AI_POSTURES: readonly AiPosture[] = ["defence", "attack"];
+
+/** A doctrine: how the computer plays a side, as plain numbers (from the data package's AiDoctrine). */
 export interface AiModel {
+  name: string;
+  posture: AiPosture;
   /** How often it reviews its units and gives orders, seconds. */
   thinkSeconds: number;
   /** A unit goes after an enemy it can see this close to its post, metres. */
@@ -241,10 +247,18 @@ export interface AiModel {
   resupplyLevel: number;
   /** A unit further than this from its post is sent back when it has nothing else to do, metres. */
   postToleranceM: number;
+  /** Defence: units posted within this distance of an objective the enemy has taken are posted to it, to take it back, metres; 0: none are. */
+  counterattackM: number;
+  /** Attack: how far a unit moves forward at a time before it halts and looks again, metres. */
+  boundM: number;
+  /** Attack: a unit this much nearer the target than the middle of the force waits for the others, metres. */
+  cohesionM: number;
 }
 
 /** The computer's memory for a side it plays. */
 export interface SideAi {
+  /** The doctrine it plays the side by. */
+  doctrine: AiModel;
   /**
    * Where each of its units belongs, by unit id: where it stood (or was
    * headed) when the computer took it over; for a flight, where it patrols.

@@ -165,7 +165,7 @@ describe("problems with the forces", () => {
   });
 
   it("flags a side that fields more than its country owns", () => {
-    const sides = { attacker: { country: "XSB", controller: "player" as const }, defender: { country: "XSA", controller: "computer" as const } };
+    const sides = { attacker: { ...scenario.sides.attacker, country: "XSB" }, defender: { ...scenario.sides.defender, country: "XSA" } };
     expect(forceProblems({ ...scenario, sides }, grid).map((p) => p.message)).toEqual([
       "The attacker's forces use 4 × Generic attack aircraft; Sample Country B has 0.",
       "The attacker's forces use 2 × Generic landing ship; Sample Country B has 0.",

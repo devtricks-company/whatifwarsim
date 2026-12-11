@@ -1,6 +1,7 @@
 import type { BBox, TheaterGrid } from "@whatifsim/geo";
 import { distanceM, interpolateGreatCircle, SIDES, type GeoPoint, type SideId } from "@whatifsim/sim";
 import { deriveTheater, MARGIN_KM } from "../editor/targetArea";
+import { DEFAULT_DOCTRINE } from "../run/simRules";
 import { highGround, largestSea, nearestCoast, nearestLand, nearestOpenWater } from "./placement";
 import {
   AT_H_HOUR,
@@ -22,7 +23,10 @@ export const DEMO_SEED = 1;
 
 /** Sides with no country; the player gives the attacker's orders and the computer the defender's. */
 export function demoSides(): Record<SideId, SideSetup> {
-  return { attacker: { country: null, controller: "player" }, defender: { country: null, controller: "computer" } };
+  return {
+    attacker: { country: null, controller: "player", doctrine: DEFAULT_DOCTRINE.attacker },
+    defender: { country: null, controller: "computer", doctrine: DEFAULT_DOCTRINE.defender },
+  };
 }
 
 /** The demo preset as a whole scenario: its sides, forces and deploy zones in `area` (central Crete if null), on `grid`. */

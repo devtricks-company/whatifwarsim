@@ -524,30 +524,54 @@ export const SupplyModel = z.object({
 });
 export type SupplyModel = z.infer<typeof SupplyModel>;
 
+/** What the computer sets out to do with a side: hold its ground, or take the objectives it does not hold. */
+export const AiPosture = z.enum(["defence", "attack"]);
+export type AiPosture = z.infer<typeof AiPosture>;
+
 /**
- * How the computer plays a side. For now one posture, a basic defence: each
- * unit holds a post, engages enemies that come near it, falls back when
- * broken, and supply units keep the others going.
+ * A doctrine: how the computer plays a side. Both postures share the basics:
+ * each unit holds a post, engages enemies that come near it, falls back when
+ * broken, and supply units keep the others going. In defence, units near an
+ * objective the enemy has taken may counterattack it; on the attack, the
+ * force advances by bounds on the objectives its side does not hold.
  */
-export const AiDoctrine = z.object({
-  id: Id,
-  name: z.string().min(1),
-  /** How often the computer reviews its units and gives orders, seconds. */
-  thinkSeconds: sourced(z.number().positive()),
-  /** A unit goes after an enemy it can see this close to its post, km. */
-  engageRadiusKm: sourced(z.number().positive()),
-  /** A unit breaks off an attack whose target is further than this from its post, km. */
-  pursuitKm: sourced(z.number().positive()),
-  /** Share of its platforms a unit needs left to go on the attack. */
-  minAttackStrength: Fraction,
-  /** Suppression above which a unit stays where it is instead of attacking. */
-  maxAttackSuppression: Fraction,
-  /** Share of full fuel or of any weapon's ammunition below which a unit is sent supplies. */
-  resupplyLevel: Fraction,
-  /** A unit further than this from its post is sent back to it when it has nothing else to do, km. */
-  postToleranceKm: sourced(z.number().positive()),
-  ...recordMeta,
-}).refine((d) => d.pursuitKm.value >= d.engageRadiusKm.value, { message: "pursuitKm must be ≥ engageRadiusKm", path: ["pursuitKm"] });
+export const AiDoctrine = z
+  .object({
+    id: Id,
+    name: z.string().min(1),
+    posture: AiPosture,
+    /** One sentence on how it plays, shown where the doctrine is chosen. */
+    summary: z.string().min(1),
+    /** How often the computer reviews its units and gives orders, seconds. */
+    thinkSeconds: sourced(z.number().positive()),
+    /** A unit goes after an enemy it can see this close to its post, km. */
+    engageRadiusKm: sourced(z.number().positive()),
+    /** A unit breaks off an attack whose target is further than this from its post, km. */
+    pursuitKm: sourced(z.number().positive()),
+    /** Share of its platforms a unit needs left to go on the attack. */
+    minAttackStrength: Fraction,
+    /** Suppression above which a unit stays where it is instead of attacking. */
+    maxAttackSuppression: Fraction,
+    /** Share of full fuel or of any weapon's ammunition below which a unit is sent supplies. */
+    resupplyLevel: Fraction,
+    /** A unit further than this from its post is sent back to it when it has nothing else to do, km. */
+    postToleranceKm: sourced(z.number().positive()),
+    /** Defence only: units posted within this distance of an objective the enemy has taken go to take it back, km; 0: none do. */
+    counterattackKm: sourced(z.number().nonnegative()).optional(),
+    /** Attack only: how far a unit moves forward at a time before it halts and looks again, km. */
+    boundKm: sourced(z.number().positive()).optional(),
+    /** Attack only: a unit this much nearer the target than the middle of the force waits for the others, km. */
+    cohesionKm: sourced(z.number().nonnegative()).optional(),
+    ...recordMeta,
+  })
+  .refine((d) => d.pursuitKm.value >= d.engageRadiusKm.value, { message: "pursuitKm must be ≥ engageRadiusKm", path: ["pursuitKm"] })
+  .superRefine((d, ctx) => {
+    const attack = d.posture === "attack";
+    const needs = attack ? (["boundKm", "cohesionKm"] as const) : (["counterattackKm"] as const);
+    const forbids = attack ? (["counterattackKm"] as const) : (["boundKm", "cohesionKm"] as const);
+    for (const k of needs) if (d[k] === undefined) ctx.addIssue({ code: "custom", message: `a doctrine in ${d.posture} needs ${k}`, path: [k] });
+    for (const k of forbids) if (d[k] !== undefined) ctx.addIssue({ code: "custom", message: `${k} is only for doctrines in ${attack ? "defence" : "attack"}`, path: [k] });
+  });
 export type AiDoctrine = z.infer<typeof AiDoctrine>;
 
 export const CountryInventory = z.object({

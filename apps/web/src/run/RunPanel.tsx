@@ -12,7 +12,7 @@ import { formatSensors } from "./sensorView";
 import { formatHOffset, formatLatLon, formatMissiles, formatMobility, formatSimTime } from "./format";
 import { holderText, outcomeText, victoryProgress } from "./objectives";
 import { formatCargo, formatFuel, isFixed, resupplyText } from "./supply";
-import { PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
+import { AI_DOCTRINES, doctrineFor, PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
 import { simClient } from "./simClient";
 import { TimeControls } from "./TimeControls";
 import type { PhaseView } from "../workers/protocol";
@@ -84,6 +84,12 @@ export function RunPanel() {
   );
 }
 
+/** "Deliberate attack. The force advances …": the doctrine the computer plays a side by, from its name. */
+function doctrineSummary(name: string): string {
+  const d = AI_DOCTRINES.find((x) => x.name === name);
+  return d ? `${d.name}. ${d.summary}` : name;
+}
+
 /** Who plays each side; either side can be handed to the computer and taken back at any time. */
 function Sides() {
   const ai = useRunStore((s) => s.snapshot?.ai);
@@ -95,21 +101,22 @@ function Sides() {
         {SIDES.map((side) => (
           <Fragment key={side}>
             <dt>{sideLabel(side, sides[side])}</dt>
-            <dd>{ai?.[side] ? "The computer (basic defence)" : "You"}</dd>
+            <dd>{ai?.[side] ? `The computer (${ai[side]})` : "You"}</dd>
           </Fragment>
         ))}
       </dl>
       <div className="row">
         {SIDES.map((side) => {
-          const byComputer = ai?.[side] ?? false;
+          const byComputer = Boolean(ai?.[side]);
           const role = SIDE_ROLE[side].toLowerCase();
+          const doctrine = doctrineFor(side, sides[side].doctrine);
           return (
             <button
               key={side}
               type="button"
               className="btn"
-              onClick={() => simClient.command({ kind: "setAi", side, enabled: !byComputer })}
-              title={byComputer ? `Give the ${role}'s orders yourself from now on` : `Let the computer give the ${role}'s orders from now on`}
+              onClick={() => simClient.command(byComputer ? { kind: "setAi", side, enabled: false } : { kind: "setAi", side, enabled: true, doctrine: doctrine.model })}
+              title={byComputer ? `Give the ${role}'s orders yourself from now on` : `Let the computer give the ${role}'s orders from now on (${doctrine.name})`}
             >
               {byComputer ? `Take over the ${role}` : `Hand the ${role} to the computer`}
             </button>
@@ -117,12 +124,18 @@ function Sides() {
         })}
       </div>
       {ai && SIDES.some((side) => ai[side]) && (
-        <p className="hint">
-          The computer plays a basic defence. Each of its units holds its position and fires on what its side sees. One that cannot reach an enemy it sees
-          within {SIM_RULES.ai.engageRadiusM / 1000} km of its position moves out to engage it, but never chases beyond {SIM_RULES.ai.pursuitM / 1000} km;
-          artillery stays put. Broken units fall back to a depot, and supply units are sent to units running short. The computer knows only what its side
-          has spotted, and reviews its units every {Math.round(SIM_RULES.ai.thinkSeconds)} s.
-        </p>
+        <div className="hint">
+          {SIDES.filter((side) => ai[side]).map((side) => (
+            <p key={side}>
+              {SIDE_ROLE[side]}: {doctrineSummary(ai[side]!)}
+            </p>
+          ))}
+          <p>
+            Either way, broken units fall back to a depot, supply units are sent to units running short, and artillery and air defence fire from where they
+            stand. The computer knows only what its side has spotted, and gives orders only to units that have none left, so the plan&apos;s phases still
+            apply.
+          </p>
+        </div>
       )}
     </section>
   );
@@ -306,7 +319,7 @@ function SelectedUnit() {
   const f = unit.flight;
   const fixed = isFixed(unit);
   const ship = unit.mobility === "sea";
-  const byComputer = ai?.[unit.side] ?? false;
+  const byComputer = Boolean(ai?.[unit.side]);
   const sideName = SIDE_ROLE[unit.side].toLowerCase();
   const fuel = formatFuel(unit);
   const cargo = formatCargo(unit);
@@ -631,11 +644,13 @@ function EventLog() {
   const allEvents = useRunStore((s) => s.log);
   const known = useRunStore((s) => s.knownUnits);
   const view = useRunStore((s) => s.view);
+  const objectives = useRunStore((s) => s.snapshot?.objectives);
   const log = view === "all" ? allEvents : allEvents.filter((e) => eventInView(e, view, (id) => known[String(id)]?.side));
   if (allEvents.length === 0) return null;
+  // Units, and the objectives the computer's orders can be about.
   const nameOf = (id: unknown) => {
     const u = known[String(id)];
-    return u ? nameInView(view, u) : String(id);
+    return u ? nameInView(view, u) : (objectives?.find((o) => o.id === id)?.name ?? String(id));
   };
   // A side's log does not name the enemy unit that fired on it: it may never have been seen.
   const shooterKnown = (id: unknown) => view === "all" || known[String(id)]?.side === view;
