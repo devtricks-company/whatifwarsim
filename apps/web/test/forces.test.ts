@@ -1,4 +1,4 @@
-import { cellIndexAt, TerrainClass, type BBox, type TheaterGrid } from "@whatifsim/geo";
+import { cellIndexAt, TerrainClass } from "@whatifsim/geo";
 import { beforeEach, describe, expect, it } from "vitest";
 import { deriveTheater } from "../src/editor/targetArea";
 import {
@@ -21,32 +21,7 @@ import {
   type ScenarioUnit,
 } from "../src/scenario";
 import { theaterBox, useScenarioStore } from "../src/state/scenarioStore";
-
-/** A grid over `bbox`, 40 × 15 cells, with sea along its north, south and west edges (rows 0–3 and 11–14, columns 0–4). */
-function coastalGrid(bbox: BBox = DEFAULT_DEMO_AREA): TheaterGrid {
-  const cols = 40;
-  const rows = 15;
-  const terrain = Array.from({ length: cols * rows }, (_, i) => {
-    const c = i % cols;
-    const r = Math.floor(i / cols);
-    return r < 4 || r > 10 || c < 5 ? TerrainClass.Water : TerrainClass.Open;
-  }) as TerrainClass[];
-  return {
-    bbox: { ...bbox },
-    cols,
-    rows,
-    cellSizeM: 1800,
-    terrain,
-    road: new Array<number>(cols * rows).fill(0),
-    elevation: new Array<number>(cols * rows).fill(10),
-    attribution: [],
-  };
-}
-
-/** Centre of a cell of a 40 × 15 grid over `bbox`. */
-function cell(col: number, row: number, bbox: BBox = DEFAULT_DEMO_AREA) {
-  return { lon: bbox.west + ((col + 0.5) / 40) * (bbox.east - bbox.west), lat: bbox.north - ((row + 0.5) / 15) * (bbox.north - bbox.south) };
-}
+import { cell, coastalGrid } from "./fixtures";
 
 const unit = (units: readonly ScenarioUnit[], id: string) => units.find((u) => u.id === id)!;
 
@@ -114,8 +89,8 @@ describe("placing a unit", () => {
     expect(spotFor("generic-frigate", cell(20, 1), null).ok).toBe(false);
   });
 
-  it("bases a flight wherever it is put", () => {
-    expect(spotFor("generic-fighter-flight", cell(20, 0), grid)).toEqual({ ok: true, position: cell(20, 0) });
+  it("does not put a flight on the map: it goes to an airbase", () => {
+    expect(spotFor("generic-fighter-flight", cell(20, 7), grid)).toEqual({ ok: false, reason: "Flights are based at an airbase: click one of the side's airbases." });
   });
 });
 

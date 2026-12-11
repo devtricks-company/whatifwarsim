@@ -1,13 +1,14 @@
 import { bboxSizeKm, type BakeProgress, type BBox } from "@whatifsim/geo";
 import { SIDES, type OrderSpec, type SideId } from "@whatifsim/sim";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { formatHOffset } from "../run/format";
 import { UNIT_TEMPLATES } from "../run/simRules";
 import { COUNTRIES, countryName, SAMPLE_COUNTRIES, SIDE_ROLE, sideLabel } from "../scenario/countries";
-import { findUnit, templateLabel, unitKind, type UnitKind } from "../scenario/forces";
+import { flightsAt, findUnit, templateLabel, unitKind, type UnitKind } from "../scenario/forces";
 import { inventoryLines, inventoryOf, moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
 import { MIN_SEA_KM2 } from "../scenario/placement";
-import type { Controller, ScenarioUnit } from "../scenario/types";
-import { currentGrid, useForceProblems, useScenarioStore } from "../state/scenarioStore";
+import { AT_H_HOUR, type Availability, type Controller, type ScenarioAirbase, type ScenarioUnit } from "../scenario/types";
+import { currentGrid, useForceProblems, useScenarioStore, type Placing } from "../state/scenarioStore";
 import { bakeClient } from "./bakeClient";
 import { formatKm, MARGIN_KM } from "./targetArea";
 import { cssColor, TERRAIN_LEGEND } from "./terrainColors";
@@ -25,7 +26,7 @@ export function EditorPanel() {
       <TerrainSection />
       <SidesSection />
       <ForcesSection />
-      <p className="badge">Bases, arrival times and objectives: milestone 4</p>
+      <p className="badge">Objectives: milestone 4</p>
     </>
   );
 }
@@ -254,8 +255,9 @@ function ForcesSection() {
         {forcesFrom === "demo"
           ? `The demo forces: they are placed again whenever the target area or the terrain changes, with ships when the baked theater has a sea of at least ${MIN_SEA_KM2} km². `
           : ""}
-        Add units from each side&apos;s inventory, then click inside its deploy zone (its shaded box on the globe) to place them. A land unit clicked onto a
-        friendly landing ship or transport helicopter flight starts aboard.
+        Add units from each side&apos;s inventory, then click inside its deploy zone (its shaded box on the globe) to place them. Flights are based at an
+        airbase: add the side&apos;s airbases first, then click one to base a flight there. A land unit clicked onto a friendly landing ship or transport
+        helicopter flight starts aboard. Each unit is in place and ready at H-hour unless you set it to be ready, or to arrive, later.
         {onTerrain ? "" : " Until the terrain is baked, the editor cannot tell land from sea: bake it to keep land units on land and ships on the water."}
       </p>
       <div className="row">
@@ -292,25 +294,43 @@ function ForcesSection() {
   );
 }
 
-/** What the globe is waiting for while a unit is being placed. */
+/** What the globe is waiting for while a unit or airbase is being placed. */
 function PlacingHint() {
   const placing = useScenarioStore((s) => s.placing);
   const units = useScenarioStore((s) => s.units);
-  if (!placing) return null;
-  const moving = placing.kind === "move" ? findUnit(units, placing.unit) : undefined;
-  const side = placing.kind === "new" ? placing.side : moving?.side;
-  if (!side) return null;
-  const what = placing.kind === "new" ? `a new ${templateLabel(placing.template).toLowerCase()}` : moving!.unit.name;
+  const airbases = useScenarioStore((s) => s.airbases);
+  const text = placing ? placingText(placing, units, airbases) : null;
+  if (!text) return null;
   return (
     <div className="placing" role="status">
-      <p>
-        Click inside the {SIDE_ROLE[side].toLowerCase()}&apos;s deploy zone to place {what}. Esc cancels.
-      </p>
+      <p>{text} Esc cancels.</p>
       <button type="button" className="btn" onClick={useScenarioStore.getState().cancelPlacing}>
         Cancel
       </button>
     </div>
   );
+}
+
+function placingText(placing: Placing, units: readonly ScenarioUnit[], airbases: readonly ScenarioAirbase[]): string | null {
+  if (placing.kind === "newAirbase") return `Click on land inside the ${SIDE_ROLE[placing.side].toLowerCase()}'s deploy zone to place a new airbase.`;
+  if (placing.kind === "moveAirbase") {
+    const base = airbases.find((b) => b.id === placing.airbase);
+    if (!base) return null;
+    const flights = flightsAt(units, base.id).length;
+    return `Click on land inside the ${SIDE_ROLE[base.side].toLowerCase()}'s deploy zone to move ${base.name}${flights > 0 ? ` (its ${plural(flights, "flight")} go with it)` : ""}.`;
+  }
+  const moving = placing.kind === "move" ? findUnit(units, placing.unit) : undefined;
+  const side = placing.kind === "new" ? placing.side : moving?.side;
+  if (!side) return null;
+  const template = placing.kind === "new" ? placing.template : moving!.unit.template;
+  const what = placing.kind === "new" ? `a new ${templateLabel(placing.template).toLowerCase()}` : moving!.unit.name;
+  const role = SIDE_ROLE[side].toLowerCase();
+  if (unitKind(template) === "flight") return `Click one of the ${role}'s airbases to base ${what} there.`;
+  return `Click inside the ${role}'s deploy zone to place ${what}.`;
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 const KIND_GROUPS: { label: string; kinds: UnitKind[] }[] = [
@@ -323,6 +343,8 @@ const KIND_GROUPS: { label: string; kinds: UnitKind[] }[] = [
 function SideForces({ side }: { side: SideId }) {
   const setup = useScenarioStore((s) => s.sides[side]);
   const allUnits = useScenarioStore((s) => s.units);
+  const allAirbases = useScenarioStore((s) => s.airbases);
+  const airbases = allAirbases.filter((b) => b.side === side);
   const drawingZone = useScenarioStore((s) => s.drawingZone === side);
   const onTerrain = useScenarioStore((s) => currentGrid(s) !== null);
   const { startPlacing, startZoneDrawing, cancelZoneDrawing } = useScenarioStore.getState();
@@ -358,9 +380,18 @@ function SideForces({ side }: { side: SideId }) {
               {UNIT_TEMPLATES.filter((t) => group.kinds.includes(unitKind(t.id))).map((t) => {
                 const more = moreAvailable(t.id, owned, used);
                 const needsSea = unitKind(t.id) === "ship" && !onTerrain;
-                const note = needsSea ? " (bake the terrain first)" : more === Number.POSITIVE_INFINITY ? "" : more === 0 ? " (none left)" : ` (${more} more)`;
+                const needsBase = unitKind(t.id) === "flight" && airbases.length === 0;
+                const note = needsSea
+                  ? " (bake the terrain first)"
+                  : needsBase
+                    ? " (add an airbase first)"
+                    : more === Number.POSITIVE_INFINITY
+                      ? ""
+                      : more === 0
+                        ? " (none left)"
+                        : ` (${more} more)`;
                 return (
-                  <option key={t.id} value={t.id} disabled={more < 1 || needsSea}>
+                  <option key={t.id} value={t.id} disabled={more < 1 || needsSea || needsBase}>
                     {templateLabel(t.id)}
                     {note}
                   </option>
@@ -380,12 +411,47 @@ function SideForces({ side }: { side: SideId }) {
       </div>
       {drawingZone && <p className="hint">Drag a box on the globe for the {SIDE_ROLE[side].toLowerCase()}&apos;s deploy zone. Esc cancels.</p>}
       {owned && <InventoryTable owned={owned} used={used} />}
+      <h4>Airbases</h4>
+      {airbases.length === 0 && <p className="hint">None yet: its flights need one.</p>}
+      <ul className="force-list">
+        {airbases.map((b) => (
+          <AirbaseRow key={b.id} airbase={b} flights={flightsAt(allUnits, b.id).length} />
+        ))}
+      </ul>
+      <button type="button" className="btn" onClick={() => startPlacing({ kind: "newAirbase", side })}>
+        Add an airbase
+      </button>
+      <h4>Units</h4>
       <ul className="force-list">
         {units.map((u) => (
           <ForceRow key={u.id} unit={u} />
         ))}
       </ul>
     </div>
+  );
+}
+
+/** An airbase: move it (its flights go with it) or remove it (with them). */
+function AirbaseRow({ airbase, flights }: { airbase: ScenarioAirbase; flights: number }) {
+  const moving = useScenarioStore((s) => s.placing?.kind === "moveAirbase" && s.placing.airbase === airbase.id);
+  const { startPlacing, removeAirbase } = useScenarioStore.getState();
+  return (
+    <li>
+      <div className="force-row">
+        <span>
+          {airbase.name}
+          <span className="template">{flights === 0 ? "no flights based here" : `${plural(flights, "flight")} based here`}</span>
+        </span>
+        <span className="row-actions">
+          <button type="button" className="link" aria-pressed={moving} onClick={() => startPlacing({ kind: "moveAirbase", airbase: airbase.id })}>
+            Move
+          </button>
+          <button type="button" className="link" onClick={() => removeAirbase(airbase.id)} title={flights > 0 ? `Its ${plural(flights, "flight")} ${flights === 1 ? "is" : "are"} removed too` : undefined}>
+            {flights > 0 ? `Remove with its ${plural(flights, "flight")}` : "Remove"}
+          </button>
+        </span>
+      </div>
+    </li>
   );
 }
 
@@ -419,12 +485,18 @@ const ORDER_NAMES: Record<OrderSpec["kind"], string> = {
   pickup: "pick up troops",
 };
 
-/** A unit of the forces, with the units aboard it: move or remove any of them. */
+/** A unit of the forces, with the units aboard it: move or remove any of them, and set when the unit joins the fight. */
 function ForceRow({ unit }: { unit: ScenarioUnit }) {
   const moving = useScenarioStore((s) => (s.placing?.kind === "move" ? s.placing.unit : null));
   const { startPlacing, removeUnit } = useScenarioStore.getState();
-  const actions = (id: string, moveLabel: string) => (
+  const [timing, setTiming] = useState(false);
+  const actions = (id: string, moveLabel: string, when = false) => (
     <span className="row-actions">
+      {when && (
+        <button type="button" className="link" aria-expanded={timing} onClick={() => setTiming(!timing)}>
+          When
+        </button>
+      )}
       <button type="button" className="link" aria-pressed={moving === id} onClick={() => startPlacing({ kind: "move", unit: id })}>
         {moveLabel}
       </button>
@@ -440,11 +512,13 @@ function ForceRow({ unit }: { unit: ScenarioUnit }) {
           {unit.name}
           <span className="template">
             {templateLabel(unit.template)}
-            {unit.orders.length > 0 && ` · at H-hour: ${unit.orders.map((o) => ORDER_NAMES[o.kind]).join(", then ")}`}
+            {unit.available.kind !== "hHour" && ` · ${availabilityText(unit.available)}`}
+            {unit.orders.length > 0 && ` · ${unit.available.kind === "hHour" ? "at H-hour" : "then"}: ${unit.orders.map((o) => ORDER_NAMES[o.kind]).join(", then ")}`}
           </span>
         </span>
-        {actions(unit.id, "Move")}
+        {actions(unit.id, "Move", true)}
       </div>
+      {timing && <TimingEditor unit={unit} />}
       {unit.aboard.map((a) => (
         <div key={a.id} className="force-row aboard">
           <span>
@@ -455,6 +529,79 @@ function ForceRow({ unit }: { unit: ScenarioUnit }) {
         </div>
       ))}
     </li>
+  );
+}
+
+function availabilityText(a: Availability): string {
+  if (a.kind === "hHour") return "ready at H-hour";
+  return a.kind === "ready" ? `in place, ready at ${formatHOffset(a.at)}` : `arrives at ${formatHOffset(a.at)}`;
+}
+
+/** The time a unit becomes ready or arrives by default, when first set to later: an hour after H-hour. */
+const DEFAULT_LATER_S = 3600;
+/** Latest time that can be set: a week after H-hour, in hours. */
+const MAX_HOURS = 168;
+
+/** When a unit joins the fight: at H-hour, in place but ready later, or arriving later; and at what time. */
+function TimingEditor({ unit }: { unit: ScenarioUnit }) {
+  const { setAvailability } = useScenarioStore.getState();
+  const a = unit.available;
+  const at = a.kind === "hHour" ? DEFAULT_LATER_S : a.at;
+  const hours = Math.floor(at / 3600);
+  const minutes = Math.round((at % 3600) / 60);
+  const setTime = (h: number, m: number) => {
+    if (a.kind === "hHour" || !Number.isFinite(h) || !Number.isFinite(m)) return;
+    const clampedH = Math.min(MAX_HOURS, Math.max(0, Math.floor(h)));
+    const clampedM = Math.min(59, Math.max(0, Math.floor(m)));
+    setAvailability(unit.id, { kind: a.kind, at: clampedH * 3600 + clampedM * 60 });
+  };
+  const flight = unitKind(unit.template) === "flight";
+  return (
+    <div className="timing">
+      <select
+        aria-label={`When ${unit.name} joins the fight`}
+        value={a.kind}
+        onChange={(e) => {
+          const kind = e.target.value as Availability["kind"];
+          setAvailability(unit.id, kind === "hHour" ? AT_H_HOUR : { kind, at });
+        }}
+      >
+        <option value="hHour">Ready at H-hour</option>
+        <option value="ready">In place, ready later</option>
+        <option value="arrives">Arrives later</option>
+      </select>
+      {a.kind !== "hHour" && (
+        <span className="time">
+          at H+
+          <input
+            type="number"
+            min={0}
+            max={MAX_HOURS}
+            value={hours}
+            aria-label="Hours after H-hour"
+            onChange={(e) => setTime(e.target.valueAsNumber, minutes)}
+          />
+          h
+          <input
+            type="number"
+            min={0}
+            max={59}
+            step={5}
+            value={minutes}
+            aria-label="Minutes"
+            onChange={(e) => setTime(hours, e.target.valueAsNumber)}
+          />
+          min
+        </span>
+      )}
+      <p className="hint">
+        {a.kind === "hHour"
+          ? "In place and ready to carry out its orders at H-hour."
+          : a.kind === "ready"
+            ? `In place at H-hour but holding${flight ? " on the ground" : ""} until then: it can be seen and hit, and fires back. Its orders start then.`
+            : `Not in the theater until then. It arrives where it is placed${flight ? " (at its airbase)" : ""}${unit.aboard.length > 0 ? ", with the units aboard," : ""} and starts its orders.`}
+      </p>
+    </div>
   );
 }
 

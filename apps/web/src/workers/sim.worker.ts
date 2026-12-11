@@ -185,6 +185,14 @@ function post(): void {
       units,
       missiles,
       minefields: world.minefields.map(({ swept: _swept, ...f }) => ({ ...f, position: { lon: f.position.lon, lat: f.position.lat } })),
+      reinforcements: world.reinforcements.map((r) => ({
+        id: r.unit.id,
+        side: r.unit.side,
+        name: r.unit.name,
+        arrivesAt: r.arrivesAt,
+        flight: r.unit.flight !== null,
+        aboard: r.unit.embarked.length,
+      })),
       newEvents,
       paths,
       contacts: world.contacts,
@@ -215,6 +223,7 @@ function unitView(u: UnitState): UnitView {
     lift:
       lift > 0 || u.embarked.length > 0 ? { capacityT: lift, usedT: embarkedWeightT(u), ratePerHour: landingRateTPerHour(u), craftT: craftLiftT(u) } : null,
     embarked: u.embarked.map(unitView),
+    readyAt: u.readyAt,
     sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
     elements: u.elements.map((e) => ({ platform: e.platform, name: e.name, count: e.count, initial: e.initial })),
     strength: strength(u),

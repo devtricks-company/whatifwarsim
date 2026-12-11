@@ -324,6 +324,7 @@ export function live(spec: UnitSpec): UnitState {
   return {
     ...spec,
     heightM: spec.heightM ?? null,
+    readyAt: spec.readyAt ?? null,
     orders: [],
     suppression: 0,
     broken: false,

@@ -102,6 +102,8 @@ export interface UnitView {
   lift: { capacityT: number; usedT: number; ratePerHour: number; craftT: number } | null;
   /** Landing ships and transport helicopters: the land units aboard, in the order they will land (at the carrier's position). */
   embarked: UnitView[];
+  /** Not ready yet: when it will be (simulated seconds since H-hour); until then it holds where it is (a flight on the ground). Null once ready. */
+  readyAt: number | null;
   /** Its sensors, with their range against a large target in the open, metres. */
   sensors: { name: string; rangeM: number }[];
   /** Its platforms by type: still fighting, and at the start. */
@@ -145,6 +147,19 @@ export interface MissileView {
 /** What the UI needs to draw one minefield (the engine's own record: it is small and plain). */
 export type MinefieldView = Omit<MinefieldState, "swept">;
 
+/** A unit still to arrive in the theater. */
+export interface ReinforcementView {
+  id: string;
+  side: SideId;
+  name: string;
+  /** Simulated seconds since H-hour. */
+  arrivesAt: number;
+  /** An aircraft unit: it arrives at its airbase. */
+  flight: boolean;
+  /** Units aboard it. */
+  aboard: number;
+}
+
 export interface SimSnapshot {
   runId: number;
   tick: number;
@@ -160,6 +175,8 @@ export interface SimSnapshot {
   missiles: MissileView[];
   /** Minefields, in the order they were laid. */
   minefields: MinefieldView[];
+  /** Units still to arrive, earliest first. */
+  reinforcements: ReinforcementView[];
   /** Events emitted since the previous snapshot. */
   newEvents: SimEvent[];
   /**

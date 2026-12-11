@@ -1,6 +1,7 @@
 import type { System } from "../core/types";
 import { ai } from "./ai";
 import { amphibious } from "./amphibious";
+import { arrivals } from "./arrivals";
 import { flight } from "./flight";
 import { movement } from "./movement";
 import { combat } from "./combat";
@@ -38,12 +39,15 @@ import { supply } from "./supply";
  * Slice 5: amphibious landings (`amphibious`, right after `mines`): land units
  * embark on landing ships, which carry them out of play and put them ashore
  * at a beach, one unit after another; they share their ship's losses.
+ * Milestone 4 slice 3: units that are not ready at H-hour hold until their
+ * time, and reinforcements arrive later (`arrivals`, first of all, so the
+ * computer and the movement see them in the tick they join).
  * The rest arrive in later slices.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [ai, movement, mines, amphibious, flight, sensors, missiles, combat, supply];
+export const SYSTEMS: readonly System[] = [arrivals, ai, movement, mines, amphibious, flight, sensors, missiles, combat, supply];
 
-export { ai, amphibious, combat, flight, mines, missiles, movement, sensors, supply };
+export { ai, amphibious, arrivals, combat, flight, mines, missiles, movement, sensors, supply };
 export { secondsInBand, seesMissile } from "./missiles";
 export { isMoving } from "./combat";
 export { sightChance } from "./sensors";

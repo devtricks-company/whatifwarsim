@@ -6,11 +6,17 @@ import { deriveTheater, MARGIN_KM, type TheaterInfo } from "../editor/targetArea
 import { countryName, SIDE_ROLE } from "../scenario/countries";
 import { DEFAULT_DEMO_AREA, DEMO_SEED, demoPlacement, demoSides } from "../scenario/demo";
 import {
+  airbaseAt,
+  airbaseSpot,
   boardingProblem,
   findUnit,
   isCarrierTemplate,
   spotFor,
   unitKind,
+  withAirbaseMoved,
+  withAirbaseRemoved,
+  withAvailability,
+  withNewAirbase,
   withNewUnit,
   withNewUnitAboard,
   withUnitAboard,
@@ -19,12 +25,16 @@ import {
 } from "../scenario/forces";
 import { moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
 import { forceProblems, type ForceProblem } from "../scenario/problems";
-import { SCENARIO_FORMAT, type Controller, type Scenario, type ScenarioUnit, type SideSetup } from "../scenario/types";
+import { SCENARIO_FORMAT, type Availability, type Controller, type Scenario, type ScenarioAirbase, type ScenarioUnit, type SideSetup } from "../scenario/types";
 import { clampToBox, defaultZones, inZone } from "../scenario/zones";
 
 
-/** A unit waiting to be put on the map: a new one from a template, or one of the forces being moved. */
-export type Placing = { kind: "new"; side: SideId; template: string } | { kind: "move"; unit: string };
+/** What is waiting to be put on the map: a new unit from a template, a new airbase, or a unit or airbase being moved. */
+export type Placing =
+  | { kind: "new"; side: SideId; template: string }
+  | { kind: "move"; unit: string }
+  | { kind: "newAirbase"; side: SideId }
+  | { kind: "moveAirbase"; airbase: string };
 
 /** A deploy zone is at least this big each way, km. */
 export const MIN_ZONE_KM = 1;
@@ -54,19 +64,21 @@ interface ScenarioState {
 
   /** Who fights on each side, and who gives its orders from H-hour. */
   sides: Record<SideId, SideSetup>;
-  /** Both sides' forces at H-hour. */
+  /** Both sides' forces: in place at H-hour, or arriving later. */
   units: ScenarioUnit[];
-  /** Where each side may place its units before H-hour. */
+  /** Both sides' airbases, where their flights are based. */
+  airbases: ScenarioAirbase[];
+  /** Where each side may place its units and airbases. */
   zones: Record<SideId, BBox>;
   /**
-   * "demo": the demo forces and zones, placed again whenever the target area,
+   * "demo": the demo forces, airbases and zones, placed again whenever the target area,
    * the margin or the baked terrain changes. "custom": edited by hand; they
    * stay where they are (a new target area only resets the deploy zones).
    */
   forcesFrom: "demo" | "custom";
-  /** A unit waiting for a click on the globe to be placed. */
+  /** A unit or airbase waiting for a click on the globe to be placed. */
   placing: Placing | null;
-  /** Why the last attempt to place a unit or draw a deploy zone failed. */
+  /** Why the last attempt to place a unit or airbase, or to draw a deploy zone, failed. */
   forcesNotice: string | null;
   /** The side whose deploy zone is being drawn on the globe. */
   drawingZone: SideId | null;
@@ -92,23 +104,30 @@ interface ScenarioState {
   setSideCountry: (side: SideId, country: string | null) => void;
   setSideController: (side: SideId, controller: Controller) => void;
 
-  /** Wait for a click on the globe to place a unit; any drawing in progress stops. */
+  /** Wait for a click on the globe to place a unit or airbase; any drawing in progress stops. */
   startPlacing: (placing: Placing) => void;
   cancelPlacing: () => void;
   /**
-   * Place the waiting unit at a clicked point; a land unit goes aboard instead
-   * if `clicked` (the units drawn where the click was) holds a friendly
-   * landing ship or transport helicopter flight. Refused with a notice when
-   * the point is not in the side's deploy zone, a land unit would stand in the
-   * sea or a ship on land, the carrier has no room, or the country has none
-   * left of what a new unit needs.
+   * Place what is waiting at a clicked point. A land unit goes aboard instead
+   * if `clicked` (the units drawn where the click was, nearest first) holds a
+   * friendly landing ship or transport helicopter flight; a flight is based at
+   * the side's airbase clicked (`clickedAirbases`) or nearest the point. An
+   * airbase moved takes its flights with it. Refused with a notice when the
+   * point is not in the side's deploy zone, a land unit or airbase would
+   * stand in the sea or a ship on land, no airbase of the side is there for
+   * a flight, the carrier has no room, or the country has none left of what
+   * a new unit needs.
    */
-  placeAt: (point: GeoPoint, clicked?: readonly string[]) => void;
+  placeAt: (point: GeoPoint, clicked?: readonly string[], clickedAirbases?: readonly string[]) => void;
   /** Remove a unit (a carrier with the units aboard it). */
   removeUnit: (id: string) => void;
-  /** Go back to the demo forces and zones. */
+  /** Remove an airbase and the flights based there. */
+  removeAirbase: (id: string) => void;
+  /** When a unit (not one aboard) joins the fight. */
+  setAvailability: (id: string, available: Availability) => void;
+  /** Go back to the demo forces, airbases and zones. */
   resetToDemoForces: () => void;
-  /** Remove every unit of both sides. */
+  /** Remove every unit of both sides (their airbases stay). */
   clearForces: () => void;
 
   startZoneDrawing: (side: SideId) => void;
@@ -174,10 +193,25 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
 
   startPlacing: (placing) => set({ placing, forcesNotice: null, drawing: false, draftArea: null, drawingZone: null, draftZone: null }),
   cancelPlacing: () => set({ placing: null, forcesNotice: null }),
-  placeAt: (point, clicked = []) => {
+  placeAt: (point, clicked = [], clickedAirbases = []) => {
     const s = get();
     const p = s.placing;
     if (!p) return;
+    const notice = (forcesNotice: string) => set({ forcesNotice });
+    if (p.kind === "newAirbase" || p.kind === "moveAirbase") {
+      const base = p.kind === "moveAirbase" ? s.airbases.find((b) => b.id === p.airbase) : undefined;
+      if (p.kind === "moveAirbase" && !base) {
+        set({ placing: null });
+        return;
+      }
+      const side = p.kind === "newAirbase" ? p.side : base!.side;
+      const spot = airbaseSpot(point, currentGrid(s));
+      if (!spot.ok) return notice(spot.reason);
+      if (!inZone(s.zones[side], spot.position)) return notice(`Place it inside the ${SIDE_ROLE[side].toLowerCase()}'s deploy zone.`);
+      const placed = base ? withAirbaseMoved(s.units, s.airbases, base.id, spot.position) : { units: s.units, airbases: withNewAirbase(s.airbases, side, spot.position) };
+      set({ ...placed, placing: null, forcesNotice: null, forcesFrom: "custom" });
+      return;
+    }
     const moving = p.kind === "move" ? findUnit(s.units, p.unit) : undefined;
     if (p.kind === "move" && !moving) {
       set({ placing: null });
@@ -185,7 +219,7 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
     }
     const side = p.kind === "new" ? p.side : moving!.side;
     const template = p.kind === "new" ? p.template : moving!.unit.template;
-    const notice = (forcesNotice: string) => set({ forcesNotice });
+    const role = SIDE_ROLE[side].toLowerCase();
     if (p.kind === "new") {
       const { country } = s.sides[side];
       if (moreAvailable(template, ownedPlatforms(country), platformsInUse(s.units, side)) < 1) {
@@ -205,9 +239,19 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
       set({ units, placing: null, forcesNotice: null, forcesFrom: "custom" });
       return;
     }
+    if (unitKind(template) === "flight") {
+      const base = airbaseAt(s.airbases, side, point, clickedAirbases);
+      if (!base) {
+        const hasBase = s.airbases.some((b) => b.side === side);
+        return notice(hasBase ? `Click one of the ${role}'s airbases to base the flight there.` : `The ${role} has no airbase yet: add one first.`);
+      }
+      const units = p.kind === "new" ? withNewUnit(s.units, side, template, base.position, base.id) : withUnitMoved(s.units, p.unit, base.position, base.id);
+      set({ units, placing: null, forcesNotice: null, forcesFrom: "custom" });
+      return;
+    }
     const spot = spotFor(template, point, currentGrid(s));
     if (!spot.ok) return notice(spot.reason);
-    if (!inZone(s.zones[side], spot.position)) return notice(`Place it inside the ${SIDE_ROLE[side].toLowerCase()}'s deploy zone.`);
+    if (!inZone(s.zones[side], spot.position)) return notice(`Place it inside the ${role}'s deploy zone.`);
     const units = p.kind === "new" ? withNewUnit(s.units, side, template, spot.position) : withUnitMoved(s.units, p.unit, spot.position);
     set({ units, placing: null, forcesNotice: null, forcesFrom: "custom" });
   },
@@ -218,6 +262,14 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
       placing: s.placing?.kind === "move" && s.placing.unit === id ? null : s.placing,
       forcesNotice: null,
     })),
+  removeAirbase: (id) =>
+    set((s) => ({
+      ...withAirbaseRemoved(s.units, s.airbases, id),
+      forcesFrom: "custom",
+      placing: s.placing?.kind === "moveAirbase" && s.placing.airbase === id ? null : s.placing,
+      forcesNotice: null,
+    })),
+  setAvailability: (id, available) => set((s) => ({ units: withAvailability(s.units, id, available), forcesFrom: "custom" })),
   resetToDemoForces: () => set((s) => ({ ...demoLayout(s), forcesFrom: "demo", placing: null, forcesNotice: null })),
   clearForces: () => set({ units: [], forcesFrom: "custom", placing: null, forcesNotice: null }),
 
@@ -239,17 +291,27 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
 }));
 
 /** The scenario being edited, as plain data. */
-export function scenarioOf(s: Pick<ScenarioState, "targetArea" | "marginKm" | "sides" | "units" | "zones" | "seed">): Scenario {
-  return { format: SCENARIO_FORMAT, targetArea: s.targetArea, marginKm: s.marginKm, sides: s.sides, units: s.units, zones: s.zones, seed: s.seed };
+export function scenarioOf(s: Pick<ScenarioState, "targetArea" | "marginKm" | "sides" | "units" | "airbases" | "zones" | "seed">): Scenario {
+  return {
+    format: SCENARIO_FORMAT,
+    targetArea: s.targetArea,
+    marginKm: s.marginKm,
+    sides: s.sides,
+    units: s.units,
+    airbases: s.airbases,
+    zones: s.zones,
+    seed: s.seed,
+  };
 }
 
-/** What has to be fixed in the forces before a run can start (recomputed only when the forces, zones, sides or terrain change). */
+/** What has to be fixed in the forces before a run can start (recomputed only when the forces, airbases, zones, sides or terrain change). */
 export function useForceProblems(): ForceProblem[] {
   const units = useScenarioStore((s) => s.units);
+  const airbases = useScenarioStore((s) => s.airbases);
   const zones = useScenarioStore((s) => s.zones);
   const sides = useScenarioStore((s) => s.sides);
   const grid = useScenarioStore(currentGrid);
-  return useMemo(() => forceProblems({ units, zones, sides }, grid), [units, zones, sides, grid]);
+  return useMemo(() => forceProblems({ units, airbases, zones, sides }, grid), [units, airbases, zones, sides, grid]);
 }
 
 /** The theater the forces stand in: around the target area, or around central Crete before one is drawn. */
@@ -257,8 +319,8 @@ export function theaterBox(s: Pick<ScenarioState, "theater" | "marginKm">): BBox
   return (s.theater ?? deriveTheater(DEFAULT_DEMO_AREA, s.marginKm)).theater;
 }
 
-/** The demo forces and their zones, in the target area (central Crete before one is drawn), on the baked grid if it is current. */
-function demoLayout(s: Pick<ScenarioState, "targetArea" | "marginKm" | "grid" | "theater">): Pick<ScenarioState, "units" | "zones"> {
+/** The demo forces, airbases and zones, in the target area (central Crete before one is drawn), on the baked grid if it is current. */
+function demoLayout(s: Pick<ScenarioState, "targetArea" | "marginKm" | "grid" | "theater">): Pick<ScenarioState, "units" | "airbases" | "zones"> {
   return demoPlacement(s.targetArea ?? DEFAULT_DEMO_AREA, theaterBox(s), currentGrid(s));
 }
 

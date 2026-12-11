@@ -10,7 +10,8 @@ import { shipCarrying } from "../naval/amphibious";
  * around on the ground. Aircraft fly straight lines at their cruise speed and
  * altitude (helicopters fly low); land units move in the `movement` system.
  *
- * - A flight "ready" at its base takes off as soon as it has an order.
+ * - A flight "ready" at its base takes off as soon as it has an order (and,
+ *   if it was not ready at H-hour, once its `readyAt` has passed).
  * - In the air it burns one second of fuel per second and flies its first order:
  *   - attack: toward where its side last saw the target, until within
  *     `standoff` × the reach of its weapons with rounds left, then holds there
@@ -47,7 +48,7 @@ export const flight: System = (world, ctx) => {
       emit(world, "flightReady", { unit: unit.id });
     }
     if (f.status === "ready") {
-      if (unit.orders.length === 0) continue;
+      if (unit.orders.length === 0 || unit.readyAt !== null) continue;
       f.status = "airborne";
       restartFirstOrder(unit);
       emit(world, "tookOff", { unit: unit.id });

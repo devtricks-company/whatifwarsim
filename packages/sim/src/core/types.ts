@@ -1,4 +1,5 @@
 import type { TheaterGrid } from "@whatifsim/geo/grid";
+import type { OrderSpec } from "../orders/commands";
 import type { RngState } from "./rng";
 
 export type SideId = "attacker" | "defender";
@@ -565,6 +566,14 @@ export interface UnitState {
   firing: FireRecord[];
   /** Order queue: the first order is being carried out; the rest follow in turn. Empty = holding (a flight: going home). */
   orders: Order[];
+  /**
+   * Not ready yet: simulated seconds since H-hour from which it carries out its
+   * orders (the `arrivals` system clears it then); null once ready. Until then
+   * it holds where it is (a flight stays on the ground) and boards nothing,
+   * but it sees, fires back, takes on supplies and can be hit. Orders given
+   * meanwhile wait in its queue.
+   */
+  readyAt: number | null;
   /** Aircraft only: its base, fuel and sortie. Null for land units. */
   flight: FlightState | null;
   /** Distance it can drive on full tanks (its shortest-legged vehicle), km; null when it burns no fuel moving. */
@@ -600,17 +609,45 @@ export interface UnitState {
  * A unit as given to `createWorld`: orders are added afterwards with commands,
  * it starts unsuppressed, a flight starts ready at its base, and weapons with
  * a load, fuel tanks and cargo start full. A landing ship may start with
- * land units aboard (`embarked`).
+ * land units aboard (`embarked`). With a `readyAt` after H-hour it starts
+ * not ready (see `UnitState.readyAt`).
  */
 export type UnitSpec = Omit<
   UnitState,
-  "orders" | "suppression" | "broken" | "firing" | "flight" | "fuelRangeKm" | "fuel" | "cargo" | "resupplying" | "shortages" | "heightM" | "embarked"
+  | "orders"
+  | "suppression"
+  | "broken"
+  | "firing"
+  | "flight"
+  | "fuelRangeKm"
+  | "fuel"
+  | "cargo"
+  | "resupplying"
+  | "shortages"
+  | "heightM"
+  | "embarked"
+  | "readyAt"
 > & {
   flight?: FlightSpec | null;
   fuelRangeKm?: number | null;
   heightM?: number | null;
   embarked?: UnitSpec[];
+  readyAt?: number | null;
 };
+
+/**
+ * A unit that is not in the theater yet: it arrives where it stands (a
+ * flight: at its base, ready) at `arrivesAt`, with the units aboard it, and
+ * is then given `orders` (see the `arrivals` system). Until then it is out of
+ * play: nothing sees it, and no order can name it.
+ */
+export interface Reinforcement {
+  /** Simulated seconds since H-hour. */
+  arrivesAt: number;
+  unit: UnitState;
+  /** Its orders on arrival; empty: it holds where it arrives (a flight waits at its base). */
+  orders: OrderSpec[];
+}
 
 /**
  * A salvo of missiles in flight, fired together by one unit at one enemy
@@ -673,6 +710,8 @@ export interface WorldState {
   tickSeconds: number;
   rng: RngState;
   units: UnitState[];
+  /** Units still to arrive, earliest first (in the order given for the same time). */
+  reinforcements: Reinforcement[];
   /** Salvos of missiles in flight, in the order they were fired. */
   missiles: MissileState[];
   /** Minefields, in the order they were laid. */

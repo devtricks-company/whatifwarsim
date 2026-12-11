@@ -78,6 +78,14 @@ export interface AiOrigin {
   about?: string;
 }
 
+/** Marks a command as the scenario's plan, given by the engine (a reinforcement's orders on arrival). */
+export interface PlanOrigin {
+  by: "plan";
+}
+
+/** Who gave a command other than the player: logged with it, and left out of a replay (which gives it again). */
+export type CommandOrigin = AiOrigin | PlanOrigin;
+
 export interface TimedCommand {
   /** Apply before this tick runs. */
   tick: number;
@@ -107,9 +115,10 @@ export interface TimedCommand {
  * src/ai) or takes it back; the player's orders to a computer-played side
  * still apply, until the computer changes them. Orders the computer gives
  * carry an `origin`: it is logged with the command, and `commandsFromEvents`
- * leaves those commands out (a replay makes them again).
+ * leaves those commands out (a replay makes them again). So do the orders a
+ * reinforcement gets on arrival (origin "plan").
  */
-export function applyCommand(world: WorldState, ctx: SimContext, command: Command, origin?: AiOrigin): boolean {
+export function applyCommand(world: WorldState, ctx: SimContext, command: Command, origin?: CommandOrigin): boolean {
   if (command.kind === "setAi") {
     if (!SIDES.includes(command.side)) {
       emit(world, "commandRejected", { command: cloneData(command), reason: `unknown side "${String(command.side)}"` });
@@ -250,12 +259,12 @@ export function orderProblem(
 
 /**
  * The player's commands logged in an event list, in order, with the tick each
- * was applied before. The computer's orders are left out: it gives them again
- * when the run is replayed.
+ * was applied before. The computer's orders, and the plan's (a reinforcement's
+ * on arrival), are left out: they are given again when the run is replayed.
  */
 export function commandsFromEvents(events: readonly SimEvent[]): TimedCommand[] {
   return events
-    .filter((e) => e.type === "command" && e.payload?.by !== "ai")
+    .filter((e) => e.type === "command" && e.payload?.by === undefined)
     .map((e) => ({ tick: e.tick, command: cloneData(e.payload!.command as Command) }));
 }
 

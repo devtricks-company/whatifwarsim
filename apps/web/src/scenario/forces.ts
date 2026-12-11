@@ -3,7 +3,7 @@ import { craftLiftT, distanceM, heaviestPlatformT, liftCapacityT, unitWeightT, t
 import { templateUnit, unitTemplate, type UnitProfile } from "../run/simRules";
 import { SIDE_ROLE } from "./countries";
 import { nearestLand, nearestWater } from "./placement";
-import type { EmbarkedUnit, ScenarioUnit } from "./types";
+import { AT_H_HOUR, type Availability, type EmbarkedUnit, type ScenarioAirbase, type ScenarioUnit } from "./types";
 
 /** How a unit stands on the map: a land unit, a fixed installation (a depot, a naval base), a ship, or a flight (at its base). */
 export type UnitKind = "land" | "installation" | "ship" | "flight";
@@ -43,19 +43,102 @@ const SNAP_CELLS = 2.5;
 export type Spot = { ok: true; position: GeoPoint } | { ok: false; reason: string };
 
 /**
- * Where a unit of the template stands when placed at `p`: a flight's base is
- * wherever it is put; a land unit or installation goes on the land cell
- * nearest the point, a ship on the nearest water, as long as that is close
- * by. Ships need a baked theater: without one there is no water to put them on.
+ * Where a unit of the template stands when placed at `p`: a land unit or
+ * installation goes on the land cell nearest the point, a ship on the
+ * nearest water, as long as that is close by. Ships need a baked theater:
+ * without one there is no water to put them on. Flights are not placed on
+ * the map but at an airbase (see `airbaseAt`).
  */
 export function spotFor(template: string, p: GeoPoint, grid: TheaterGrid | null): Spot {
   const kind = unitKind(template);
-  if (kind === "flight") return { ok: true, position: p };
-  if (kind === "ship" && !grid) return { ok: false, reason: "Ships need a baked theater, so they have water to sail on: bake the terrain first." };
-  const spot = kind === "ship" ? nearestWater(grid, p) : nearestLand(grid, p);
+  if (kind === "flight") return { ok: false, reason: "Flights are based at an airbase: click one of the side's airbases." };
+  if (kind === "ship") {
+    if (!grid) return { ok: false, reason: "Ships need a baked theater, so they have water to sail on: bake the terrain first." };
+    return near(nearestWater(grid, p), p, grid, "Ships go on the water: click on the sea.");
+  }
+  return near(nearestLand(grid, p), p, grid, "Land units go on land: click on land.");
+}
+
+/** Where an airbase placed at `p` goes: the land cell nearest the point, as long as that is close by. */
+export function airbaseSpot(p: GeoPoint, grid: TheaterGrid | null): Spot {
+  return near(nearestLand(grid, p), p, grid, "Airbases go on land: click on land.");
+}
+
+function near(spot: GeoPoint | null, p: GeoPoint, grid: TheaterGrid | null, reason: string): Spot {
   const far = !spot || (grid !== null && distanceM(spot, p) > SNAP_CELLS * grid.cellSizeM);
-  if (far) return { ok: false, reason: kind === "ship" ? "Ships go on the water: click on the sea." : "Land units go on land: click on land." };
-  return { ok: true, position: spot };
+  return far ? { ok: false, reason } : { ok: true, position: spot };
+}
+
+/** A click this close to one of a side's airbases picks it, metres (clicking its mark always does). */
+const AIRBASE_PICK_M = 3000;
+
+/**
+ * The side's airbase a click picks: the first of the side's airbases whose
+ * mark was clicked (`clicked`: airbase ids, nearest first), or else its
+ * airbase nearest the point, if that is close; null if none.
+ */
+export function airbaseAt(airbases: readonly ScenarioAirbase[], side: SideId, p: GeoPoint, clicked: readonly string[] = []): ScenarioAirbase | null {
+  const own = airbases.filter((b) => b.side === side);
+  for (const id of clicked) {
+    const hit = own.find((b) => b.id === id);
+    if (hit) return hit;
+  }
+  let best: ScenarioAirbase | null = null;
+  let bestM = AIRBASE_PICK_M;
+  for (const b of own) {
+    const d = distanceM(b.position, p);
+    if (d <= bestM) {
+      best = b;
+      bestM = d;
+    }
+  }
+  return best;
+}
+
+/** The flights based at the airbase. */
+export function flightsAt(units: readonly ScenarioUnit[], airbaseId: string): ScenarioUnit[] {
+  return units.filter((u) => u.airbase === airbaseId);
+}
+
+/** The first free airbase id for the side: a-airbase-1, a-airbase-2… (d-airbase-1… for the defender). */
+export function nextAirbaseId(airbases: readonly ScenarioAirbase[], side: SideId): string {
+  const taken = new Set(airbases.map((b) => b.id));
+  const prefix = side === "attacker" ? "a" : "d";
+  let n = 1;
+  while (taken.has(`${prefix}-airbase-${n}`)) n++;
+  return `${prefix}-airbase-${n}`;
+}
+
+/** The airbases with a new one of the side at `position`: "Attacker airbase 2". */
+export function withNewAirbase(airbases: readonly ScenarioAirbase[], side: SideId, position: GeoPoint): ScenarioAirbase[] {
+  const taken = new Set(airbases.map((b) => b.name));
+  let n = 1;
+  while (taken.has(`${SIDE_ROLE[side]} airbase ${n}`)) n++;
+  return [...airbases, { id: nextAirbaseId(airbases, side), side, name: `${SIDE_ROLE[side]} airbase ${n}`, position }];
+}
+
+/** The forces and airbases with an airbase moved to `position`: the flights based there move with it. */
+export function withAirbaseMoved(
+  units: readonly ScenarioUnit[],
+  airbases: readonly ScenarioAirbase[],
+  id: string,
+  position: GeoPoint,
+): { units: ScenarioUnit[]; airbases: ScenarioAirbase[] } {
+  return {
+    units: units.map((u) => (u.airbase === id ? { ...u, position } : u)),
+    airbases: airbases.map((b) => (b.id === id ? { ...b, position } : b)),
+  };
+}
+
+/** The forces and airbases without an airbase and the flights based there (with the units aboard them). */
+export function withAirbaseRemoved(
+  units: readonly ScenarioUnit[],
+  airbases: readonly ScenarioAirbase[],
+  id: string,
+): { units: ScenarioUnit[]; airbases: ScenarioAirbase[] } {
+  let left = [...units];
+  for (const f of flightsAt(units, id)) left = withUnitRemoved(left, f.id);
+  return { units: left, airbases: airbases.filter((b) => b.id !== id) };
 }
 
 /** Why a unit of the template cannot start aboard the carrier, given who is already aboard; null if it can. */
@@ -108,9 +191,25 @@ export function newUnitName(units: readonly ScenarioUnit[], side: SideId, templa
   return `${base} ${n}`;
 }
 
-/** The forces with a new unit at `position`, waiting for orders. */
-export function withNewUnit(units: readonly ScenarioUnit[], side: SideId, template: string, position: GeoPoint): ScenarioUnit[] {
-  const unit: ScenarioUnit = { id: nextUnitId(units, side), side, name: newUnitName(units, side, template), template, position, orders: [], aboard: [] };
+/** The forces with a new unit at `position` (a flight: at the airbase there), ready at H-hour and waiting for orders. */
+export function withNewUnit(
+  units: readonly ScenarioUnit[],
+  side: SideId,
+  template: string,
+  position: GeoPoint,
+  airbase: string | null = null,
+): ScenarioUnit[] {
+  const unit: ScenarioUnit = {
+    id: nextUnitId(units, side),
+    side,
+    name: newUnitName(units, side, template),
+    template,
+    position,
+    airbase,
+    available: AT_H_HOUR,
+    orders: [],
+    aboard: [],
+  };
   return [...units, unit];
 }
 
@@ -123,15 +222,16 @@ export function withNewUnitAboard(units: readonly ScenarioUnit[], carrierId: str
 }
 
 /**
- * The forces with a unit moved to `position`. A unit aboard comes ashore there
- * (waiting for orders); a unit on the map keeps its orders.
+ * The forces with a unit moved to `position` (a flight: to the airbase
+ * `airbase` there). A unit aboard comes ashore there, ready at H-hour and
+ * waiting for orders; a unit on the map keeps its orders and when it joins.
  */
-export function withUnitMoved(units: readonly ScenarioUnit[], id: string, position: GeoPoint): ScenarioUnit[] {
+export function withUnitMoved(units: readonly ScenarioUnit[], id: string, position: GeoPoint, airbase: string | null = null): ScenarioUnit[] {
   const found = findUnit(units, id);
   if (!found) return [...units];
-  if (!found.carrier) return units.map((u) => (u.id === id ? { ...u, position } : u));
+  if (!found.carrier) return units.map((u) => (u.id === id ? { ...u, position, airbase } : u));
   const { unit, side, carrier } = found;
-  const ashore: ScenarioUnit = { id: unit.id, side, name: unit.name, template: unit.template, position, orders: [], aboard: [] };
+  const ashore: ScenarioUnit = { id: unit.id, side, name: unit.name, template: unit.template, position, airbase: null, available: AT_H_HOUR, orders: [], aboard: [] };
   return [...units.map((u) => (u === carrier ? { ...u, aboard: u.aboard.filter((a) => a.id !== id) } : u)), ashore];
 }
 
@@ -149,6 +249,11 @@ export function withUnitAboard(units: readonly ScenarioUnit[], id: string, carri
     without.map((u) => (u.id === carrierId ? { ...u, aboard: [...u.aboard, unit] } : u)),
     new Set([id]),
   );
+}
+
+/** The forces with the unit (not one aboard: it goes with its carrier) joining the fight as `available` says. */
+export function withAvailability(units: readonly ScenarioUnit[], id: string, available: Availability): ScenarioUnit[] {
+  return units.map((u) => (u.id === id ? { ...u, available } : u));
 }
 
 /** The forces without the unit (and, for a carrier, without the units aboard it); orders that named any of them are dropped. */

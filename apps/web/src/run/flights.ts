@@ -12,12 +12,12 @@ export function atBase(unit: { flight?: FlightState | null }): boolean {
 }
 
 /** Where a flight is in its sortie, for the selected-unit panel. */
-export function flightStatusText(unit: Pick<UnitView, "flight" | "orders">): string {
+export function flightStatusText(unit: Pick<UnitView, "flight" | "orders" | "readyAt">): string {
   const f = unit.flight;
   if (!f) return "";
   switch (f.status) {
     case "ready":
-      return "On the ground, ready to fly";
+      return unit.readyAt !== null ? `On the ground, not ready until ${formatSimTime(unit.readyAt)}` : "On the ground, ready to fly";
     case "turnaround":
       return `Being refuelled and rearmed, ready at ${formatSimTime(f.readyAt)}`;
     case "airborne": {
@@ -60,32 +60,47 @@ export function formatStores(unit: Pick<UnitView, "stores">): string {
 /** An airbase: where one side's flights take off, land and are turned around. */
 export interface Airbase {
   side: SideId;
+  name: string;
   position: GeoPoint;
   /** Flights based there. */
   flights: string[];
 }
 
-/** Every airbase in the run: one per side and base position, with the flights based there. */
-export function airbasesOf(snapshot: Pick<SimSnapshot, "units">): Airbase[] {
+/** An airbase the scenario names. */
+export interface NamedAirbase {
+  side: SideId;
+  name: string;
+  position: GeoPoint;
+}
+
+/**
+ * Every airbase in the run, with the flights based there: the scenario's
+ * airbases (`known`, by name, also those with no flight there yet), and one
+ * for any other base a side's flights use.
+ */
+export function airbasesOf(snapshot: Pick<SimSnapshot, "units">, known: readonly NamedAirbase[] = []): Airbase[] {
   const bases = new Map<string, Airbase>();
+  const keyOf = (side: SideId, p: GeoPoint) => `${side}:${p.lon.toFixed(6)}:${p.lat.toFixed(6)}`;
+  for (const b of known) bases.set(keyOf(b.side, b.position), { side: b.side, name: b.name, position: { lon: b.position.lon, lat: b.position.lat }, flights: [] });
   for (const u of snapshot.units) {
     if (!u.flight) continue;
     const { lon, lat } = u.flight.base;
-    const key = `${u.side}:${lon.toFixed(6)}:${lat.toFixed(6)}`;
-    const base = bases.get(key) ?? { side: u.side, position: { lon, lat }, flights: [] };
+    const key = keyOf(u.side, u.flight.base);
+    const base = bases.get(key) ?? { side: u.side, name: `${u.side === "attacker" ? "Attacker" : "Defender"} airbase`, position: { lon, lat }, flights: [] };
     base.flights.push(u.id);
     bases.set(key, base);
   }
   return [...bases.values()];
 }
 
-/** The label of an airbase: its side, then each flight on the ground there. */
+/** The label of an airbase: its name, then each flight on the ground there. */
 export function airbaseLabel(base: Airbase, snapshot: Pick<SimSnapshot, "units">): string {
-  const lines = [`${base.side === "attacker" ? "Attacker" : "Defender"} airbase`];
+  const lines = [base.name];
   for (const id of base.flights) {
     const u = snapshot.units.find((x) => x.id === id);
     if (!u?.flight || !atBase(u)) continue;
-    lines.push(u.flight.status === "ready" ? `${u.name}: ready` : `${u.name}: ready at ${formatSimTime(u.flight.readyAt)}`);
+    if (u.readyAt !== null) lines.push(`${u.name}: not ready until ${formatSimTime(u.readyAt)}`);
+    else lines.push(u.flight.status === "ready" ? `${u.name}: ready` : `${u.name}: ready at ${formatSimTime(u.flight.readyAt)}`);
   }
   return lines.join("\n");
 }

@@ -90,6 +90,13 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - Events: as for landings (`unitLanded` with the flight as `ship` and the point as `at`; `orderCompleted` with "landed" or "nothingAboard"); for a pickup order, `orderCompleted` with "pickedUp", "troopsGone" or "noRoom" (with the `troops`).
 - Known limits: a flight that breaks drops its orders and flies home with any troops still aboard, and they stay aboard (a broken flight cannot be sent out again); helicopters do not sling loads or carry anything but whole units; there is no paradrop; the pickup and landing zones are not checked for slope, trees or buildings; helicopters fly at one height above the ground (no terrain-following, pop-up or masking tactics beyond that).
 
+## Readiness and reinforcements
+
+- **Not ready.** A unit given to `createWorld` with a `readyAt` after H-hour starts **not ready**: it holds where it is until then (a flight stays on the ground, fuelled and armed), and orders given meanwhile wait in its queue. It still sees, is seen, fires back, takes on supplies and can be hit. Once the clock reaches its time the `arrivals` system (first in the tick) clears `readyAt` and it carries out its orders. A unit that is not ready does not board a ship either.
+- **Reinforcements.** `createWorld({ reinforcements })` takes units that are not in the theater yet, each with its `arrivesAt` and the orders it gets on arrival. They wait in `world.reinforcements`, earliest first, out of play: nothing sees them, and no order can name them. At their time they join the end of the unit list where they stand (a flight at its base, ready), with any units aboard, and are given their orders with origin `{ by: "plan" }`; orders that no longer fit (an attack on a unit not spotted) are rejected as a player's would be. The computer takes over units that arrive for a side it plays at its next review.
+- Replays: commands with an origin (the computer's and the plan's) are left out by `commandsFromEvents`; replaying from the start state gives them again.
+- Events: `unitReady` and `arrived` (with the `unit` and its `side`).
+
 ## Supply model
 
 - Weapons with a counted **load** (shots as `ratePerMin` counts them) fire only what they have left, on land as in the air. Weapons without one never run dry.
@@ -125,7 +132,7 @@ src/combat/    unit strength and weapon reach, applying losses
 src/terrain/   march rate per grid cell (land cover, roads, slope; water for ships), A* route planning,
                line of sight (terrain, forest and buildings, Earth curvature), the horizon
 src/orders/    orders (move, attack, patrol, lay mines, land, embark, pickup) and commands (setOrders / addOrders / setAi), replay from the event log
-src/systems/   ai (the computer's orders for the sides it plays), movement (land units and ships along
+src/systems/   arrivals (units becoming ready, reinforcements arriving), ai (the computer's orders for the sides it plays), movement (land units and ships along
                planned routes, closing on attack targets), mines (laying, strikes, finding fields,
                rerouting, sweeping), amphibious (landing troops from ships and helicopters, embarking them, pickups), flight (take-off, patrols, strikes, air assault, fuel,
                landing and turnaround), sensors and fog of war (each side's contacts), combat (direct

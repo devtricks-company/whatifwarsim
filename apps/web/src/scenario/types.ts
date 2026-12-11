@@ -23,6 +23,28 @@ export interface EmbarkedUnit {
   template: string;
 }
 
+/**
+ * When a unit joins the fight, in seconds after H-hour:
+ * - "hHour": in place and ready at H-hour;
+ * - "ready": in place at H-hour but not ready until `at`: it holds where it
+ *   is (a flight stays on the ground), though it can see, fire back and be hit;
+ * - "arrives": not in the theater until `at`, when it arrives where it is
+ *   placed (a flight at its airbase), with the units aboard it.
+ */
+export type Availability = { kind: "hHour" } | { kind: "ready" | "arrives"; at: number };
+
+/** In place and ready at H-hour. */
+export const AT_H_HOUR: Availability = Object.freeze({ kind: "hHour" });
+
+/** An airfield of one side, where its flights are based: they take off, land, refuel and rearm there. */
+export interface ScenarioAirbase {
+  /** Unique among the scenario's airbases. */
+  id: string;
+  side: SideId;
+  name: string;
+  position: GeoPoint;
+}
+
 /** One unit of a side's forces, as it stands at H-hour. */
 export interface ScenarioUnit {
   /** Unique within the scenario, units aboard included. */
@@ -31,9 +53,13 @@ export interface ScenarioUnit {
   name: string;
   /** Unit template in packages/data: its platforms decide how it moves, fights, is seen and sees. */
   template: string;
-  /** Where a land unit or ship starts; a flight's base. */
+  /** Where a land unit or ship starts; a flight's base (its airbase's position). */
   position: GeoPoint;
-  /** Orders it carries out from H-hour, one after the other. Empty: it waits for orders. */
+  /** Flights: the id of the airbase it is based at; null for anything else. */
+  airbase: string | null;
+  /** When it joins the fight. */
+  available: Availability;
+  /** Orders it carries out once it is ready (or has arrived), one after the other. Empty: it waits for orders. */
   orders: OrderSpec[];
   /** Landing ships and transport helicopters: the land units aboard at H-hour, in the order they go ashore. */
   aboard: EmbarkedUnit[];
@@ -52,9 +78,11 @@ export interface Scenario {
   /** Margin around the target area that makes up the theater, km. */
   marginKm: number;
   sides: Record<SideId, SideSetup>;
-  /** Both sides' forces at H-hour. */
+  /** Both sides' forces: in place at H-hour, or arriving later. */
   units: ScenarioUnit[];
-  /** Where each side may place its units (a flight: its base) before H-hour. */
+  /** Both sides' airbases. */
+  airbases: ScenarioAirbase[];
+  /** Where each side may place its units and airbases. */
   zones: Record<SideId, BBox>;
   /** Seed of the run's random numbers. */
   seed: number;

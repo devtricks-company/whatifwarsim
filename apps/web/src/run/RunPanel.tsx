@@ -28,7 +28,7 @@ export function RunPanel() {
   const start = () => {
     const scenario = useScenarioStore.getState();
     const grid = currentGrid(scenario);
-    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...SIM_RULES }), grid, SIM_RULES, scenario.sides);
+    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...SIM_RULES }), grid, SIM_RULES, scenario.sides, scenario.airbases);
   };
 
   return (
@@ -62,6 +62,7 @@ export function RunPanel() {
       {hasRun && <ViewPicker />}
       {hasRun && <Losses />}
       {hasRun && <Flights />}
+      {hasRun && <Reinforcements />}
       {hasRun && <SelectedUnit />}
       {notice && (
         <p className="warning" role="status">
@@ -182,6 +183,31 @@ function Flights() {
   );
 }
 
+/** The units still to arrive, and when: a side sees only its own. */
+function Reinforcements() {
+  const view = useRunStore((s) => s.view);
+  const all = useRunStore((s) => s.snapshot?.reinforcements);
+  const coming = all?.filter((r) => view === "all" || r.side === view) ?? [];
+  if (coming.length === 0) return null;
+  return (
+    <section aria-label="Arriving later">
+      <h2>Arriving later</h2>
+      <ul className="arrivals">
+        {coming.map((r) => (
+          <li key={r.id}>
+            <span>
+              {r.name}
+              {r.aboard > 0 && <span className="status"> with {r.aboard} aboard</span>}
+              {r.flight && <span className="status"> at its airbase</span>}
+            </span>
+            <span className="time">{formatSimTime(r.arrivesAt)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Orders of the selected unit, or how to select one. */
 function SelectedUnit() {
   const unit = useRunStore((s) => (s.snapshot && s.selectedUnitId ? unitIndex(s.snapshot).get(s.selectedUnitId) : undefined));
@@ -240,6 +266,12 @@ function SelectedUnit() {
       <dl className="facts">
         <dt>Side</dt>
         <dd>{sideLabel(unit.side, sides[unit.side])}</dd>
+        {unit.readyAt !== null && !f && (
+          <>
+            <dt>Ready</dt>
+            <dd>Not until {formatSimTime(unit.readyAt)}: it holds where it is, and its orders wait until then</dd>
+          </>
+        )}
         {f ? (
           <>
             <dt>Flies</dt>

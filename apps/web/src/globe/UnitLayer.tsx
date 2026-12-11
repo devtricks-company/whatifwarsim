@@ -243,7 +243,8 @@ function labelText(u: UnitView, sight: UnitSight): string {
       // Strength is read from the latest snapshot: the label updates as the unit takes losses.
       const now = currentUnit(u.id) ?? u;
       if (now.elements.length === 0) return u.name;
-      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}${flightLabelSuffix(now)}${supplyLabelSuffix(now, SIM_RULES.supply.lowLevel)}`;
+      const notReady = now.readyAt !== null ? " (not ready)" : "";
+      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}${notReady}${flightLabelSuffix(now)}${supplyLabelSuffix(now, SIM_RULES.supply.lowLevel)}`;
     }
   }
 }

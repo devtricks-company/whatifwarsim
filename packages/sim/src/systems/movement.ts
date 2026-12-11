@@ -35,7 +35,8 @@ import { unitCrawlKph, unitSpeedKphAt } from "../terrain/speed";
  *
  * Fuel: a unit with fuel (`fuel` not null) burns one full tank per
  * `fuelRangeKm` driven and stops where it runs dry, keeping its orders until
- * it is refuelled. Fixed installations never move.
+ * it is refuelled. Fixed installations never move, nor do units not ready yet
+ * (`readyAt`): their orders wait.
  *
  * Events: `routeBlocked` (an order starts whose destination cannot be reached),
  * `orderCompleted` (with `remaining`: orders still queued; `blocked`: it ended
@@ -46,7 +47,7 @@ import { unitCrawlKph, unitSpeedKphAt } from "../terrain/speed";
  */
 export const movement: System = (world, ctx) => {
   for (const unit of world.units) {
-    if (unit.flight || isFixed(unit)) continue;
+    if (unit.flight || isFixed(unit) || unit.readyAt !== null) continue;
     const rangeM = unit.fuel === null || unit.fuelRangeKm === null ? null : unit.fuelRangeKm * 1000;
     // Distance its fuel still takes it, metres.
     const reach = { m: rangeM === null ? Infinity : unit.fuel! * rangeM };

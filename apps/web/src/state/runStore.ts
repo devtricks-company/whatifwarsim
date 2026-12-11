@@ -2,7 +2,7 @@ import type { TheaterGrid } from "@whatifsim/geo";
 import type { GeoPoint, SideId, SimEvent, TargetClass } from "@whatifsim/sim";
 import { create } from "zustand";
 import { demoSides } from "../scenario/demo";
-import type { SideSetup } from "../scenario/types";
+import type { ScenarioAirbase, SideSetup } from "../scenario/types";
 import { DEFAULT_SPEED, type SimSnapshot, type UnitView } from "../workers/protocol";
 
 /**
@@ -40,6 +40,8 @@ interface RunState {
   theater: TheaterGrid | null;
   /** The sides as they were set up when the run started (editing them in the Editor changes the next run). */
   sides: Record<SideId, SideSetup>;
+  /** The scenario's airbases when the run started, for their names. */
+  airbases: ScenarioAirbase[];
   /** Unit whose orders are being shown and edited. */
   selectedUnitId: string | null;
   /** Feedback on the last attempt to give an order (e.g. a point outside the theater, or a rejected attack). */
@@ -53,7 +55,7 @@ interface RunState {
   /** Kept across runs. */
   view: ViewMode;
   error: string | null;
-  beginRun: (runId: number, theater: TheaterGrid | null, sides: Record<SideId, SideSetup>) => void;
+  beginRun: (runId: number, theater: TheaterGrid | null, sides: Record<SideId, SideSetup>, airbases?: ScenarioAirbase[]) => void;
   receiveSnapshot: (snapshot: SimSnapshot) => void;
   selectUnit: (id: string | null) => void;
   setNotice: (notice: string | null) => void;
@@ -70,6 +72,7 @@ export const useRunStore = create<RunState>()((set, get) => ({
   paths: {},
   theater: null,
   sides: demoSides(),
+  airbases: [],
   selectedUnitId: null,
   notice: null,
   knownUnits: {},
@@ -77,11 +80,12 @@ export const useRunStore = create<RunState>()((set, get) => ({
   speed: DEFAULT_SPEED,
   view: "all",
   error: null,
-  beginRun: (runId, theater, sides) =>
+  beginRun: (runId, theater, sides, airbases = []) =>
     set({
       runId,
       theater,
       sides,
+      airbases,
       snapshot: null,
       log: [],
       paths: {},
@@ -98,7 +102,8 @@ export const useRunStore = create<RunState>()((set, get) => ({
     // Units aboard ships too: the log names them, and counts their losses.
     const knownUnits = rememberUnits(state.knownUnits, snapshot.units.flatMap((u) => [u, ...u.embarked]));
     const losses = tallyLosses(state.losses, snapshot.newEvents, knownUnits);
-    const rejected = [...snapshot.newEvents].reverse().find((e) => e.type === "commandRejected");
+    // Only the player's own orders: the computer's and the plan's are not the player's to fix.
+    const rejected = [...snapshot.newEvents].reverse().find((e) => e.type === "commandRejected" && e.payload?.by === undefined);
     // A unit that is gone cannot stay selected.
     const selectedUnitId = state.selectedUnitId && snapshot.units.some((u) => u.id === state.selectedUnitId) ? state.selectedUnitId : null;
     set({

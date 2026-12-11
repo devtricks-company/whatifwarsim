@@ -3,24 +3,38 @@ import { templateUnit, type UnitProfile } from "../run/simRules";
 import type { Scenario, ScenarioUnit } from "./types";
 
 /**
- * The world at H-hour for a scenario: every unit built from its template, the
- * computer given the sides it plays, then each unit's orders, in the order the
- * units are listed. An order the engine refuses is logged as a rejected
- * command, as when a player gives it.
+ * The world at H-hour for a scenario: every unit built from its template
+ * (those arriving later held back as reinforcements, with their orders), the
+ * computer given the sides it plays, then the orders of each unit in place at
+ * H-hour, in the order the units are listed. An order the engine refuses is
+ * logged as a rejected command, as when a player gives it.
  */
 export function buildWorld(scenario: Pick<Scenario, "seed" | "sides" | "units">, ctx: SimContext, template: (id: string) => UnitProfile = templateUnit): WorldState {
-  const world = createWorld({ seed: scenario.seed, units: scenario.units.map((u) => unitSpec(u, template)) });
+  const inPlace = scenario.units.filter((u) => u.available.kind !== "arrives");
+  const reinforcements = scenario.units.flatMap((u) =>
+    u.available.kind === "arrives" ? [{ arrivesAt: u.available.at, unit: unitSpec(u, template), orders: u.orders }] : [],
+  );
+  const world = createWorld({ seed: scenario.seed, units: inPlace.map((u) => unitSpec(u, template)), reinforcements });
   for (const side of SIDES) if (scenario.sides[side].controller === "computer") applyCommand(world, ctx, { kind: "setAi", side, enabled: true });
-  for (const u of scenario.units) if (u.orders.length > 0) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: u.orders });
+  for (const u of inPlace) if (u.orders.length > 0) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: u.orders });
   return world;
 }
 
-/** What the engine needs to put a scenario unit into a world; a flight's base is where it stands. */
+/** What the engine needs to put a scenario unit into a world; a flight's base is where it stands (its airbase). */
 function unitSpec(u: ScenarioUnit, template: (id: string) => UnitProfile): UnitSpec {
   const { flight, ...profile } = template(u.template);
   const embarked = u.aboard.map((a) => {
     const { flight: _none, ...land } = template(a.template);
     return { id: a.id, side: u.side, name: a.name, position: u.position, ...land };
   });
-  return { id: u.id, side: u.side, name: u.name, position: u.position, ...profile, flight: flight ? { ...flight, base: u.position } : null, embarked };
+  return {
+    id: u.id,
+    side: u.side,
+    name: u.name,
+    position: u.position,
+    ...profile,
+    flight: flight ? { ...flight, base: u.position } : null,
+    embarked,
+    readyAt: u.available.kind === "ready" ? u.available.at : null,
+  };
 }

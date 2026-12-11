@@ -56,6 +56,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       const c = p.command as Command;
       if (c.kind === "setAi") return c.enabled ? `${sideName(c.side)} handed to the computer` : `${sideName(c.side)} taken over by the player`;
       if (p.by === "ai") return describeAiOrder(nameOf(c.unit), String(p.reason), nameOf(p.about));
+      if (p.by === "plan") return `${nameOf(c.unit)} sets off on its planned orders`;
       const attack = c.orders.find((o) => o.kind === "attack");
       if (attack) return `${nameOf(c.unit)} ordered to attack ${nameOf(attack.target)}`;
       if (c.orders.some((o) => o.kind === "patrol")) return `${nameOf(c.unit)} ordered to patrol`;
@@ -153,6 +154,10 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       return `${nameOf(p.unit)} landed; refuelled and rearmed by ${formatSimTime(Number(p.readyAt))}`;
     case "flightReady":
       return `${nameOf(p.unit)} is refuelled, rearmed and ready to fly`;
+    case "arrived":
+      return `${nameOf(p.unit)} arrives in the theater`;
+    case "unitReady":
+      return isFlight(p.unit) ? `${nameOf(p.unit)} is ready to fly` : `${nameOf(p.unit)} is ready`;
     case "ammoLow":
       return `${nameOf(p.unit)} is running low on ${weaponName(String(p.weapon))} ammunition`;
     case "ammoOut":

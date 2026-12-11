@@ -2,7 +2,7 @@ import type { BBox, TheaterGrid } from "@whatifsim/geo";
 import { distanceM, interpolateGreatCircle, SIDES, type GeoPoint, type SideId } from "@whatifsim/sim";
 import { deriveTheater, MARGIN_KM } from "../editor/targetArea";
 import { highGround, largestSea, nearestCoast, nearestLand, nearestOpenWater } from "./placement";
-import { SCENARIO_FORMAT, type Scenario, type ScenarioUnit, type SideSetup } from "./types";
+import { AT_H_HOUR, SCENARIO_FORMAT, type Scenario, type ScenarioAirbase, type ScenarioUnit, type SideSetup } from "./types";
 import { coverPoints, defaultZones } from "./zones";
 
 /** Where the demo forces stand until a target area is drawn: central Crete. */
@@ -18,20 +18,37 @@ export function demoSides(): Record<SideId, SideSetup> {
 /** The demo preset as a whole scenario: its sides, forces and deploy zones in `area` (central Crete if null), on `grid`. */
 export function demoScenario(grid: TheaterGrid | null, area: BBox | null = null): Scenario {
   const at = area ?? DEFAULT_DEMO_AREA;
-  const { units, zones } = demoPlacement(at, deriveTheater(at, MARGIN_KM.default).theater, grid);
-  return { format: SCENARIO_FORMAT, targetArea: area, marginKm: MARGIN_KM.default, sides: demoSides(), units, zones, seed: DEMO_SEED };
+  const { units, airbases, zones } = demoPlacement(at, deriveTheater(at, MARGIN_KM.default).theater, grid);
+  return { format: SCENARIO_FORMAT, targetArea: area, marginKm: MARGIN_KM.default, sides: demoSides(), units, airbases, zones, seed: DEMO_SEED };
 }
 
 /**
- * The demo forces in `area` (in `theater`), on `grid`, and deploy zones that
- * hold them: the default zones, grown where one of the side's units (or its
- * airbase) stands outside.
+ * The demo forces and airbases in `area` (in `theater`), on `grid`, and
+ * deploy zones that hold them: the default zones, grown where one of the
+ * side's units or airbases stands outside.
  */
-export function demoPlacement(area: BBox, theater: BBox, grid: TheaterGrid | null): { units: ScenarioUnit[]; zones: Record<SideId, BBox> } {
-  const units = demoForces(area, grid);
+export function demoPlacement(
+  area: BBox,
+  theater: BBox,
+  grid: TheaterGrid | null,
+): { units: ScenarioUnit[]; airbases: ScenarioAirbase[]; zones: Record<SideId, BBox> } {
+  const airbases = demoAirbases(area, grid);
+  const units = demoForces(area, grid, airbases);
   const zones = defaultZones(area, theater);
-  for (const side of SIDES) zones[side] = coverPoints(zones[side], units.filter((u) => u.side === side).map((u) => u.position));
-  return { units, zones };
+  for (const side of SIDES) {
+    const points = [...units.filter((u) => u.side === side), ...airbases.filter((b) => b.side === side)].map((x) => x.position);
+    zones[side] = coverPoints(zones[side], points);
+  }
+  return { units, airbases, zones };
+}
+
+/** Each side's airbase: on the land nearest a point level with the middle of the area, 30 % of its width beyond the side's own edge. */
+export function demoAirbases(area: BBox, grid: TheaterGrid | null): ScenarioAirbase[] {
+  const at = (fx: number): GeoPoint => nearestLand(grid, { lon: area.west + fx * (area.east - area.west), lat: (area.south + area.north) / 2 });
+  return [
+    { id: "a-airbase", side: "attacker", name: "Attacker airbase", position: at(-0.3) },
+    { id: "d-airbase", side: "defender", name: "Defender airbase", position: at(1.3) },
+  ];
 }
 
 /**
@@ -51,7 +68,8 @@ export function demoPlacement(area: BBox, theater: BBox, grid: TheaterGrid | nul
  * In the air, each side has a fighter flight patrolling over its own half,
  * close enough for their missiles to reach each other; the attacker also has
  * a strike flight waiting at its base for the player to send it. Each side's
- * airbase lies outside the area, beyond its own edge.
+ * flights are based at its airbase (`airbases`: see `demoAirbases`).
+ * Every unit is in place and ready at H-hour.
  *
  * At sea (only with a baked theater that has a sea of at least
  * `MIN_SEA_KM2`), each side has a naval base on the stretch of that sea's
@@ -72,11 +90,14 @@ export function demoPlacement(area: BBox, theater: BBox, grid: TheaterGrid | nul
  * With a baked grid, every land unit and destination is moved onto the
  * nearest land, and ships onto open water.
  */
-export function demoForces(area: BBox, grid: TheaterGrid | null): ScenarioUnit[] {
+export function demoForces(area: BBox, grid: TheaterGrid | null, airbases: readonly ScenarioAirbase[] = demoAirbases(area, grid)): ScenarioUnit[] {
   const at = (fx: number, fy: number): GeoPoint => ({ lon: area.west + fx * (area.east - area.west), lat: area.south + fy * (area.north - area.south) });
   const point = (fx: number, fy: number) => nearestLand(grid, at(fx, fy));
-  /** An airbase level with the middle of the area, `fx` of its width from the west edge (outside it below 0 or above 1). */
-  const base = (fx: number) => at(fx, 0.5);
+  /** Based at the side's demo airbase. */
+  const base = (side: SideId) => {
+    const b = airbases.find((x) => x.side === side)!;
+    return { position: b.position, airbase: b.id };
+  };
   const a = (...args: UnitArgs) => unit("attacker", ...args);
   const d = (...args: UnitArgs) => unit("defender", ...args);
   const move = (to: GeoPoint) => ({ orders: [{ kind: "move" as const, to }] });
@@ -94,22 +115,30 @@ export function demoForces(area: BBox, grid: TheaterGrid | null): ScenarioUnit[]
     a("a-depot", "Attacker supply depot", "generic-supply-depot", point(0.03, 0.5)),
     d("d-supply", "Defender supply platoon", "generic-supply-platoon", point(0.72, 0.53)),
     d("d-depot", "Defender supply depot", "generic-supply-depot", point(0.97, 0.5)),
-    a("a-fighters", "Attacker fighters", "generic-fighter-flight", base(-0.3), patrol(point(0.15, 0.5))),
-    a("a-strike", "Attacker strike aircraft", "generic-strike-flight", base(-0.3)),
-    a("a-helos", "Attacker assault helicopters", "generic-transport-helicopter-flight", base(-0.3), {
-      aboard: [{ id: "a-air-assault", name: "Attacker air assault infantry", template: "generic-air-assault-company" }],
-    }),
-    a("a-gunships", "Attacker attack helicopters", "generic-attack-helicopter-flight", base(-0.3)),
-    d("d-fighters", "Defender fighters", "generic-fighter-flight", base(1.3), patrol(point(0.8, 0.5))),
+    flight(a("a-fighters", "Attacker fighters", "generic-fighter-flight", base("attacker").position, patrol(point(0.15, 0.5))), base("attacker").airbase),
+    flight(a("a-strike", "Attacker strike aircraft", "generic-strike-flight", base("attacker").position), base("attacker").airbase),
+    flight(
+      a("a-helos", "Attacker assault helicopters", "generic-transport-helicopter-flight", base("attacker").position, {
+        aboard: [{ id: "a-air-assault", name: "Attacker air assault infantry", template: "generic-air-assault-company" }],
+      }),
+      base("attacker").airbase,
+    ),
+    flight(a("a-gunships", "Attacker attack helicopters", "generic-attack-helicopter-flight", base("attacker").position), base("attacker").airbase),
+    flight(d("d-fighters", "Defender fighters", "generic-fighter-flight", base("defender").position, patrol(point(0.8, 0.5))), base("defender").airbase),
     ...navalForces(grid, at(0, 0.5), at(1, 0.5), point(0.5, 0.5)),
   ];
 }
 
 type UnitArgs = [id: string, name: string, template: string, position: GeoPoint, more?: Pick<Partial<ScenarioUnit>, "orders" | "aboard">];
 
-/** A unit of the demo forces: waiting for orders, with no one aboard, unless `more` says otherwise. */
+/** A unit of the demo forces: ready at H-hour, waiting for orders, with no one aboard, unless `more` says otherwise. */
 function unit(side: SideId, ...[id, name, template, position, more]: UnitArgs): ScenarioUnit {
-  return { id, side, name, template, position, orders: [], aboard: [], ...more };
+  return { id, side, name, template, position, airbase: null, available: AT_H_HOUR, orders: [], aboard: [], ...more };
+}
+
+/** A flight of the demo forces, based at the airbase. */
+function flight(u: ScenarioUnit, airbase: string): ScenarioUnit {
+  return { ...u, airbase };
 }
 
 /** The two sides' ships start at least this far apart, metres. */

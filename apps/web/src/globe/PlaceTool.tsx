@@ -1,9 +1,10 @@
 import { Entity, Rectangle, ScreenSpaceEventHandler, ScreenSpaceEventType, type Cartesian2, type Viewer } from "cesium";
 import { useEffect } from "react";
+import { flightsAt } from "../scenario/forces";
 import { useAppStore } from "../state/appStore";
 import { theaterBox, useScenarioStore } from "../state/scenarioStore";
 import { pickLonLat } from "./createViewer";
-import { FORCE_ENTITY_PREFIX } from "./ForceLayer";
+import { AIRBASE_ENTITY_PREFIX, FORCE_ENTITY_PREFIX } from "./ForceLayer";
 
 /** The camera flies to the theater when placing or drawing starts from further away than this many times the theater's size. */
 const FAR_FACTOR = 4;
@@ -39,7 +40,9 @@ export function PlaceTool({ viewer }: { viewer: Viewer }) {
     handler.setInputAction((e: { position: Cartesian2 }) => {
       const point = pickLonLat(viewer, e.position);
       // A land unit clicked onto a friendly carrier goes aboard: the store picks the carrier among the units clicked on.
-      if (point) useScenarioStore.getState().placeAt(point, unitIdsAt(viewer, e.position));
+      if (!point) return;
+      const hits = idsAt(viewer, e.position);
+      useScenarioStore.getState().placeAt(point, hits.units, hits.airbases);
     }, ScreenSpaceEventType.LEFT_CLICK);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") useScenarioStore.getState().cancelPlacing();
@@ -55,15 +58,22 @@ export function PlaceTool({ viewer }: { viewer: Viewer }) {
   return null;
 }
 
-/** Ids of the Editor's units drawn at a screen position, nearest first. */
-function unitIdsAt(viewer: Viewer, position: Cartesian2): string[] {
-  const ids: string[] = [];
+/** Ids of the Editor's units and airbases drawn at a screen position, nearest first; an airbase brings the flights based there. */
+function idsAt(viewer: Viewer, position: Cartesian2): { units: string[]; airbases: string[] } {
+  const units: string[] = [];
+  const airbases: string[] = [];
+  const all = useScenarioStore.getState().units;
   for (const picked of viewer.scene.drillPick(position, 8) as unknown[]) {
     const entity = picked && typeof picked === "object" && "id" in picked ? picked.id : undefined;
     const id = entity instanceof Entity ? entity.id : "";
-    if (id.startsWith(FORCE_ENTITY_PREFIX)) ids.push(...id.slice(FORCE_ENTITY_PREFIX.length).split(","));
+    if (id.startsWith(FORCE_ENTITY_PREFIX)) units.push(...id.slice(FORCE_ENTITY_PREFIX.length).split(","));
+    if (id.startsWith(AIRBASE_ENTITY_PREFIX)) {
+      const base = id.slice(AIRBASE_ENTITY_PREFIX.length);
+      airbases.push(base);
+      units.push(...flightsAt(all, base).map((f) => f.id));
+    }
   }
-  return ids;
+  return { units, airbases };
 }
 
 function flyToTheaterIfFar(viewer: Viewer): void {

@@ -112,6 +112,8 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
     case "returning":
     case "landed":
     case "flightReady":
+    case "arrived":
+    case "unitReady":
     case "ammoLow":
     case "ammoOut":
     case "fuelLow":
