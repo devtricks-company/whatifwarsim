@@ -118,6 +118,16 @@ interface ScenarioState {
   draftZone: BBox | null;
   /** Seed of the run's random numbers. */
   seed: number;
+  /** Raised each time a whole scenario is loaded (opened from the library, a new one, the demo): the globe flies to its theater. */
+  loadCount: number;
+
+  /**
+   * Replace the scenario being edited with another one and the baked grid it
+   * was saved with (null: none, the old grid is dropped too). Anything half
+   * done (drawing, placing, a deploy zone) stops. `forcesFrom` "demo": the
+   * forces are the demo's, placed again when the area or terrain changes.
+   */
+  loadScenario: (scenario: Scenario, grid: TheaterGrid | null, forcesFrom?: "demo" | "custom") => void;
 
   startDrawing: () => void;
   cancelDrawing: () => void;
@@ -209,6 +219,34 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
   drawingZone: null,
   draftZone: null,
   seed: DEMO_SEED,
+  loadCount: 0,
+
+  loadScenario: (scenario, grid, forcesFrom = "custom") =>
+    set((s) => ({
+      targetArea: scenario.targetArea,
+      marginKm: scenario.marginKm,
+      theater: scenario.targetArea ? deriveTheater(scenario.targetArea, scenario.marginKm) : null,
+      sides: scenario.sides,
+      units: scenario.units,
+      airbases: scenario.airbases,
+      objectives: scenario.objectives,
+      victory: scenario.victory,
+      phases: scenario.phases,
+      zones: scenario.zones,
+      seed: scenario.seed,
+      forcesFrom,
+      grid,
+      gridSummary: grid ? summarizeGrid(grid) : null,
+      bake: { status: "idle" },
+      drawing: false,
+      draftArea: null,
+      drawError: null,
+      placing: null,
+      forcesNotice: null,
+      drawingZone: null,
+      draftZone: null,
+      loadCount: s.loadCount + 1,
+    })),
 
   startDrawing: () => set({ drawing: true, draftArea: null, drawError: null, placing: null, drawingZone: null, draftZone: null }),
   cancelDrawing: () => set({ drawing: false, draftArea: null }),

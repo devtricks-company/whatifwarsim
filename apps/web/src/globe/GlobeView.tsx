@@ -15,6 +15,7 @@ import { FireLayer } from "./FireLayer";
 import { MinefieldLayer } from "./MinefieldLayer";
 import { MissileLayer } from "./MissileLayer";
 import { RouteLayer } from "./RouteLayer";
+import { ScenarioFocus } from "./ScenarioFocus";
 import { SensorRingLayer } from "./SensorRingLayer";
 import { SupplyRingLayer } from "./SupplyRingLayer";
 import { TheaterLayer } from "./TheaterLayer";
@@ -45,20 +46,21 @@ export function GlobeView() {
       <div ref={containerRef} className="globe-container" data-testid="globe" />
       {/*
         Layers render nothing themselves; each adds and removes its own Cesium entities. The Editor shows the scenario
-        (deploy zones, objectives and the forces at H-hour); the Planner, the forces, objectives and the open side's plan;
-        every other stage shows the current run.
+        (deploy zones, objectives and the forces at H-hour), and so does the Library, without the tools to edit it; the
+        Planner, the forces, objectives and the open side's plan; every other stage shows the current run.
       */}
       {viewer && (
         <>
           <GridOverlay viewer={viewer} />
           <TheaterLayer viewer={viewer} />
           <DrawTool viewer={viewer} />
-          {stage === "editor" ? (
+          <ScenarioFocus viewer={viewer} />
+          {stage === "editor" || stage === "library" ? (
             <>
               <ZoneLayer viewer={viewer} />
               <ObjectiveLayer viewer={viewer} source="scenario" />
               <ForceLayer viewer={viewer} highlight="placing" />
-              <PlaceTool viewer={viewer} />
+              {stage === "editor" && <PlaceTool viewer={viewer} />}
             </>
           ) : stage === "planner" ? (
             <>

@@ -1,10 +1,13 @@
 import { ENGINE_VERSION } from "@whatifsim/sim";
+import { useEffect } from "react";
 import { GlobeView } from "./globe/GlobeView";
 import { getMapMode } from "./globe/createViewer";
 import { EditorPanel } from "./editor/EditorPanel";
+import { LibraryPanel } from "./library/LibraryPanel";
 import { PlannerPanel } from "./planner/PlannerPanel";
 import { RunPanel } from "./run/RunPanel";
 import { STAGES, useAppStore, type Stage } from "./state/appStore";
+import { useLibraryStore, useUnsavedChanges } from "./state/libraryStore";
 
 export function App() {
   return (
@@ -15,7 +18,37 @@ export function App() {
         <GlobeView />
       </main>
       <StatusBar />
+      <UnsavedGuard />
     </div>
+  );
+}
+
+/** While the scenario has unsaved changes, the browser asks before the page is closed or reloaded. */
+function UnsavedGuard() {
+  const unsaved = useUnsavedChanges();
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      // Older browsers ask only when this is set.
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+  return null;
+}
+
+/** The scenario's name, marked when it has unsaved changes; opens the Library. */
+function ScenarioName() {
+  const name = useLibraryStore((s) => s.current.name);
+  const unsaved = useUnsavedChanges();
+  const setStage = useAppStore((s) => s.setStage);
+  return (
+    <button type="button" className="scenario-name" title={unsaved ? "Unsaved changes: save them in the Library" : "Open the Library"} onClick={() => setStage("library")}>
+      <span className="scenario-title">{name.trim() || "Untitled scenario"}</span>
+      {unsaved && <span className="unsaved">unsaved</span>}
+    </button>
   );
 }
 
@@ -28,6 +61,7 @@ function TopBar() {
         <span className="brand-name">WhatIfSim</span>
         <span className="brand-tag">military what-if simulator</span>
       </div>
+      <ScenarioName />
       <nav className="stages" aria-label="Workflow">
         {STAGES.map((s) => (
           <button key={s.id} type="button" className="stage-tab" aria-current={s.id === stage ? "page" : undefined} onClick={() => setStage(s.id)}>
@@ -43,7 +77,7 @@ function StagePanel() {
   const stage = useAppStore((s) => s.stage);
   return (
     <aside className="panel">
-      {stage === "editor" ? <EditorPanel /> : stage === "planner" ? <PlannerPanel /> : stage === "run" ? <RunPanel /> : <PlaceholderPanel stage={stage} />}
+      {stage === "library" ? <LibraryPanel /> : stage === "editor" ? <EditorPanel /> : stage === "planner" ? <PlannerPanel /> : stage === "run" ? <RunPanel /> : <PlaceholderPanel stage={stage} />}
     </aside>
   );
 }

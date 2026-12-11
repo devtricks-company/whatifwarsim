@@ -30,7 +30,6 @@ export function EditorPanel() {
       <SidesSection />
       <ForcesSection />
       <ObjectivesSection />
-      <p className="badge">Phases timeline: milestone 4</p>
     </>
   );
 }
