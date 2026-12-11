@@ -1,11 +1,13 @@
 import { bboxSizeKm, type BakeProgress, type BBox } from "@whatifsim/geo";
-import { SIDES, type SideId } from "@whatifsim/sim";
-import { Fragment } from "react";
-import { unitTemplate } from "../run/simRules";
-import { COUNTRIES, SIDE_ROLE, sideLabel } from "../scenario/countries";
+import { SIDES, type OrderSpec, type SideId } from "@whatifsim/sim";
+import { useMemo } from "react";
+import { UNIT_TEMPLATES } from "../run/simRules";
+import { COUNTRIES, countryName, SAMPLE_COUNTRIES, SIDE_ROLE, sideLabel } from "../scenario/countries";
+import { findUnit, templateLabel, unitKind, type UnitKind } from "../scenario/forces";
+import { inventoryLines, inventoryOf, moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
 import { MIN_SEA_KM2 } from "../scenario/placement";
-import type { Controller } from "../scenario/types";
-import { currentGrid, useScenarioStore } from "../state/scenarioStore";
+import type { Controller, ScenarioUnit } from "../scenario/types";
+import { currentGrid, useForceProblems, useScenarioStore } from "../state/scenarioStore";
 import { bakeClient } from "./bakeClient";
 import { formatKm, MARGIN_KM } from "./targetArea";
 import { cssColor, TERRAIN_LEGEND } from "./terrainColors";
@@ -23,7 +25,7 @@ export function EditorPanel() {
       <TerrainSection />
       <SidesSection />
       <ForcesSection />
-      <p className="badge">Choosing forces, bases, arrival times and objectives: milestone 4</p>
+      <p className="badge">Bases, arrival times and objectives: milestone 4</p>
     </>
   );
 }
@@ -211,11 +213,20 @@ function SideFields({ side }: { side: SideId }) {
         <span>{role}</span>
         <select value={setup.country ?? ""} onChange={(e) => setSideCountry(side, e.target.value || null)}>
           <option value="">No country</option>
-          {COUNTRIES.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.name}
-            </option>
-          ))}
+          <optgroup label="Sample countries (made-up inventories)">
+            {SAMPLE_COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Countries (no inventory data yet)">
+            {COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
         </select>
       </label>
       <div className="choices two" role="group" aria-label={`Who gives the ${role.toLowerCase()}'s orders`}>
@@ -230,44 +241,227 @@ function SideFields({ side }: { side: SideId }) {
 }
 
 function ForcesSection() {
-  const units = useScenarioStore((s) => s.units);
-  const sides = useScenarioStore((s) => s.sides);
-  const hasTarget = useScenarioStore((s) => s.targetArea !== null);
+  const forcesFrom = useScenarioStore((s) => s.forcesFrom);
+  const hasUnits = useScenarioStore((s) => s.units.length > 0);
+  const forcesNotice = useScenarioStore((s) => s.forcesNotice);
   const onTerrain = useScenarioStore((s) => currentGrid(s) !== null);
+  const { resetToDemoForces, clearForces } = useScenarioStore.getState();
+  const problems = useForceProblems();
   return (
     <section aria-label="Forces">
       <h2>Forces</h2>
       <p className="hint">
-        Demo forces for now, {hasTarget ? "placed in your target area" : "in central Crete until you draw a target area"}
-        {onTerrain ? ", on the baked terrain" : ""}. Each side also gets ships and a naval base when the baked theater has a sea of at least {MIN_SEA_KM2}{" "}
-        km².
+        {forcesFrom === "demo"
+          ? `The demo forces: they are placed again whenever the target area or the terrain changes, with ships when the baked theater has a sea of at least ${MIN_SEA_KM2} km². `
+          : ""}
+        Add units from each side&apos;s inventory, then click inside its deploy zone (its shaded box on the globe) to place them. A land unit clicked onto a
+        friendly landing ship or transport helicopter flight starts aboard.
+        {onTerrain ? "" : " Until the terrain is baked, the editor cannot tell land from sea: bake it to keep land units on land and ships on the water."}
       </p>
-      {SIDES.map((side) => {
-        const own = units.filter((u) => u.side === side);
-        const aboard = own.reduce((n, u) => n + u.aboard.length, 0);
-        return (
-          <Fragment key={side}>
-            <h3>
-              {sideLabel(side, sides[side])}: {own.length} units{aboard > 0 ? `, ${aboard} more aboard` : ""}
-            </h3>
-            <ul className="force-list">
-              {own.map((u) => (
-                <li key={u.id}>
-                  {u.name}
-                  <span className="template">{templateName(u.template)}</span>
-                  {u.aboard.length > 0 && <span className="template">Aboard: {u.aboard.map((a) => a.name).join(", ")}</span>}
-                </li>
-              ))}
-            </ul>
-          </Fragment>
-        );
-      })}
+      <div className="row">
+        <button type="button" className="btn" disabled={forcesFrom === "demo"} onClick={resetToDemoForces}>
+          Use the demo forces
+        </button>
+        <button type="button" className="btn" disabled={!hasUnits} onClick={clearForces}>
+          Remove all units
+        </button>
+      </div>
+      {/* Stays in view while the lists below scroll: the Move buttons can be far down. */}
+      <div className="forces-status">
+        <PlacingHint />
+        {forcesNotice && (
+          <p className="warning" role="status">
+            {forcesNotice}
+          </p>
+        )}
+      </div>
+      {problems.length > 0 && (
+        <div role="alert">
+          <p className="error">Fix these before a run can start:</p>
+          <ul className="problems">
+            {problems.map((p, i) => (
+              <li key={i}>{p.message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {SIDES.map((side) => (
+        <SideForces key={side} side={side} />
+      ))}
     </section>
   );
 }
 
-function templateName(id: string): string {
-  return unitTemplate(id)?.name ?? id;
+/** What the globe is waiting for while a unit is being placed. */
+function PlacingHint() {
+  const placing = useScenarioStore((s) => s.placing);
+  const units = useScenarioStore((s) => s.units);
+  if (!placing) return null;
+  const moving = placing.kind === "move" ? findUnit(units, placing.unit) : undefined;
+  const side = placing.kind === "new" ? placing.side : moving?.side;
+  if (!side) return null;
+  const what = placing.kind === "new" ? `a new ${templateLabel(placing.template).toLowerCase()}` : moving!.unit.name;
+  return (
+    <div className="placing" role="status">
+      <p>
+        Click inside the {SIDE_ROLE[side].toLowerCase()}&apos;s deploy zone to place {what}. Esc cancels.
+      </p>
+      <button type="button" className="btn" onClick={useScenarioStore.getState().cancelPlacing}>
+        Cancel
+      </button>
+    </div>
+  );
+}
+
+const KIND_GROUPS: { label: string; kinds: UnitKind[] }[] = [
+  { label: "Land", kinds: ["land", "installation"] },
+  { label: "Air", kinds: ["flight"] },
+  { label: "Sea", kinds: ["ship"] },
+];
+
+/** One side's forces: how they are limited, adding units, its deploy zone, its inventory and its units. */
+function SideForces({ side }: { side: SideId }) {
+  const setup = useScenarioStore((s) => s.sides[side]);
+  const allUnits = useScenarioStore((s) => s.units);
+  const drawingZone = useScenarioStore((s) => s.drawingZone === side);
+  const onTerrain = useScenarioStore((s) => currentGrid(s) !== null);
+  const { startPlacing, startZoneDrawing, cancelZoneDrawing } = useScenarioStore.getState();
+  const units = allUnits.filter((u) => u.side === side);
+  const aboard = units.reduce((n, u) => n + u.aboard.length, 0);
+  const owned = useMemo(() => ownedPlatforms(setup.country), [setup.country]);
+  const used = useMemo(() => platformsInUse(allUnits, side), [allUnits, side]);
+  const inventory = inventoryOf(setup.country);
+  const country = setup.country ? countryName(setup.country) : null;
+
+  return (
+    <div className="side-forces">
+      <h3>
+        {sideLabel(side, setup)}: {units.length} units{aboard > 0 ? `, ${aboard} more aboard` : ""}
+      </h3>
+      <p className="hint">
+        {inventory
+          ? `Limited to what ${country} owns (made-up sample data, as of ${inventory.asOf}).`
+          : country
+            ? `There is no inventory data for ${country} yet, so its forces are not limited.`
+            : "No country, so the forces are not limited."}
+      </p>
+      <div className="row">
+        <select
+          className="add-unit"
+          aria-label={`Add a unit to the ${SIDE_ROLE[side].toLowerCase()}`}
+          value=""
+          onChange={(e) => e.target.value && startPlacing({ kind: "new", side, template: e.target.value })}
+        >
+          <option value="">Add a unit…</option>
+          {KIND_GROUPS.map((group) => (
+            <optgroup key={group.label} label={group.label}>
+              {UNIT_TEMPLATES.filter((t) => group.kinds.includes(unitKind(t.id))).map((t) => {
+                const more = moreAvailable(t.id, owned, used);
+                const needsSea = unitKind(t.id) === "ship" && !onTerrain;
+                const note = needsSea ? " (bake the terrain first)" : more === Number.POSITIVE_INFINITY ? "" : more === 0 ? " (none left)" : ` (${more} more)`;
+                return (
+                  <option key={t.id} value={t.id} disabled={more < 1 || needsSea}>
+                    {templateLabel(t.id)}
+                    {note}
+                  </option>
+                );
+              })}
+            </optgroup>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="btn"
+          onClick={drawingZone ? cancelZoneDrawing : () => startZoneDrawing(side)}
+          title="Drag a box on the globe: this side's units may only be placed inside it"
+        >
+          {drawingZone ? "Cancel" : "Redraw deploy zone"}
+        </button>
+      </div>
+      {drawingZone && <p className="hint">Drag a box on the globe for the {SIDE_ROLE[side].toLowerCase()}&apos;s deploy zone. Esc cancels.</p>}
+      {owned && <InventoryTable owned={owned} used={used} />}
+      <ul className="force-list">
+        {units.map((u) => (
+          <ForceRow key={u.id} unit={u} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function InventoryTable({ owned, used }: { owned: ReadonlyMap<string, number>; used: ReadonlyMap<string, number> }) {
+  const lines = inventoryLines(owned, used);
+  return (
+    <details className="inventory">
+      <summary>Inventory: in use and owned</summary>
+      <table>
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.platformId} className={l.used > l.owned ? "over" : undefined}>
+              <td>{platformLabel(l.name)}</td>
+              <td className="num">{l.used}</td>
+              <td className="num">of {l.owned}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
+const ORDER_NAMES: Record<OrderSpec["kind"], string> = {
+  move: "move",
+  attack: "attack",
+  patrol: "patrol",
+  layMines: "lay mines",
+  land: "land troops",
+  embark: "embark",
+  pickup: "pick up troops",
+};
+
+/** A unit of the forces, with the units aboard it: move or remove any of them. */
+function ForceRow({ unit }: { unit: ScenarioUnit }) {
+  const moving = useScenarioStore((s) => (s.placing?.kind === "move" ? s.placing.unit : null));
+  const { startPlacing, removeUnit } = useScenarioStore.getState();
+  const actions = (id: string, moveLabel: string) => (
+    <span className="row-actions">
+      <button type="button" className="link" aria-pressed={moving === id} onClick={() => startPlacing({ kind: "move", unit: id })}>
+        {moveLabel}
+      </button>
+      <button type="button" className="link" onClick={() => removeUnit(id)}>
+        Remove
+      </button>
+    </span>
+  );
+  return (
+    <li>
+      <div className="force-row">
+        <span>
+          {unit.name}
+          <span className="template">
+            {templateLabel(unit.template)}
+            {unit.orders.length > 0 && ` · at H-hour: ${unit.orders.map((o) => ORDER_NAMES[o.kind]).join(", then ")}`}
+          </span>
+        </span>
+        {actions(unit.id, "Move")}
+      </div>
+      {unit.aboard.map((a) => (
+        <div key={a.id} className="force-row aboard">
+          <span>
+            Aboard: {a.name}
+            <span className="template">{templateLabel(a.template)}</span>
+          </span>
+          {actions(a.id, "Put ashore")}
+        </div>
+      ))}
+    </li>
+  );
+}
+
+/** "Main battle tank" for "Generic main battle tank". */
+function platformLabel(name: string): string {
+  const short = name.replace(/^Generic /, "");
+  return short.charAt(0).toUpperCase() + short.slice(1);
 }
 
 function BakeProgressBar({ progress }: { progress: BakeProgress | null }) {

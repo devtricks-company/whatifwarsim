@@ -4,7 +4,7 @@ import { unitIndex } from "../globe/UnitLayer";
 import { useRunStore, type ViewMode } from "../state/runStore";
 import { buildWorld } from "../scenario/buildWorld";
 import { SIDE_ROLE, sideLabel } from "../scenario/countries";
-import { currentGrid, scenarioOf, useScenarioStore } from "../state/scenarioStore";
+import { currentGrid, scenarioOf, useForceProblems, useScenarioStore } from "../state/scenarioStore";
 import { describeEvent } from "./describeEvent";
 import { atBase, flightStatusText, formatDuration, formatStores } from "./flights";
 import { eventInView, nameInView } from "./fogView";
@@ -22,6 +22,7 @@ export function RunPanel() {
   const runHasTheater = useRunStore((s) => s.theater !== null);
   const targetArea = useScenarioStore((s) => s.targetArea);
   const gridReady = useScenarioStore((s) => currentGrid(s) !== null);
+  const problems = useForceProblems().length;
   useSpaceToPlay();
 
   const start = () => {
@@ -34,13 +35,17 @@ export function RunPanel() {
     <>
       <h1>Live run</h1>
       <p>Watch the operation play out at sped-up time. Pause at any moment; the outcome does not depend on speed or pauses.</p>
-      <button type="button" className="btn" onClick={start}>
+      <button type="button" className="btn" onClick={start} disabled={problems > 0}>
         {hasRun ? "Restart run" : "Start run"}
       </button>
       <p className="hint">
-        Sides and forces come from the Editor. The forces are demo forces for now
-        {targetArea ? ", placed in your target area" : ", in central Crete until you draw a target area in the Editor"}.
+        Sides and forces come from the Editor{targetArea ? "" : ": central Crete until you draw a target area there"}.
       </p>
+      {problems > 0 && (
+        <p className="warning">
+          The forces have {problems === 1 ? "a problem" : `${problems} problems`} to fix in the Editor before a run can start.
+        </p>
+      )}
       {(hasRun ? !runHasTheater : !gridReady) && (
         <p className="warning">
           {hasRun ? "This run has" : "There is"} no baked theater, so units move in straight lines at their open-ground rate. Bake the theater in the Editor

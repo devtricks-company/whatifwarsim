@@ -1,4 +1,5 @@
 import type { SideId } from "@whatifsim/sim";
+import { INVENTORIES } from "./inventory";
 import type { SideSetup } from "./types";
 
 export interface Country {
@@ -216,9 +217,12 @@ const RAW: readonly (readonly [string, string])[] = [
 /** Every country a side can be, by name. */
 export const COUNTRIES: readonly Country[] = RAW.map(([code, name]) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name, "en"));
 
-const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]));
+/** Made-up countries with sample inventories (packages/data/countries), to try out forces with; their codes are in ISO's user-assigned range. */
+export const SAMPLE_COUNTRIES: readonly Country[] = INVENTORIES.map((i) => ({ code: i.country, name: i.name }));
 
-/** The country with this code, or undefined if it is not one a side can be. */
+const BY_CODE = new Map([...COUNTRIES, ...SAMPLE_COUNTRIES].map((c) => [c.code, c]));
+
+/** The country with this code (a real or a sample one), or undefined if it is not one a side can be. */
 export function country(code: string): Country | undefined {
   return BY_CODE.get(code);
 }

@@ -23,6 +23,7 @@ describe("countries", () => {
   it("labels a side by its role, and its country if it has one", () => {
     expect(sideLabel("attacker", { country: "TUR" })).toBe("Attacker (Türkiye)");
     expect(sideLabel("defender", { country: null })).toBe("Defender");
+    expect(sideLabel("defender", { country: "XSB" })).toBe("Defender (Sample Country B)");
     expect(sideLabel("defender", undefined)).toBe("Defender");
     expect(countryName("ZZZ")).toBe("ZZZ");
   });

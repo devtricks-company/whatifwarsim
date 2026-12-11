@@ -141,3 +141,24 @@ export function nearestLand(grid: TheaterGrid | null, p: GeoPoint): GeoPoint {
   }
   return p;
 }
+
+/**
+ * The point itself if it is on water (or there is no grid, or it is outside
+ * it), otherwise the centre of the nearest water cell; null if the grid has no
+ * water at all.
+ */
+export function nearestWater(grid: TheaterGrid | null, p: GeoPoint): GeoPoint | null {
+  if (!grid) return p;
+  const index = cellIndexAt(grid, p);
+  if (index < 0 || grid.terrain[index] === TerrainClass.Water) return p;
+  return nearestCell(grid, p, (col, row) => grid.terrain[row * grid.cols + col] === TerrainClass.Water);
+}
+
+/** True for a land cell with water on one of its four sides: a quay, where a ship can lie alongside. */
+export function isCoast(grid: TheaterGrid, index: number): boolean {
+  if (grid.terrain[index] === TerrainClass.Water) return false;
+  const col = index % grid.cols;
+  const row = (index - col) / grid.cols;
+  const water = (c: number, r: number) => c >= 0 && r >= 0 && c < grid.cols && r < grid.rows && grid.terrain[r * grid.cols + c] === TerrainClass.Water;
+  return water(col, row - 1) || water(col + 1, row) || water(col, row + 1) || water(col - 1, row);
+}

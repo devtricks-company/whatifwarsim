@@ -8,3 +8,7 @@ export * from "./countries";
 export * from "./placement";
 export * from "./demo";
 export * from "./buildWorld";
+export * from "./inventory";
+export * from "./zones";
+export * from "./forces";
+export * from "./problems";

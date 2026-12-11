@@ -17,6 +17,8 @@ supply/           how land units are resupplied                  (SupplyModel)
 ai/               how the computer plays a side                  (AiDoctrine)
 ```
 
+`countries/sample.json` holds two made-up countries (codes `XSA` and `XSB`, from ISO's user-assigned range) for trying out force allocation; they describe no real country. Real, cited inventories come later.
+
 Each folder holds any number of `*.json` files; each file is a JSON array of records. Ids are lower-case kebab-case and unique within their collection. Country codes are ISO 3166-1 alpha-3 (`USA`, `IRN`, …).
 
 ## Data rules

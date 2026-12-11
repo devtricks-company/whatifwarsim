@@ -54,6 +54,8 @@ export interface Scenario {
   sides: Record<SideId, SideSetup>;
   /** Both sides' forces at H-hour. */
   units: ScenarioUnit[];
+  /** Where each side may place its units (a flight: its base) before H-hour. */
+  zones: Record<SideId, BBox>;
   /** Seed of the run's random numbers. */
   seed: number;
 }

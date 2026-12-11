@@ -1,8 +1,9 @@
 import type { BBox, TheaterGrid } from "@whatifsim/geo";
-import { distanceM, interpolateGreatCircle, type GeoPoint, type SideId } from "@whatifsim/sim";
-import { MARGIN_KM } from "../editor/targetArea";
+import { distanceM, interpolateGreatCircle, SIDES, type GeoPoint, type SideId } from "@whatifsim/sim";
+import { deriveTheater, MARGIN_KM } from "../editor/targetArea";
 import { highGround, largestSea, nearestCoast, nearestLand, nearestOpenWater } from "./placement";
 import { SCENARIO_FORMAT, type Scenario, type ScenarioUnit, type SideSetup } from "./types";
+import { coverPoints, defaultZones } from "./zones";
 
 /** Where the demo forces stand until a target area is drawn: central Crete. */
 export const DEFAULT_DEMO_AREA: BBox = { west: 24.6, south: 35.05, east: 25.4, north: 35.35 };
@@ -14,9 +15,23 @@ export function demoSides(): Record<SideId, SideSetup> {
   return { attacker: { country: null, controller: "player" }, defender: { country: null, controller: "computer" } };
 }
 
-/** The demo preset as a whole scenario: its sides and forces in `area` (central Crete if null), on `grid`. */
+/** The demo preset as a whole scenario: its sides, forces and deploy zones in `area` (central Crete if null), on `grid`. */
 export function demoScenario(grid: TheaterGrid | null, area: BBox | null = null): Scenario {
-  return { format: SCENARIO_FORMAT, targetArea: area, marginKm: MARGIN_KM.default, sides: demoSides(), units: demoForces(area ?? DEFAULT_DEMO_AREA, grid), seed: DEMO_SEED };
+  const at = area ?? DEFAULT_DEMO_AREA;
+  const { units, zones } = demoPlacement(at, deriveTheater(at, MARGIN_KM.default).theater, grid);
+  return { format: SCENARIO_FORMAT, targetArea: area, marginKm: MARGIN_KM.default, sides: demoSides(), units, zones, seed: DEMO_SEED };
+}
+
+/**
+ * The demo forces in `area` (in `theater`), on `grid`, and deploy zones that
+ * hold them: the default zones, grown where one of the side's units (or its
+ * airbase) stands outside.
+ */
+export function demoPlacement(area: BBox, theater: BBox, grid: TheaterGrid | null): { units: ScenarioUnit[]; zones: Record<SideId, BBox> } {
+  const units = demoForces(area, grid);
+  const zones = defaultZones(area, theater);
+  for (const side of SIDES) zones[side] = coverPoints(zones[side], units.filter((u) => u.side === side).map((u) => u.position));
+  return { units, zones };
 }
 
 /**

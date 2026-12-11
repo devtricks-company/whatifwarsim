@@ -64,6 +64,18 @@ describe("data validation", () => {
     expect(issues[0]?.message).toContain('unknown weapon "w1"');
   });
 
+  it("checks a country's inventory: known platforms, each listed once", () => {
+    const raw = emptyDb();
+    raw.weapons.push({ file: "w.json", data: [weapon] });
+    raw.platforms.push({ file: "p.json", data: [platform] });
+    const count = { value: 10, confidence: "low" };
+    const inventory = { country: "XSA", name: "Sample", asOf: 2026, entries: [{ platformId: "p1", count }], sources: SOURCE, confidence: "low", review: "draft" };
+    raw.countries.push({ file: "c.json", data: [inventory] });
+    expect(validateDatabase(raw).issues).toEqual([]);
+    inventory.entries.push({ platformId: "p1", count }, { platformId: "p2", count });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['platform "p1" is listed more than once', 'unknown platform "p2"']);
+  });
+
   it("reports duplicate ids", () => {
     const raw = emptyDb();
     raw.weapons.push({ file: "a.json", data: [weapon] }, { file: "b.json", data: [weapon] });
