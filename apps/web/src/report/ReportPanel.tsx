@@ -1,10 +1,35 @@
+import { OddsPanel } from "../odds/OddsPanel";
 import { formatHOffset } from "../run/format";
 import { countryName } from "../scenario/countries";
-import { useAppStore } from "../state/appStore";
+import { useAppStore, type ReportView } from "../state/appStore";
 import { useRunStore } from "../state/runStore";
 import { REPORT_SECTIONS } from "./ReportView";
 
+const VIEWS: readonly { id: ReportView; label: string }[] = [
+  { id: "run", label: "Latest run" },
+  { id: "odds", label: "Odds across runs" },
+];
+
 export function ReportPanel() {
+  const view = useAppStore((s) => s.reportView);
+  const setView = useAppStore((s) => s.setReportView);
+  return (
+    <>
+      <h1>Report</h1>
+      <div className="choices two report-switch" role="group" aria-label="What to show">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" className="choice" aria-pressed={v.id === view} onClick={() => setView(v.id)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      {view === "run" ? <RunReportPanel /> : <OddsPanel />}
+    </>
+  );
+}
+
+/** The latest run's facts, links to the report's sections, and the way back to the run. */
+function RunReportPanel() {
   const hasRun = useRunStore((s) => s.snapshot !== null);
   const title = useRunStore((s) => s.title);
   const sides = useRunStore((s) => s.sides);
@@ -16,7 +41,6 @@ export function ReportPanel() {
 
   return (
     <>
-      <h1>After-action report</h1>
       <p>What happened in the latest run: who held the ground and when, what each side lost, and the key events. It follows the run as it plays.</p>
       {!hasRun ? (
         <p className="hint">No run yet: start one in the Run tab.</p>
@@ -57,7 +81,6 @@ export function ReportPanel() {
       <button type="button" className="btn" onClick={() => setStage("run")}>
         {hasRun ? "Back to the run" : "Go to the Run tab"}
       </button>
-      <p className="hint">Odds across many runs of the same plan come next, in this tab.</p>
     </>
   );
 }

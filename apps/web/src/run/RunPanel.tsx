@@ -218,6 +218,7 @@ function Objectives() {
   const victory = useRunStore((s) => s.snapshot?.victory ?? null);
   const time = useRunStore((s) => s.snapshot?.time ?? 0);
   const setStage = useAppStore((s) => s.setStage);
+  const setReportView = useAppStore((s) => s.setReportView);
   if (!objectives || objectives.length === 0) return null;
   return (
     <section aria-label="Objectives">
@@ -227,7 +228,14 @@ function Objectives() {
           <p className={`outcome ${victory.outcome.winner}`} role="status">
             {outcomeText(victory.outcome, victory.rules)}
           </p>
-          <button type="button" className="btn" onClick={() => setStage("report")}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setReportView("run");
+              setStage("report");
+            }}
+          >
             See the after-action report
           </button>
         </>

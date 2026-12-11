@@ -443,6 +443,24 @@ export function scenarioOf(
   };
 }
 
+/** The scenario being edited, as a saved scenario holds it (a new object only when one of its parts changes). */
+export function useScenario(): Scenario {
+  const targetArea = useScenarioStore((s) => s.targetArea);
+  const marginKm = useScenarioStore((s) => s.marginKm);
+  const sides = useScenarioStore((s) => s.sides);
+  const units = useScenarioStore((s) => s.units);
+  const airbases = useScenarioStore((s) => s.airbases);
+  const objectives = useScenarioStore((s) => s.objectives);
+  const victory = useScenarioStore((s) => s.victory);
+  const phases = useScenarioStore((s) => s.phases);
+  const zones = useScenarioStore((s) => s.zones);
+  const seed = useScenarioStore((s) => s.seed);
+  return useMemo(
+    () => scenarioOf({ targetArea, marginKm, sides, units, airbases, objectives, victory, phases, zones, seed }),
+    [targetArea, marginKm, sides, units, airbases, objectives, victory, phases, zones, seed],
+  );
+}
+
 /** What has to be fixed in the scenario before a run can start (recomputed only when what it depends on changes). */
 export function useForceProblems(): ForceProblem[] {
   const units = useScenarioStore((s) => s.units);

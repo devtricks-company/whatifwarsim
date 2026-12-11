@@ -47,20 +47,26 @@ export function lossesAt(series: readonly LossPoint[], time: number): Record<Sid
 /** Steps for a time axis, seconds: round times a reader expects to see. */
 const TIME_STEPS = [60, 300, 600, 900, 1800, 3600, 2 * 3600, 3 * 3600, 6 * 3600, 12 * 3600, 24 * 3600, 48 * 3600];
 
+/** The smallest round step that cuts `span` seconds into at most `count` parts. */
+export function timeStep(span: number, count: number): number {
+  return TIME_STEPS.find((s) => span / s <= Math.max(1, count)) ?? TIME_STEPS.at(-1)!;
+}
+
 /** Times for the ticks of an axis from H-hour to `end`: at most `max` of them, a round step apart, H-hour first. */
 export function timeTicks(end: number, max: number): number[] {
-  const step = TIME_STEPS.find((s) => end / s <= Math.max(1, max - 1)) ?? TIME_STEPS.at(-1)!;
+  const step = timeStep(end, max - 1);
   const ticks: number[] = [];
   for (let t = 0; t <= end + 1e-9; t += step) ticks.push(t);
   return ticks;
 }
 
-/** Ticks for a count axis from 0 to at least `max`: 1, 2 or 5 times a power of ten apart, about `count` of them. */
+/** Ticks for a count axis from 0 to at least `max`: whole numbers 1, 2 or 5 times a power of ten apart, about `count` of them. */
 export function countTicks(max: number, count = 4): number[] {
   if (max <= 0) return [0, 1];
   const rough = max / count;
   const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 5, 10].map((m) => m * power).find((s) => s >= rough)!;
+  // Never less than 1 apart: counts are whole, and rounding a finer step would repeat ticks.
+  const step = Math.max(1, [1, 2, 5, 10].map((m) => m * power).find((s) => s >= rough)!);
   const top = Math.max(step, Math.ceil(max / step) * step);
   const ticks: number[] = [];
   for (let v = 0; v <= top + 1e-9; v += step) ticks.push(Math.round(v));

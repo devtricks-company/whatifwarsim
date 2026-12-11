@@ -1,5 +1,6 @@
 import { SIDES, type SideId } from "@whatifsim/sim";
 import { useState } from "react";
+import { OddsView } from "../odds/OddsView";
 import { describeEvent } from "../run/describeEvent";
 import { formatHOffset, formatSimTime } from "../run/format";
 import { outcomeText } from "../run/objectives";
@@ -21,8 +22,14 @@ export const REPORT_SECTIONS = [
   { id: "report-timeline", label: "Timeline" },
 ] as const;
 
-/** The after-action report of the latest run, in the space the globe takes in the other stages. */
+/** The Report stage's main view, in the space the globe takes in the other stages: the latest run's report, or the odds. */
 export function ReportView() {
+  const view = useAppStore((s) => s.reportView);
+  return view === "odds" ? <OddsView /> : <RunReport />;
+}
+
+/** The after-action report of the latest run. */
+function RunReport() {
   useReportFeed();
   const record = useRunStore((s) => s.report);
   const hasRun = useRunStore((s) => s.snapshot !== null);

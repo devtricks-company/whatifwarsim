@@ -8,7 +8,7 @@ import { blankScenario } from "../scenario/blank";
 import { demoScenario } from "../scenario/demo";
 import type { Scenario } from "../scenario/types";
 import { OPENING, usePlannerStore } from "./plannerStore";
-import { currentGrid, scenarioOf, useScenarioStore } from "./scenarioStore";
+import { currentGrid, scenarioOf, useScenario, useScenarioStore } from "./scenarioStore";
 
 export const DEMO_NAME = "Demo operation";
 export const DEMO_DESCRIPTION =
@@ -254,21 +254,12 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
  */
 export function useUnsavedChanges(): boolean {
   const current = useLibraryStore((s) => s.current);
-  const targetArea = useScenarioStore((s) => s.targetArea);
-  const marginKm = useScenarioStore((s) => s.marginKm);
-  const sides = useScenarioStore((s) => s.sides);
-  const units = useScenarioStore((s) => s.units);
-  const airbases = useScenarioStore((s) => s.airbases);
-  const objectives = useScenarioStore((s) => s.objectives);
-  const victory = useScenarioStore((s) => s.victory);
-  const phases = useScenarioStore((s) => s.phases);
-  const zones = useScenarioStore((s) => s.zones);
-  const seed = useScenarioStore((s) => s.seed);
+  const scenario = useScenario();
   const grid = useScenarioStore(currentGrid);
-  return useMemo(() => {
-    const scenario = scenarioOf({ targetArea, marginKm, sides, units, airbases, objectives, victory, phases, zones, seed });
-    return grid !== current.baselineGrid || baselineOf(scenario, current.name, current.description) !== current.baseline;
-  }, [current, targetArea, marginKm, sides, units, airbases, objectives, victory, phases, zones, seed, grid]);
+  return useMemo(
+    () => grid !== current.baselineGrid || baselineOf(scenario, current.name, current.description) !== current.baseline,
+    [current, scenario, grid],
+  );
 }
 
 /** The same check, outside React. */
