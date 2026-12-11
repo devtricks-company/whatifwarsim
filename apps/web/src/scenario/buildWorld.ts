@@ -1,20 +1,28 @@
 import { applyCommand, createWorld, SIDES, type SimContext, type UnitSpec, type WorldState } from "@whatifsim/sim";
 import { templateUnit, type UnitProfile } from "../run/simRules";
+import { victoryRules } from "./objectives";
 import type { Scenario, ScenarioUnit } from "./types";
 
 /**
  * The world at H-hour for a scenario: every unit built from its template
- * (those arriving later held back as reinforcements, with their orders), the
- * computer given the sides it plays, then the orders of each unit in place at
- * H-hour, in the order the units are listed. An order the engine refuses is
- * logged as a rejected command, as when a player gives it.
+ * (those arriving later held back as reinforcements, with their orders), its
+ * objectives and how the run is decided, the computer given the sides it
+ * plays, then the orders of each unit in place at H-hour, in the order the
+ * units are listed. An order the engine refuses is logged as a rejected
+ * command, as when a player gives it.
  */
-export function buildWorld(scenario: Pick<Scenario, "seed" | "sides" | "units">, ctx: SimContext, template: (id: string) => UnitProfile = templateUnit): WorldState {
+export function buildWorld(
+  scenario: Pick<Scenario, "seed" | "sides" | "units"> & Partial<Pick<Scenario, "objectives" | "victory">>,
+  ctx: SimContext,
+  template: (id: string) => UnitProfile = templateUnit,
+): WorldState {
   const inPlace = scenario.units.filter((u) => u.available.kind !== "arrives");
   const reinforcements = scenario.units.flatMap((u) =>
     u.available.kind === "arrives" ? [{ arrivesAt: u.available.at, unit: unitSpec(u, template), orders: u.orders }] : [],
   );
-  const world = createWorld({ seed: scenario.seed, units: inPlace.map((u) => unitSpec(u, template)), reinforcements });
+  const objectives = (scenario.objectives ?? []).map((o) => ({ id: o.id, name: o.name, position: o.position, radiusM: o.radiusKm * 1000 }));
+  const victory = scenario.victory ? victoryRules(scenario.victory, objectives.length) : null;
+  const world = createWorld({ seed: scenario.seed, units: inPlace.map((u) => unitSpec(u, template)), reinforcements, objectives, victory });
   for (const side of SIDES) if (scenario.sides[side].controller === "computer") applyCommand(world, ctx, { kind: "setAi", side, enabled: true });
   for (const u of inPlace) if (u.orders.length > 0) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: u.orders });
   return world;

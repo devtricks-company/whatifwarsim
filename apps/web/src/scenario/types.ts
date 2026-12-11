@@ -45,6 +45,29 @@ export interface ScenarioAirbase {
   position: GeoPoint;
 }
 
+/** An area on the ground the attacker has to take: a circle, held by the defender at H-hour. */
+export interface ScenarioObjective {
+  /** Unique among the scenario's objectives. */
+  id: string;
+  name: string;
+  position: GeoPoint;
+  radiusKm: number;
+}
+
+/**
+ * How a run is decided: the attacker wins by holding `needed` objectives
+ * (or all of them) for `holdFor` seconds without a break; otherwise the
+ * defender wins at `timeLimit` seconds after H-hour. Applies only when the
+ * scenario has objectives.
+ */
+export interface VictoryConditions {
+  needed: number | "all";
+  holdFor: number;
+  timeLimit: number;
+}
+
+export const DEFAULT_VICTORY: VictoryConditions = Object.freeze({ needed: "all", holdFor: 1800, timeLimit: 24 * 3600 });
+
 /** One unit of a side's forces, as it stands at H-hour. */
 export interface ScenarioUnit {
   /** Unique within the scenario, units aboard included. */
@@ -82,6 +105,9 @@ export interface Scenario {
   units: ScenarioUnit[];
   /** Both sides' airbases. */
   airbases: ScenarioAirbase[];
+  /** What the attacker has to take; none: the run is never decided. */
+  objectives: ScenarioObjective[];
+  victory: VictoryConditions;
   /** Where each side may place its units and airbases. */
   zones: Record<SideId, BBox>;
   /** Seed of the run's random numbers. */

@@ -7,6 +7,7 @@ import { DrawTool } from "./DrawTool";
 import { ForceLayer } from "./ForceLayer";
 import { GridOverlay } from "./GridOverlay";
 import { OrderTool } from "./OrderTool";
+import { ObjectiveLayer } from "./ObjectiveLayer";
 import { PlaceTool } from "./PlaceTool";
 import { FireLayer } from "./FireLayer";
 import { MinefieldLayer } from "./MinefieldLayer";
@@ -52,6 +53,7 @@ export function GlobeView() {
           {editing ? (
             <>
               <ZoneLayer viewer={viewer} />
+              <ObjectiveLayer viewer={viewer} source="scenario" />
               <ForceLayer viewer={viewer} />
               <PlaceTool viewer={viewer} />
             </>
@@ -59,6 +61,7 @@ export function GlobeView() {
             <>
               <SensorRingLayer viewer={viewer} />
               <SupplyRingLayer viewer={viewer} />
+              <ObjectiveLayer viewer={viewer} source="run" />
               <MinefieldLayer viewer={viewer} />
               <RouteLayer viewer={viewer} />
               <FireLayer viewer={viewer} />

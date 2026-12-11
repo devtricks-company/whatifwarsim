@@ -117,16 +117,32 @@ function frame(): void {
     const budget = ticksDue({ carrySeconds, elapsedMs, speed, tickSeconds: world!.tickSeconds, maxTicks: MAX_TICKS_PER_FRAME });
     carrySeconds = budget.carrySeconds;
     advance(budget.ticks);
+    if (!running) {
+      // The run was decided during these ticks: it pauses there, on the exact tick.
+      carrySeconds = 0;
+      post();
+      return;
+    }
     if (now - lastSnapshotMs >= SNAPSHOT_MS) post();
     schedule();
   });
 }
 
+/**
+ * Run `ticks` ticks. A run that is playing pauses on the tick it is decided
+ * on (the outcome is set): the player sees it happen, and can play on.
+ */
 function advance(ticks: number): void {
   if (!world || !ctx) return;
   for (let i = 0; i < ticks; i++) {
+    const undecided = world.victory !== null && world.victory.outcome === null;
     if (i === ticks - 1) rememberPositions();
     step(world, SYSTEMS, ctx);
+    if (running && undecided && world.victory?.outcome) {
+      stop();
+      rememberPositions();
+      return;
+    }
   }
 }
 
@@ -185,6 +201,8 @@ function post(): void {
       units,
       missiles,
       minefields: world.minefields.map(({ swept: _swept, ...f }) => ({ ...f, position: { lon: f.position.lon, lat: f.position.lat } })),
+      objectives: world.objectives.map((o) => ({ ...o, position: { lon: o.position.lon, lat: o.position.lat } })),
+      victory: world.victory && { rules: { ...world.victory.rules }, holdingSince: world.victory.holdingSince, outcome: world.victory.outcome && { ...world.victory.outcome } },
       reinforcements: world.reinforcements.map((r) => ({
         id: r.unit.id,
         side: r.unit.side,

@@ -10,6 +10,7 @@ import { atBase, flightStatusText, formatDuration, formatStores } from "./flight
 import { eventInView, nameInView } from "./fogView";
 import { formatSensors } from "./sensorView";
 import { formatLatLon, formatMissiles, formatMobility, formatSimTime } from "./format";
+import { holderText, outcomeText, victoryProgress } from "./objectives";
 import { formatCargo, formatFuel, isFixed, resupplyText } from "./supply";
 import { PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
 import { simClient } from "./simClient";
@@ -58,6 +59,7 @@ export function RunPanel() {
         </p>
       )}
       <TimeControls />
+      {hasRun && <Objectives />}
       {hasRun && <Sides />}
       {hasRun && <ViewPicker />}
       {hasRun && <Losses />}
@@ -179,6 +181,37 @@ function Flights() {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/**
+ * Who holds each objective and where the attacker stands, or how the run was
+ * decided. Both sides know where the objectives are and who holds them.
+ */
+function Objectives() {
+  const objectives = useRunStore((s) => s.snapshot?.objectives);
+  const victory = useRunStore((s) => s.snapshot?.victory ?? null);
+  const time = useRunStore((s) => s.snapshot?.time ?? 0);
+  if (!objectives || objectives.length === 0) return null;
+  return (
+    <section aria-label="Objectives">
+      <h2>Objectives</h2>
+      {victory?.outcome && (
+        <p className={`outcome ${victory.outcome.winner}`} role="status">
+          {outcomeText(victory.outcome, victory.rules)}
+        </p>
+      )}
+      <ul className="objectives">
+        {objectives.map((o) => (
+          <li key={o.id}>
+            <span>{o.name}</span>
+            <span className={`holder ${o.contested ? "contested" : o.holder}`}>{holderText(o)}</span>
+          </li>
+        ))}
+      </ul>
+      {victory && !victory.outcome && <p className="hint">{victoryProgress(victory, objectives, time)}</p>}
+      {victory?.outcome && <p className="hint">You can play on to see what happens next; the outcome stands.</p>}
     </section>
   );
 }

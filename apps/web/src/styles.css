@@ -394,6 +394,83 @@ body {
   letter-spacing: 0.04em;
 }
 
+select.inline,
+input.inline {
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 2px 4px;
+  font: inherit;
+}
+
+input.inline {
+  width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+
+select.inline:focus-visible,
+input.inline:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.force-list .template select.inline {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.victory-rules {
+  margin-top: 12px;
+}
+
+.victory-rules p {
+  line-height: 2;
+}
+
+.objectives {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.objectives li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.objectives .holder.attacker {
+  color: #e8743b;
+}
+
+.objectives .holder.defender {
+  color: #3fa7d6;
+}
+
+.objectives .holder.contested {
+  color: var(--text);
+  font-style: italic;
+}
+
+.outcome {
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-weight: 600;
+  border: 1px solid;
+}
+
+.outcome.attacker {
+  border-color: #e8743b;
+  background: rgb(232 116 59 / 12%);
+}
+
+.outcome.defender {
+  border-color: #3fa7d6;
+  background: rgb(63 167 214 / 12%);
+}
+
 .timing {
   margin: 6px 0 2px 12px;
   font-size: 12px;

@@ -6,8 +6,9 @@ import { UNIT_TEMPLATES } from "../run/simRules";
 import { COUNTRIES, countryName, SAMPLE_COUNTRIES, SIDE_ROLE, sideLabel } from "../scenario/countries";
 import { flightsAt, findUnit, templateLabel, unitKind, type UnitKind } from "../scenario/forces";
 import { inventoryLines, inventoryOf, moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
+import { objectivesNeeded, OBJECTIVE_RADII_KM } from "../scenario/objectives";
 import { MIN_SEA_KM2 } from "../scenario/placement";
-import { AT_H_HOUR, type Availability, type Controller, type ScenarioAirbase, type ScenarioUnit } from "../scenario/types";
+import { AT_H_HOUR, type Availability, type Controller, type ScenarioAirbase, type ScenarioObjective, type ScenarioUnit } from "../scenario/types";
 import { currentGrid, useForceProblems, useScenarioStore, type Placing } from "../state/scenarioStore";
 import { bakeClient } from "./bakeClient";
 import { formatKm, MARGIN_KM } from "./targetArea";
@@ -21,12 +22,14 @@ export function EditorPanel() {
         Draw the target area: where the operation happens. The theater around it is the wider area the simulation covers (bases, approach routes, air
         defence). Then choose who fights.
       </p>
+      <EditingStatus />
       <TargetAreaSection />
       <TheaterSection />
       <TerrainSection />
       <SidesSection />
       <ForcesSection />
-      <p className="badge">Objectives: milestone 4</p>
+      <ObjectivesSection />
+      <p className="badge">Phases timeline: milestone 4</p>
     </>
   );
 }
@@ -244,7 +247,6 @@ function SideFields({ side }: { side: SideId }) {
 function ForcesSection() {
   const forcesFrom = useScenarioStore((s) => s.forcesFrom);
   const hasUnits = useScenarioStore((s) => s.units.length > 0);
-  const forcesNotice = useScenarioStore((s) => s.forcesNotice);
   const onTerrain = useScenarioStore((s) => currentGrid(s) !== null);
   const { resetToDemoForces, clearForces } = useScenarioStore.getState();
   const problems = useForceProblems();
@@ -253,7 +255,7 @@ function ForcesSection() {
       <h2>Forces</h2>
       <p className="hint">
         {forcesFrom === "demo"
-          ? `The demo forces: they are placed again whenever the target area or the terrain changes, with ships when the baked theater has a sea of at least ${MIN_SEA_KM2} km². `
+          ? `The demo forces, airbases and objectives: they are placed again whenever the target area or the terrain changes, with ships when the baked theater has a sea of at least ${MIN_SEA_KM2} km². `
           : ""}
         Add units from each side&apos;s inventory, then click inside its deploy zone (its shaded box on the globe) to place them. Flights are based at an
         airbase: add the side&apos;s airbases first, then click one to base a flight there. A land unit clicked onto a friendly landing ship or transport
@@ -267,15 +269,6 @@ function ForcesSection() {
         <button type="button" className="btn" disabled={!hasUnits} onClick={clearForces}>
           Remove all units
         </button>
-      </div>
-      {/* Stays in view while the lists below scroll: the Move buttons can be far down. */}
-      <div className="forces-status">
-        <PlacingHint />
-        {forcesNotice && (
-          <p className="warning" role="status">
-            {forcesNotice}
-          </p>
-        )}
       </div>
       {problems.length > 0 && (
         <div role="alert">
@@ -294,12 +287,32 @@ function ForcesSection() {
   );
 }
 
-/** What the globe is waiting for while a unit or airbase is being placed. */
+/**
+ * What the globe is waiting for, and why the last placement was refused. It
+ * stays in view at the top of the panel while it scrolls: the Move buttons
+ * can be far down.
+ */
+function EditingStatus() {
+  const forcesNotice = useScenarioStore((s) => s.forcesNotice);
+  return (
+    <div className="forces-status">
+      <PlacingHint />
+      {forcesNotice && (
+        <p className="warning" role="status">
+          {forcesNotice}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** What the globe is waiting for while a unit, airbase or objective is being placed. */
 function PlacingHint() {
   const placing = useScenarioStore((s) => s.placing);
   const units = useScenarioStore((s) => s.units);
   const airbases = useScenarioStore((s) => s.airbases);
-  const text = placing ? placingText(placing, units, airbases) : null;
+  const objectives = useScenarioStore((s) => s.objectives);
+  const text = placing ? placingText(placing, units, airbases, objectives) : null;
   if (!text) return null;
   return (
     <div className="placing" role="status">
@@ -311,7 +324,17 @@ function PlacingHint() {
   );
 }
 
-function placingText(placing: Placing, units: readonly ScenarioUnit[], airbases: readonly ScenarioAirbase[]): string | null {
+function placingText(
+  placing: Placing,
+  units: readonly ScenarioUnit[],
+  airbases: readonly ScenarioAirbase[],
+  objectives: readonly ScenarioObjective[] = [],
+): string | null {
+  if (placing.kind === "newObjective") return "Click on land inside the theater to place a new objective.";
+  if (placing.kind === "moveObjective") {
+    const o = objectives.find((x) => x.id === placing.objective);
+    return o ? `Click on land inside the theater to move ${o.name}.` : null;
+  }
   if (placing.kind === "newAirbase") return `Click on land inside the ${SIDE_ROLE[placing.side].toLowerCase()}'s deploy zone to place a new airbase.`;
   if (placing.kind === "moveAirbase") {
     const base = airbases.find((b) => b.id === placing.airbase);
@@ -331,6 +354,141 @@ function placingText(placing: Placing, units: readonly ScenarioUnit[], airbases:
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/** The areas the attacker has to take, and how a run is decided. */
+function ObjectivesSection() {
+  const objectives = useScenarioStore((s) => s.objectives);
+  const { startPlacing } = useScenarioStore.getState();
+  return (
+    <section aria-label="Objectives">
+      <h2>Objectives</h2>
+      <p className="hint">
+        Areas the attacker has to take from the defender, who holds them at H-hour. A side takes one when its land units are inside it and the enemy&apos;s
+        are not; with both inside it stays with its holder. Flights, ships and broken units take nothing.
+      </p>
+      <ul className="force-list">
+        {objectives.map((o) => (
+          <ObjectiveRow key={o.id} objective={o} />
+        ))}
+      </ul>
+      <button type="button" className="btn" onClick={() => startPlacing({ kind: "newObjective" })}>
+        Add an objective
+      </button>
+      {objectives.length === 0 ? (
+        <p className="hint">Without objectives a run is never decided: it goes on until you stop it.</p>
+      ) : (
+        <VictoryRulesEditor count={objectives.length} />
+      )}
+    </section>
+  );
+}
+
+function ObjectiveRow({ objective }: { objective: ScenarioObjective }) {
+  const moving = useScenarioStore((s) => s.placing?.kind === "moveObjective" && s.placing.objective === objective.id);
+  const { startPlacing, removeObjective, setObjectiveRadius } = useScenarioStore.getState();
+  return (
+    <li>
+      <div className="force-row">
+        <span>
+          {objective.name}
+          <span className="template">
+            <select
+              className="inline"
+              aria-label={`Size of ${objective.name}`}
+              value={objective.radiusKm}
+              onChange={(e) => setObjectiveRadius(objective.id, Number(e.target.value))}
+            >
+              {OBJECTIVE_RADII_KM.map((r) => (
+                <option key={r} value={r}>
+                  {r * 2} km across
+                </option>
+              ))}
+            </select>
+          </span>
+        </span>
+        <span className="row-actions">
+          <button type="button" className="link" aria-pressed={moving} onClick={() => startPlacing({ kind: "moveObjective", objective: objective.id })}>
+            Move
+          </button>
+          <button type="button" className="link" onClick={() => removeObjective(objective.id)}>
+            Remove
+          </button>
+        </span>
+      </div>
+    </li>
+  );
+}
+
+/** Longest time limit that can be set, hours: two weeks. */
+const MAX_LIMIT_HOURS = 336;
+
+/** How a run is decided: how many objectives the attacker has to hold, for how long, and by when. */
+function VictoryRulesEditor({ count }: { count: number }) {
+  const victory = useScenarioStore((s) => s.victory);
+  const { setVictory } = useScenarioStore.getState();
+  const needed = objectivesNeeded(victory, count);
+  const whole = (v: number, min: number, max: number) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : null);
+  return (
+    <div className="victory-rules">
+      <h3>Victory</h3>
+      <p>
+        The attacker wins by holding{" "}
+        <select
+          className="inline"
+          aria-label="Objectives the attacker has to hold"
+          value={String(victory.needed)}
+          onChange={(e) => setVictory({ needed: e.target.value === "all" ? "all" : Number(e.target.value) })}
+        >
+          <option value="all">{count === 1 ? "the objective" : `all ${count} objectives`}</option>
+          {count > 1 &&
+            Array.from({ length: count - 1 }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n} of the {count} objectives
+              </option>
+            ))}
+          {victory.needed !== "all" && victory.needed >= count && (
+            <option value={victory.needed} disabled>
+              {victory.needed} objectives (there are only {count})
+            </option>
+          )}
+        </select>{" "}
+        for{" "}
+        <input
+          type="number"
+          className="inline"
+          min={0}
+          max={1440}
+          step={5}
+          value={Math.round(victory.holdFor / 60)}
+          aria-label="Minutes the attacker has to hold them"
+          onChange={(e) => {
+            const m = whole(e.target.valueAsNumber, 0, 1440);
+            if (m !== null) setVictory({ holdFor: m * 60 });
+          }}
+        />{" "}
+        min without a break. Otherwise the defender wins at H+
+        <input
+          type="number"
+          className="inline"
+          min={1}
+          max={MAX_LIMIT_HOURS}
+          value={Math.round(victory.timeLimit / 3600)}
+          aria-label="Hours after H-hour when the defender wins"
+          onChange={(e) => {
+            const h = whole(e.target.valueAsNumber, 1, MAX_LIMIT_HOURS);
+            if (h !== null) setVictory({ timeLimit: h * 3600 });
+          }}
+        />{" "}
+        h.
+      </p>
+      <p className="hint">
+        {needed > count
+          ? "Choose how many objectives the attacker has to hold."
+          : `The run pauses when it is decided; you can play on, but the outcome stands.`}
+      </p>
+    </div>
+  );
 }
 
 const KIND_GROUPS: { label: string; kinds: UnitKind[] }[] = [

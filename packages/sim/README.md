@@ -106,6 +106,13 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - A unit reports running **low** (below `lowLevel` of a full load) and running **out**, of fuel or of each weapon's ammunition, once per dip: it reports again only after it has been back above the low mark.
 - Events: `ammoLow` / `ammoOut` (with the `weapon`), `fuelLow` / `fuelOut`, `resupplyStarted` and `resupplied` (with the source, `by`; drawing on its own cargo is not reported), `supplyExhausted` (a source has handed out its last tonne).
 
+## Objectives and victory
+
+- **Objectives** are circles on the ground (`createWorld({ objectives })`: an id, a name, a position and a radius), held by the defender at H-hour unless given a `holder`. Each tick, last of all, the `victory` system looks at who is inside each one. Only land units that can still fight hold ground: not broken, with platforms left. Flights, ships, fixed installations (depots, naval bases) and units aboard a carrier do not count. An objective passes to a side whose units are inside it while the enemy has none there. With both sides inside it is **contested** and stays with its holder; with neither, it stays too. Both sides always know where the objectives are and who holds them.
+- **Victory** (`createWorld({ victory: { needed, holdFor, timeLimit } })`): the attacker wins once it has held at least `needed` objectives for `holdFor` seconds without a break (losing one it needs starts the count again). Otherwise the defender wins when the clock reaches `timeLimit`. The outcome is set once, in `world.victory.outcome`, and stands: the run can go on, but nothing changes it. With no victory rules a run is never decided.
+- Events: `objectiveTaken` (the `objective`, its `name`, the `side` that took it and the side it was taken `from`), `objectiveContested` (when both sides come to be inside it), `outcome` (the `winner`, the `reason`, `held` or `timeLimit`, and how many objectives the attacker `held`).
+- Known limits: control is all or nothing, with no share by strength or by time spent inside; an objective has no value to the computer yet (its units do not go for them or defend them); only the attacker can win by taking objectives.
+
 ## AI model
 
 - A side is handed to the computer with the command `{ kind: "setAi", side, enabled }` (logged and replayed like any other) and taken back the same way. Its state, `world.ai[side]`, holds each unit's **post** and when it next thinks.
@@ -138,8 +145,8 @@ src/systems/   arrivals (units becoming ready, reinforcements arriving), ai (the
                landing and turnaround), sensors and fog of war (each side's contacts), combat (direct
                and indirect fire, air-to-air, air-to-ground and air defence, suppression, breaking,
                missile launches), missiles (salvos in flight, shot at by defences on the way),
-               supply (fuel and ammunition from supply units and depots); then area control,
-               victory check (later milestones)
+               supply (fuel and ammunition from supply units and depots), victory (who holds each
+               objective, and the outcome)
 src/ai/        the computer opponent: a basic defence (milestone 2); attacker and defender doctrines (milestone 4)
 test/          Vitest tests (determinism, maths, scenario regressions)
 ```

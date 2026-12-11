@@ -700,6 +700,49 @@ export interface MinefieldState {
   swept: number;
 }
 
+/**
+ * An area on the ground that one side holds and the other tries to take (see
+ * the `victory` system): a circle around `position`.
+ */
+export interface ObjectiveState {
+  /** Unique within the world. */
+  id: string;
+  name: string;
+  position: GeoPoint;
+  radiusM: number;
+  /** The side that controls it: the last side to have had land units in it with none of the other side's there. */
+  holder: SideId;
+  /** Both sides have land units in it: it stays with its holder until one of them is left. */
+  contested: boolean;
+}
+
+/** How a run is decided: the attacker has to take objectives and keep them; the defender has to hold out. */
+export interface VictoryRules {
+  /** Objectives the attacker has to control at once. */
+  needed: number;
+  /** How long it has to keep controlling that many to win, seconds. */
+  holdFor: number;
+  /** Simulated seconds since H-hour at which the defender wins, unless the attacker has won by then. */
+  timeLimit: number;
+}
+
+/** Who won a run, when, and how. */
+export interface Outcome {
+  winner: SideId;
+  /** Simulated seconds since H-hour. */
+  time: number;
+  /** "held": the attacker kept the objectives it needed for long enough; "timeLimit": the defender held out until the time limit. */
+  reason: "held" | "timeLimit";
+}
+
+export interface VictoryState {
+  rules: VictoryRules;
+  /** Since when the attacker has controlled at least `rules.needed` objectives without a break; null while it does not. */
+  holdingSince: number | null;
+  /** Set once the run is decided, and never changed after. */
+  outcome: Outcome | null;
+}
+
 /** Complete simulation state. Must stay JSON-serialisable. */
 export interface WorldState {
   seed: number;
@@ -716,6 +759,10 @@ export interface WorldState {
   missiles: MissileState[];
   /** Minefields, in the order they were laid. */
   minefields: MinefieldState[];
+  /** The areas the attacker has to take, in the order given. */
+  objectives: ObjectiveState[];
+  /** How the run is decided, and whether it has been; null: it is never decided (it just runs). */
+  victory: VictoryState | null;
   events: SimEvent[];
   /** Number of the next order id to hand out. */
   nextOrderId: number;

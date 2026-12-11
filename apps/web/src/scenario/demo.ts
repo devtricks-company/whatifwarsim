@@ -2,7 +2,7 @@ import type { BBox, TheaterGrid } from "@whatifsim/geo";
 import { distanceM, interpolateGreatCircle, SIDES, type GeoPoint, type SideId } from "@whatifsim/sim";
 import { deriveTheater, MARGIN_KM } from "../editor/targetArea";
 import { highGround, largestSea, nearestCoast, nearestLand, nearestOpenWater } from "./placement";
-import { AT_H_HOUR, SCENARIO_FORMAT, type Scenario, type ScenarioAirbase, type ScenarioUnit, type SideSetup } from "./types";
+import { AT_H_HOUR, DEFAULT_VICTORY, SCENARIO_FORMAT, type Scenario, type ScenarioAirbase, type ScenarioObjective, type ScenarioUnit, type SideSetup } from "./types";
 import { coverPoints, defaultZones } from "./zones";
 
 /** Where the demo forces stand until a target area is drawn: central Crete. */
@@ -18,28 +18,54 @@ export function demoSides(): Record<SideId, SideSetup> {
 /** The demo preset as a whole scenario: its sides, forces and deploy zones in `area` (central Crete if null), on `grid`. */
 export function demoScenario(grid: TheaterGrid | null, area: BBox | null = null): Scenario {
   const at = area ?? DEFAULT_DEMO_AREA;
-  const { units, airbases, zones } = demoPlacement(at, deriveTheater(at, MARGIN_KM.default).theater, grid);
-  return { format: SCENARIO_FORMAT, targetArea: area, marginKm: MARGIN_KM.default, sides: demoSides(), units, airbases, zones, seed: DEMO_SEED };
+  const { units, airbases, objectives, zones } = demoPlacement(at, deriveTheater(at, MARGIN_KM.default).theater, grid);
+  return {
+    format: SCENARIO_FORMAT,
+    targetArea: area,
+    marginKm: MARGIN_KM.default,
+    sides: demoSides(),
+    units,
+    airbases,
+    objectives,
+    victory: { ...DEFAULT_VICTORY },
+    zones,
+    seed: DEMO_SEED,
+  };
 }
 
 /**
- * The demo forces and airbases in `area` (in `theater`), on `grid`, and
- * deploy zones that hold them: the default zones, grown where one of the
- * side's units or airbases stands outside.
+ * The demo forces, airbases and objectives in `area` (in `theater`), on
+ * `grid`, and deploy zones that hold the forces and airbases: the default
+ * zones, grown where one of the side's units or airbases stands outside.
  */
 export function demoPlacement(
   area: BBox,
   theater: BBox,
   grid: TheaterGrid | null,
-): { units: ScenarioUnit[]; airbases: ScenarioAirbase[]; zones: Record<SideId, BBox> } {
+): { units: ScenarioUnit[]; airbases: ScenarioAirbase[]; objectives: ScenarioObjective[]; zones: Record<SideId, BBox> } {
   const airbases = demoAirbases(area, grid);
+  const objectives = demoObjectives(area, grid);
   const units = demoForces(area, grid, airbases);
   const zones = defaultZones(area, theater);
   for (const side of SIDES) {
     const points = [...units.filter((u) => u.side === side), ...airbases.filter((b) => b.side === side)].map((x) => x.position);
     zones[side] = coverPoints(zones[side], points);
   }
-  return { units, airbases, zones };
+  return { units, airbases, objectives, zones };
+}
+
+/**
+ * The demo's objectives, 4 km across: the ground the defender's infantry
+ * (south) and armour (north) hold at H-hour, which the attacker's infantry
+ * and armour are sent to.
+ */
+export function demoObjectives(area: BBox, grid: TheaterGrid | null): ScenarioObjective[] {
+  const at = (fx: number, fy: number): GeoPoint =>
+    nearestLand(grid, { lon: area.west + fx * (area.east - area.west), lat: area.south + fy * (area.north - area.south) });
+  return [
+    { id: "obj-1", name: "Objective A", position: at(0.55, 0.35), radiusKm: 2 },
+    { id: "obj-2", name: "Objective B", position: at(0.6, 0.6), radiusKm: 2 },
+  ];
 }
 
 /** Each side's airbase: on the land nearest a point level with the middle of the area, 30 % of its width beyond the side's own edge. */

@@ -7,11 +7,13 @@ import type {
   GeoPoint,
   MinefieldState,
   Mobility,
+  ObjectiveState,
   SideId,
   Signature,
   SimContext,
   SimEvent,
   TargetClass,
+  VictoryState,
   WorldState,
 } from "@whatifsim/sim";
 
@@ -177,6 +179,10 @@ export interface SimSnapshot {
   minefields: MinefieldView[];
   /** Units still to arrive, earliest first. */
   reinforcements: ReinforcementView[];
+  /** The areas the attacker has to take, and who holds each. */
+  objectives: ObjectiveState[];
+  /** How the run is decided, and whether it has been; null: it never is. */
+  victory: VictoryState | null;
   /** Events emitted since the previous snapshot. */
   newEvents: SimEvent[];
   /**

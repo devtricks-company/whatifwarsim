@@ -156,6 +156,14 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       return `${nameOf(p.unit)} is refuelled, rearmed and ready to fly`;
     case "arrived":
       return `${nameOf(p.unit)} arrives in the theater`;
+    case "objectiveTaken":
+      return `The ${String(p.side)} takes ${String(p.name)} from the ${String(p.from)}`;
+    case "objectiveContested":
+      return `${String(p.name)} is contested: both sides have units in it`;
+    case "outcome":
+      return p.reason === "held"
+        ? `The attacker wins: it held the objectives it needed for long enough`
+        : `The defender wins: it held out until the time limit`;
     case "unitReady":
       return isFlight(p.unit) ? `${nameOf(p.unit)} is ready to fly` : `${nameOf(p.unit)} is ready`;
     case "ammoLow":

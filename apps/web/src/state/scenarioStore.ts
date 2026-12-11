@@ -24,17 +24,31 @@ import {
   withUnitRemoved,
 } from "../scenario/forces";
 import { moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
+import { objectiveSpot, withNewObjective, withObjectiveMoved, withObjectiveRadius, withObjectiveRemoved } from "../scenario/objectives";
 import { forceProblems, type ForceProblem } from "../scenario/problems";
-import { SCENARIO_FORMAT, type Availability, type Controller, type Scenario, type ScenarioAirbase, type ScenarioUnit, type SideSetup } from "../scenario/types";
+import {
+  DEFAULT_VICTORY,
+  SCENARIO_FORMAT,
+  type Availability,
+  type Controller,
+  type Scenario,
+  type ScenarioAirbase,
+  type ScenarioObjective,
+  type ScenarioUnit,
+  type SideSetup,
+  type VictoryConditions,
+} from "../scenario/types";
 import { clampToBox, defaultZones, inZone } from "../scenario/zones";
 
 
-/** What is waiting to be put on the map: a new unit from a template, a new airbase, or a unit or airbase being moved. */
+/** What is waiting to be put on the map: a new unit from a template, a new airbase or objective, or one being moved. */
 export type Placing =
   | { kind: "new"; side: SideId; template: string }
   | { kind: "move"; unit: string }
   | { kind: "newAirbase"; side: SideId }
-  | { kind: "moveAirbase"; airbase: string };
+  | { kind: "moveAirbase"; airbase: string }
+  | { kind: "newObjective" }
+  | { kind: "moveObjective"; objective: string };
 
 /** A deploy zone is at least this big each way, km. */
 export const MIN_ZONE_KM = 1;
@@ -68,10 +82,14 @@ interface ScenarioState {
   units: ScenarioUnit[];
   /** Both sides' airbases, where their flights are based. */
   airbases: ScenarioAirbase[];
+  /** What the attacker has to take. */
+  objectives: ScenarioObjective[];
+  /** How a run is decided (when there are objectives). */
+  victory: VictoryConditions;
   /** Where each side may place its units and airbases. */
   zones: Record<SideId, BBox>;
   /**
-   * "demo": the demo forces, airbases and zones, placed again whenever the target area,
+   * "demo": the demo forces, airbases, objectives and zones, placed again whenever the target area,
    * the margin or the baked terrain changes. "custom": edited by hand; they
    * stay where they are (a new target area only resets the deploy zones).
    */
@@ -123,9 +141,13 @@ interface ScenarioState {
   removeUnit: (id: string) => void;
   /** Remove an airbase and the flights based there. */
   removeAirbase: (id: string) => void;
+  removeObjective: (id: string) => void;
+  setObjectiveRadius: (id: string, radiusKm: number) => void;
+  /** Change how a run is decided. */
+  setVictory: (victory: Partial<VictoryConditions>) => void;
   /** When a unit (not one aboard) joins the fight. */
   setAvailability: (id: string, available: Availability) => void;
-  /** Go back to the demo forces, airbases and zones. */
+  /** Go back to the demo forces, airbases, objectives and zones. */
   resetToDemoForces: () => void;
   /** Remove every unit of both sides (their airbases stay). */
   clearForces: () => void;
@@ -150,6 +172,7 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
   showGrid: true,
   sides: demoSides(),
   ...demoLayout({ targetArea: null, marginKm: MARGIN_KM.default, grid: null, theater: null }),
+  victory: { ...DEFAULT_VICTORY },
   forcesFrom: "demo",
   placing: null,
   forcesNotice: null,
@@ -198,6 +221,14 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
     const p = s.placing;
     if (!p) return;
     const notice = (forcesNotice: string) => set({ forcesNotice });
+    if (p.kind === "newObjective" || p.kind === "moveObjective") {
+      const spot = objectiveSpot(point, currentGrid(s));
+      if (!spot.ok) return notice(spot.reason);
+      if (!inZone(theaterBox(s), spot.position)) return notice("Place it inside the theater.");
+      const objectives = p.kind === "newObjective" ? withNewObjective(s.objectives, spot.position) : withObjectiveMoved(s.objectives, p.objective, spot.position);
+      set({ objectives, placing: null, forcesNotice: null, forcesFrom: "custom" });
+      return;
+    }
     if (p.kind === "newAirbase" || p.kind === "moveAirbase") {
       const base = p.kind === "moveAirbase" ? s.airbases.find((b) => b.id === p.airbase) : undefined;
       if (p.kind === "moveAirbase" && !base) {
@@ -269,6 +300,15 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
       placing: s.placing?.kind === "moveAirbase" && s.placing.airbase === id ? null : s.placing,
       forcesNotice: null,
     })),
+  removeObjective: (id) =>
+    set((s) => ({
+      objectives: withObjectiveRemoved(s.objectives, id),
+      forcesFrom: "custom",
+      placing: s.placing?.kind === "moveObjective" && s.placing.objective === id ? null : s.placing,
+      forcesNotice: null,
+    })),
+  setObjectiveRadius: (id, radiusKm) => set((s) => ({ objectives: withObjectiveRadius(s.objectives, id, radiusKm), forcesFrom: "custom" })),
+  setVictory: (victory) => set((s) => ({ victory: { ...s.victory, ...victory } })),
   setAvailability: (id, available) => set((s) => ({ units: withAvailability(s.units, id, available), forcesFrom: "custom" })),
   resetToDemoForces: () => set((s) => ({ ...demoLayout(s), forcesFrom: "demo", placing: null, forcesNotice: null })),
   clearForces: () => set({ units: [], forcesFrom: "custom", placing: null, forcesNotice: null }),
@@ -291,7 +331,9 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
 }));
 
 /** The scenario being edited, as plain data. */
-export function scenarioOf(s: Pick<ScenarioState, "targetArea" | "marginKm" | "sides" | "units" | "airbases" | "zones" | "seed">): Scenario {
+export function scenarioOf(
+  s: Pick<ScenarioState, "targetArea" | "marginKm" | "sides" | "units" | "airbases" | "objectives" | "victory" | "zones" | "seed">,
+): Scenario {
   return {
     format: SCENARIO_FORMAT,
     targetArea: s.targetArea,
@@ -299,19 +341,28 @@ export function scenarioOf(s: Pick<ScenarioState, "targetArea" | "marginKm" | "s
     sides: s.sides,
     units: s.units,
     airbases: s.airbases,
+    objectives: s.objectives,
+    victory: s.victory,
     zones: s.zones,
     seed: s.seed,
   };
 }
 
-/** What has to be fixed in the forces before a run can start (recomputed only when the forces, airbases, zones, sides or terrain change). */
+/** What has to be fixed in the scenario before a run can start (recomputed only when what it depends on changes). */
 export function useForceProblems(): ForceProblem[] {
   const units = useScenarioStore((s) => s.units);
   const airbases = useScenarioStore((s) => s.airbases);
+  const objectives = useScenarioStore((s) => s.objectives);
+  const victory = useScenarioStore((s) => s.victory);
   const zones = useScenarioStore((s) => s.zones);
   const sides = useScenarioStore((s) => s.sides);
+  const targetArea = useScenarioStore((s) => s.targetArea);
+  const marginKm = useScenarioStore((s) => s.marginKm);
   const grid = useScenarioStore(currentGrid);
-  return useMemo(() => forceProblems({ units, airbases, zones, sides }, grid), [units, airbases, zones, sides, grid]);
+  return useMemo(
+    () => forceProblems({ units, airbases, objectives, victory, zones, sides, targetArea, marginKm }, grid),
+    [units, airbases, objectives, victory, zones, sides, targetArea, marginKm, grid],
+  );
 }
 
 /** The theater the forces stand in: around the target area, or around central Crete before one is drawn. */
@@ -319,8 +370,8 @@ export function theaterBox(s: Pick<ScenarioState, "theater" | "marginKm">): BBox
   return (s.theater ?? deriveTheater(DEFAULT_DEMO_AREA, s.marginKm)).theater;
 }
 
-/** The demo forces, airbases and zones, in the target area (central Crete before one is drawn), on the baked grid if it is current. */
-function demoLayout(s: Pick<ScenarioState, "targetArea" | "marginKm" | "grid" | "theater">): Pick<ScenarioState, "units" | "airbases" | "zones"> {
+/** The demo forces, airbases, objectives and zones, in the target area (central Crete before one is drawn), on the baked grid if it is current. */
+function demoLayout(s: Pick<ScenarioState, "targetArea" | "marginKm" | "grid" | "theater">): Pick<ScenarioState, "units" | "airbases" | "objectives" | "zones"> {
   return demoPlacement(s.targetArea ?? DEFAULT_DEMO_AREA, theaterBox(s), currentGrid(s));
 }
 

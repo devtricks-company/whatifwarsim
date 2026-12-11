@@ -1,5 +1,5 @@
 /**
- * The scenario: sides, forces and the area, as plain data, and how a run's
+ * The scenario: sides, forces, objectives and the area, as plain data, and how a run's
  * world is built from it. The Editor edits it (state/scenarioStore.ts); the
  * Run stage builds a world from it (buildWorld.ts).
  */
@@ -12,3 +12,4 @@ export * from "./inventory";
 export * from "./zones";
 export * from "./forces";
 export * from "./problems";
+export * from "./objectives";

@@ -1,7 +1,7 @@
 import { createRng } from "./rng";
 import { cargoCapacityT } from "../supply/levels";
 import type { OrderSpec } from "../orders/commands";
-import type { FlightState, MinefieldState, SimContext, System, UnitSpec, UnitState, WorldState } from "./types";
+import type { FlightState, MinefieldState, ObjectiveState, SimContext, System, UnitSpec, UnitState, VictoryRules, WorldState } from "./types";
 
 export const DEFAULT_TICK_SECONDS = 5;
 
@@ -16,15 +16,29 @@ export interface ReinforcementSpec {
   orders?: OrderSpec[];
 }
 
+/** An objective as given to `createWorld`: held by the defender at H-hour unless `holder` says otherwise. */
+export type ObjectiveSpec = Pick<ObjectiveState, "id" | "name" | "position" | "radiusM"> & Partial<Pick<ObjectiveState, "holder">>;
+
 export interface CreateWorldOptions {
   seed: number;
   tickSeconds?: number;
   units?: UnitSpec[];
   minefields?: MinefieldSpec[];
   reinforcements?: ReinforcementSpec[];
+  objectives?: ObjectiveSpec[];
+  /** How the run is decided; omitted or null: it never is. */
+  victory?: VictoryRules | null;
 }
 
-export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = [], minefields = [], reinforcements = [] }: CreateWorldOptions): WorldState {
+export function createWorld({
+  seed,
+  tickSeconds = DEFAULT_TICK_SECONDS,
+  units = [],
+  minefields = [],
+  reinforcements = [],
+  objectives = [],
+  victory = null,
+}: CreateWorldOptions): WorldState {
   return {
     seed,
     tick: 0,
@@ -38,6 +52,8 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
       .sort((a, b) => a.arrivesAt - b.arrivesAt),
     missiles: [],
     minefields: cloneData(minefields).map((f, i) => ({ id: `f${i + 1}`, ...f, laid: f.mines, discovered: false, swept: 0 })),
+    objectives: cloneData(objectives).map((o) => ({ id: o.id, name: o.name, position: o.position, radiusM: o.radiusM, holder: o.holder ?? "defender", contested: false })),
+    victory: victory ? { rules: { ...victory }, holdingSince: null, outcome: null } : null,
     events: [],
     nextOrderId: 1,
     nextMissileId: 1,
