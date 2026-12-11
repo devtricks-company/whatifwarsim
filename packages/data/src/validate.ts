@@ -108,6 +108,10 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
   for (const { file, record } of platforms) {
     for (const w of record.weapons) {
       if (!weaponIds.has(w.weaponId)) issues.push({ file, record: record.id, message: `unknown weapon "${w.weaponId}"` });
+      else if (weaponById.get(w.weaponId)?.kind === "mine" && (record.domain !== "sea" || w.load === undefined)) {
+        // Laying ends when they run out, and only ships lay them (for now).
+        issues.push({ file, record: record.id, message: `mines ("${w.weaponId}") go only on ships, with a counted load` });
+      }
       // Land units and ships are resupplied by weight (ships at a depot or naval base); aircraft rearm at their base.
       else if ((record.domain === "land" || record.domain === "sea") && w.load !== undefined && !weaponById.get(w.weaponId)?.roundWeightKg) {
         issues.push({ file, record: record.id, message: `weapon "${w.weaponId}" has a counted load but no roundWeightKg to resupply it by` });

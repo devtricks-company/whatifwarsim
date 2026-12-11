@@ -5,7 +5,7 @@ import { mergePaths, rememberUnits, tallyLosses } from "../src/state/runStore";
 
 const p = (lon: number) => ({ lon, lat: 0 });
 const unit = (orders: { id: string; next?: number }[]) => ({
-  orders: orders.map((o) => ({ id: o.id, kind: "move" as const, target: null, engaged: false, onStation: false, to: p(9), blocked: false, next: o.next ?? 0 })),
+  orders: orders.map((o) => ({ id: o.id, kind: "move" as const, target: null, engaged: false, onStation: false, laying: false, to: p(9), blocked: false, next: o.next ?? 0 })),
 });
 
 describe("route bookkeeping in the UI", () => {
@@ -94,6 +94,25 @@ describe("event log wording", () => {
     );
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, outcome: "destroyed" }), name)).toBe("Unit a: its target was destroyed");
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, outcome: "lost" }), name)).toBe("Unit a lost track of its target");
+  });
+
+  it("describes mines", () => {
+    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "a", orders: [{ kind: "layMines", to: p(1) }] } }), name)).toBe(
+      "Unit a ordered to lay mines",
+    );
+    expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 1, outcome: "laid", field: "f1", count: 24 }), name)).toBe("Unit a laid 24 mines");
+    expect(describeEvent(ev("mineStrike", { unit: "s", field: "f1", hits: 1, lost: 1 }), name)).toBe("Unit s set off 1 mine: 1 ship lost");
+    expect(describeEvent(ev("mineStrike", { unit: "s", field: "f1", hits: 2, lost: 0 }), name)).toBe("Unit s set off 2 mines: no ship lost");
+    expect(describeEvent(ev("minefieldFound", { field: "f1", side: "attacker", by: "s", how: "strike" }), name)).toBe(
+      "Attacker now knows of the minefield Unit s ran into",
+    );
+    expect(describeEvent(ev("minefieldFound", { field: "f1", side: "attacker", by: "m", how: "sensor" }), name)).toBe("Unit m found an enemy minefield");
+    expect(describeEvent(ev("minefieldFound", { field: "f1", side: "attacker", by: "m", how: "sweeper" }), name)).toBe(
+      "Unit m sailed into an enemy minefield",
+    );
+    expect(describeEvent(ev("rerouted", { unit: "s", order: "o1", field: "f1" }), name)).toBe("Unit s changes course to keep clear of a minefield");
+    expect(describeEvent(ev("minesSwept", { field: "f1", units: ["m"], count: 1, left: 23 }), name)).toBe("Unit m cleared 1 mine (23 left)");
+    expect(describeEvent(ev("minefieldCleared", { field: "f1", side: "defender", discovered: true }), name)).toBe("Defender minefield cleared");
   });
 
   it("describes flights coming and going", () => {

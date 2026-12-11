@@ -1,5 +1,19 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { Command, Contact, FireRecord, FlightState, GeoPoint, Mobility, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
+import type {
+  Command,
+  Contact,
+  FireRecord,
+  FlightState,
+  GeoPoint,
+  MinefieldState,
+  Mobility,
+  SideId,
+  Signature,
+  SimContext,
+  SimEvent,
+  TargetClass,
+  WorldState,
+} from "@whatifsim/sim";
 
 /** Speed multipliers offered in the UI (simulated seconds per wall-clock second). */
 export const SPEEDS = [1, 10, 60, 300, 900, 3600] as const;
@@ -23,14 +37,16 @@ export type UiToSim =
 /** What the UI needs to show one order. Its route arrives separately (`SimSnapshot.paths`). */
 export interface OrderView {
   id: string;
-  /** move and attack for land units; attack and patrol for flights. */
-  kind: "move" | "attack" | "patrol";
+  /** move and attack for land units and ships, layMines for ships; attack and patrol for flights. */
+  kind: "move" | "attack" | "patrol" | "layMines";
   /** Attack orders: the enemy unit's id; null for other orders. */
   target: string | null;
   /** Attack orders: in range of the target, halted and firing. */
   engaged: boolean;
   /** Patrol orders: holding over the station. */
   onStation: boolean;
+  /** Lay-mines orders: arrived, and laying. */
+  laying: boolean;
   /** Where the unit was sent (attack orders: where the target was last seen; patrols: the station). */
   to: GeoPoint;
   /** The destination cannot be reached; the route ends at the closest reachable point. */
@@ -64,6 +80,8 @@ export interface UnitView {
   /** What it counts as for enemy sensors. */
   targetClass: TargetClass;
   signature: Signature;
+  /** Mine countermeasures vessels: mines it clears per hour, all its platforms together; 0 for anything else. */
+  sweepPerHour: number;
   /** Its sensors, with their range against a large target in the open, metres. */
   sensors: { name: string; rangeM: number }[];
   /** Its platforms by type: still fighting, and at the start. */
@@ -104,6 +122,9 @@ export interface MissileView {
   prevPosition: GeoPoint;
 }
 
+/** What the UI needs to draw one minefield (the engine's own record: it is small and plain). */
+export type MinefieldView = Omit<MinefieldState, "swept">;
+
 export interface SimSnapshot {
   runId: number;
   tick: number;
@@ -117,6 +138,8 @@ export interface SimSnapshot {
   units: UnitView[];
   /** Salvos of missiles in flight. */
   missiles: MissileView[];
+  /** Minefields, in the order they were laid. */
+  minefields: MinefieldView[];
   /** Events emitted since the previous snapshot. */
   newEvents: SimEvent[];
   /**

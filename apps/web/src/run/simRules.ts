@@ -101,7 +101,7 @@ export function airModelFromRecords(input: unknown, id = STANDARD_RECORD): AirMo
 export function navalModelFromRecords(input: unknown, id = STANDARD_RECORD): NavalModel {
   const r = NavalRecord.array().parse(input).find((d) => d.id === id);
   if (!r) throw new Error(`The data has no naval model "${id}".`);
-  return { fireShare: r.fireShare.value, movingFireFactor: r.movingFireFactor.value };
+  return { fireShare: r.fireShare.value, movingFireFactor: r.movingFireFactor.value, minefieldRadiusM: r.minefieldRadiusKm.value * 1000 };
 }
 
 /** Weapon kinds that fire over hills at targets other units see. */
@@ -109,7 +109,6 @@ const INDIRECT_KINDS = new Set(["mortar", "howitzer", "rocket-artillery"]);
 /** Weapon kinds fired as salvos of missiles that fly to the target (and can be shot down on the way). */
 const IN_FLIGHT_KINDS = new Set<string>(MISSILE_IN_FLIGHT_KINDS);
 
-/** Weapon records as plain numbers, by id. */
 /** The standard AI doctrine (a basic defence) as plain numbers, in metres. */
 export function aiModelFromRecords(input: unknown, id = STANDARD_RECORD): AiModel {
   const r = AiRecord.array().parse(input).find((d) => d.id === id);
@@ -144,6 +143,7 @@ export function supplyModelFromRecords(input: unknown, id = STANDARD_RECORD): { 
   };
 }
 
+/** Weapon records as plain numbers, by id. */
 export function weaponTableFromRecords(input: unknown): WeaponTable {
   const table: WeaponTable = {};
   for (const w of Weapon.array().parse(input)) {
@@ -161,10 +161,11 @@ export function weaponTableFromRecords(input: unknown): WeaponTable {
       indirect: INDIRECT_KINDS.has(w.kind),
       roundKg: w.roundWeightKg?.value ?? 0,
     };
-    // The schema makes sure a missile in flight has its speed, flight height and signature.
+    // The schema makes sure a missile in flight has its speed, flight height and signature, and a mine its danger width.
     if (IN_FLIGHT_KINDS.has(w.kind) && w.speedMps && w.flightHeightM && w.signature) {
       table[w.id]!.missile = { speedMps: w.speedMps.value, heightM: w.flightHeightM.value, signature: w.signature, salvo: w.salvo };
     }
+    if (w.kind === "mine" && w.dangerWidthM) table[w.id]!.mine = { dangerWidthM: w.dangerWidthM.value };
   }
   return table;
 }
@@ -196,6 +197,8 @@ export type PlatformProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targe
   cargoT: number;
   /** Ships: height of its main radar above the waterline, metres; null for anything else. */
   heightM: number | null;
+  /** Mine countermeasures vessels: mines it clears per hour; 0 for anything else. */
+  sweepPerHour: number;
 };
 
 export interface PlatformData {
@@ -240,6 +243,7 @@ export function platformProfilesFromRecords(input: PlatformData): Map<string, Pl
           : null,
       cargoT: p.cargoCapacityT?.value ?? 0,
       heightM: ship ? p.heightM!.value : null,
+      sweepPerHour: p.sweepRatePerHour?.value ?? 0,
     });
   }
   return profiles;
@@ -339,6 +343,7 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
       };
       if (x.p.fuel) e.fuelT = x.p.fuel.tonnes;
       if (x.p.cargoT > 0) e.cargoT = x.p.cargoT;
+      if (x.p.sweepPerHour > 0) e.sweepPerHour = x.p.sweepPerHour;
       return e;
     }),
   };

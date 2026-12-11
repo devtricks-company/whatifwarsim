@@ -3,6 +3,7 @@ import { attackRangeM } from "../combat/strength";
 import type { AttackOrder, GeoPoint, Order, SimContext, System, UnitState, WorldState } from "../core/types";
 import { emit } from "../core/world";
 import { isFixed, reportShortages } from "../supply/levels";
+import { minefieldsToAvoid, routeCrosses } from "../naval/mines";
 import { planRoute } from "../terrain/route";
 import { unitCrawlKph, unitSpeedKphAt } from "../terrain/speed";
 
@@ -14,6 +15,9 @@ import { unitCrawlKph, unitSpeedKphAt } from "../terrain/speed";
  * speeds up on roads and slows in forest, wetland and on slopes. A ship keeps
  * its own speed on the water. Time left over when an order finishes goes to the
  * next order in the queue.
+ *
+ * A lay-mines order follows its route like a move order, then waits at its
+ * end: the `mines` system lays the mines there and ends the order.
  *
  * An attack order follows a route toward where the side last saw the target
  * until within `standoff` × the unit's weapon range against it, then halts
@@ -64,6 +68,12 @@ function moveUnit(world: WorldState, ctx: SimContext, unit: UnitState, reach: { 
       // Attack orders never end by arriving: the unit waits at the end of its route for the target to come into range.
       break;
     }
+    if (order.kind === "layMines") {
+      if (order.next === 0) startOrder(world, ctx, unit, order);
+      advance(ctx, unit, order, budget, reach);
+      // Ends once its mines are laid (in the `mines` system).
+      break;
+    }
     if (order.next === 0) startOrder(world, ctx, unit, order);
     budget = advance(ctx, unit, order, budget, reach);
     if (order.next < order.path.length) break;
@@ -99,10 +109,17 @@ function attackOutcome(world: WorldState, ctx: SimContext, unit: UnitState, orde
 
 function startOrder(world: WorldState, ctx: SimContext, unit: UnitState, order: Order): void {
   // A move order's route was planned from where the order was expected to start: replan if the unit is
-  // somewhere else. An attack order (re)starts toward where the target was last seen: always replan.
+  // somewhere else, or if it crosses a minefield found since. An attack order (re)starts toward where the
+  // target was last seen: always replan.
   const start = order.path[0]!;
-  if (order.kind === "attack" || start.lon !== unit.position.lon || start.lat !== unit.position.lat) {
-    const plan = planRoute(ctx, unit, unit.position, order.to);
+  const avoid = minefieldsToAvoid(world, unit);
+  if (
+    order.kind === "attack" ||
+    start.lon !== unit.position.lon ||
+    start.lat !== unit.position.lat ||
+    avoid.some((a) => routeCrosses(unit, order, a))
+  ) {
+    const plan = planRoute(ctx, unit, unit.position, order.to, avoid);
     order.path = plan.path;
     order.blocked = plan.blocked;
   }

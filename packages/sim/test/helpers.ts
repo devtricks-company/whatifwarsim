@@ -58,10 +58,24 @@ export const TEST_WEAPONS: WeaponTable = {
   },
   // One shot a second, every one of them a kill: a salvo in its band is shot down at once.
   interceptor: { name: "Interceptor", minRangeM: 2000, maxRangeM: 20000, ratePerMin: 60, pk: { missile: 1 }, indirect: false, roundKg: 10 },
+  // Six a minute per mount: half a mine per 5 s tick. Every mine set off sinks the ship.
+  mine: {
+    name: "Mine",
+    minRangeM: 0,
+    maxRangeM: 1,
+    ratePerMin: 6,
+    pk: { "surface-ship": 1, "small-boat": 1 },
+    indirect: false,
+    roundKg: 500,
+    mine: { dangerWidthM: 100 },
+  },
 };
 
 /** Round numbers: half of a ship's rate of fire is aimed, and under way it hits half as often. */
-export const TEST_NAVAL: NavalModel = { fireShare: 0.5, movingFireFactor: 0.5 };
+export const TEST_NAVAL: NavalModel = { fireShare: 0.5, movingFireFactor: 0.5, minefieldRadiusM: 1000 };
+
+/** 2 km mine-hunting sonar: finds minefields, sees nothing else. */
+export const MINE_SONAR: SensorSpec = { name: "mine sonar", rangeM: 2000, detects: ["mine"], lineOfSight: false };
 
 /** 60 km air search radar that sees aircraft and missiles (36 km against a low-signature missile). */
 export const MISSILE_RADAR: SensorSpec = { name: "air radar", rangeM: 60000, detects: ["fixed-wing", "missile"], lineOfSight: true };
@@ -152,6 +166,16 @@ export function frigates(count: number): ElementState {
 /** `count` missile ships: each with four anti-ship missiles (one in each launcher) and nothing else. */
 export function missileShips(count: number): ElementState {
   return { platform: "missile-ship", name: "Missile ship", targetClass: "surface-ship", count, initial: count, weapons: [{ weapon: "asm", count: 4, load: 1 }] };
+}
+
+/** `count` minelayers, each with two mine rails of `load` mines (one mine per tick each, both rails together). */
+export function minelayers(count: number, load = 12): ElementState {
+  return { platform: "minelayer", name: "Minelayer", targetClass: "surface-ship", count, initial: count, weapons: [{ weapon: "mine", count: 2, load }] };
+}
+
+/** `count` mine countermeasures vessels, each clearing 72 mines an hour (one every 10 ticks). */
+export function sweepers(count: number): ElementState {
+  return { platform: "sweeper", name: "Minesweeper", targetClass: "small-boat", count, initial: count, weapons: [], sweepPerHour: 72 };
 }
 
 /** A ship unit: 36 km/h (10 m/s), a 25 m mast. */

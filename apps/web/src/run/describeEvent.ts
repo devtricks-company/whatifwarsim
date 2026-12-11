@@ -55,6 +55,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       const attack = c.orders.find((o) => o.kind === "attack");
       if (attack) return `${nameOf(c.unit)} ordered to attack ${nameOf(attack.target)}`;
       if (c.orders.some((o) => o.kind === "patrol")) return `${nameOf(c.unit)} ordered to patrol`;
+      if (c.orders.some((o) => o.kind === "layMines")) return `${nameOf(c.unit)} ordered to lay mines`;
       if (c.kind === "addOrders") return `${nameOf(c.unit)}: stop added`;
       if (c.orders.length === 0) return isFlight(c.unit) ? `${nameOf(c.unit)} ordered back to base` : `${nameOf(c.unit)} ordered to hold`;
       return `${nameOf(c.unit)} given new orders`;
@@ -67,6 +68,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       if (p.outcome === "destroyed") return `${nameOf(p.unit)}: its target was destroyed`;
       if (p.outcome === "lost") return `${nameOf(p.unit)} lost track of its target`;
       if (p.outcome === "noWeapons") return `${nameOf(p.unit)} has nothing left that can hurt its target`;
+      if (p.outcome === "laid") return `${nameOf(p.unit)} laid ${plural(p.count, "mine")}`;
       if (p.blocked) return `${nameOf(p.unit)} stopped at the closest point it can reach`;
       return p.remaining === 0 ? `${nameOf(p.unit)} reached its destination` : `${nameOf(p.unit)} reached a stop`;
     case "contactGained":
@@ -78,6 +80,21 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       return p.indirect ? `${nameOf(p.unit)} fired on ${nameOf(p.target)}` : `${nameOf(p.unit)} opened fire on ${nameOf(p.target)}`;
     case "missilesLaunched":
       return `${nameOf(p.unit)} fired ${missiles(p.count, weaponName(String(p.weapon)))} at ${nameOf(p.target)}`;
+    case "minefieldFound":
+      if (p.how === "strike") return `${sideName(p.side)} now knows of the minefield ${nameOf(p.by)} ran into`;
+      return p.how === "sweeper" ? `${nameOf(p.by)} sailed into an enemy minefield` : `${nameOf(p.by)} found an enemy minefield`;
+    case "rerouted":
+      return `${nameOf(p.unit)} changes course to keep clear of a minefield`;
+    case "mineStrike": {
+      const lost = Number(p.lost);
+      return `${nameOf(p.unit)} set off ${plural(p.hits, "mine")}: ${lost === 0 ? "no ship lost" : `${plural(lost, "ship")} lost`}`;
+    }
+    case "minesSwept": {
+      const by = (Array.isArray(p.units) ? p.units : []).map(nameOf).join(", ");
+      return `${by} cleared ${plural(p.count, "mine")} (${String(p.left)} left)`;
+    }
+    case "minefieldCleared":
+      return `${sideName(p.side)} minefield cleared`;
     case "missilesSpotted":
       return `${sideName(p.side)} spotted ${plural(p.count, "missile")} flying at ${nameOf(p.target)}`;
     case "missilesShotDown": {

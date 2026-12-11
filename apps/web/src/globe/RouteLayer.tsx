@@ -92,7 +92,16 @@ export function RouteLayer({ viewer }: { viewer: Viewer }) {
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
         label: {
-          text: o.kind === "attack" ? `${k + 1} attack` : o.kind === "patrol" ? `${k + 1} patrol` : o.blocked ? `${k + 1} (closest reachable point)` : `${k + 1}`,
+          text:
+            o.kind === "attack"
+              ? `${k + 1} attack`
+              : o.kind === "patrol"
+                ? `${k + 1} patrol`
+                : o.kind === "layMines"
+                  ? `${k + 1} lay mines`
+                  : o.blocked
+                    ? `${k + 1} (closest reachable point)`
+                    : `${k + 1}`,
           font: "11px system-ui, sans-serif",
           fillColor: Color.WHITE,
           outlineColor: Color.BLACK,

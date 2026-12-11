@@ -56,6 +56,7 @@ export const TargetClass = z.enum([
   "rotary-wing",
   "uav",
   "missile",
+  "mine",
   "small-boat",
   "surface-ship",
   "submarine",
@@ -186,6 +187,11 @@ export const Platform = z
      * height an enemy has to see over the horizon (a simplification: the mast shows before the hull does).
      */
     heightM: sourced(z.number().positive()).optional(),
+    /**
+     * Mine countermeasures vessels: mines one of them clears per hour, hunting or sweeping, in a minefield it is in
+     * that its side knows of.
+     */
+    sweepRatePerHour: sourced(z.number().positive()).optional(),
     crew: z.number().int().nonnegative().optional(),
     weapons: z
       .array(
@@ -231,6 +237,10 @@ export const Platform = z
   .refine((p) => p.domain === "sea" || p.heightM === undefined, {
     message: "only ships have a heightM",
     path: ["heightM"],
+  })
+  .refine((p) => p.domain === "sea" || p.sweepRatePerHour === undefined, {
+    message: "only ships clear mines (sweepRatePerHour)",
+    path: ["sweepRatePerHour"],
   });
 export type Platform = z.infer<typeof Platform>;
 
@@ -268,6 +278,11 @@ export const Weapon = z
     pk: z.partialRecord(TargetClass, sourced(z.number().min(0).max(1))),
     /** Missiles in flight: how many each platform fires together at one target. */
     salvo: z.number().int().positive().default(1),
+    /**
+     * Mines: width of the lane in which a passing ship sets one off, metres (twice the reach of its fuze to either
+     * side). A mine is laid, never fired: its ranges do not apply, and `ratePerMin` is how many each mount lays a minute.
+     */
+    dangerWidthM: sourced(z.number().positive()).optional(),
     ...recordMeta,
   })
   .refine((w) => w.maxRangeKm.value >= w.minRangeKm.value, { message: "maxRangeKm must be ≥ minRangeKm", path: ["maxRangeKm"] })
@@ -279,6 +294,10 @@ export const Weapon = z
   .refine((w) => inFlight(w.kind) || (w.flightHeightM === undefined && w.signature === undefined), {
     message: "only anti-ship and cruise missiles have a flightHeightM and a signature",
     path: ["flightHeightM"],
+  })
+  .refine((w) => (w.kind === "mine") === (w.dangerWidthM !== undefined), {
+    message: "mines need a dangerWidthM (how close a ship must pass to set one off), and only mines have one",
+    path: ["dangerWidthM"],
   });
 export type Weapon = z.infer<typeof Weapon>;
 
@@ -423,9 +442,10 @@ export const AirModel = z.object({
 export type AirModel = z.infer<typeof AirModel>;
 
 /**
- * How ships fight: the assumptions behind naval fire. Ships sail on water only,
- * at their cruise speed; their sensors look from their mast height, so the
- * horizon limits what they see. The engine uses the record with id "standard".
+ * How ships fight: the assumptions behind naval fire and mines. Ships sail on
+ * water only, at their cruise speed; their sensors look from their mast
+ * height, so the horizon limits what they see. The engine uses the record
+ * with id "standard".
  */
 export const NavalModel = z.object({
   id: Id,
@@ -437,6 +457,8 @@ export const NavalModel = z.object({
   fireShare: Fraction,
   /** Kill-chance factor when a ship fires under way (stabilised mounts and fire control lose little). */
   movingFireFactor: Fraction,
+  /** Mines a ship lays at one point are spread evenly over a circle of this radius, km. */
+  minefieldRadiusKm: sourced(z.number().positive()),
   ...recordMeta,
 });
 export type NavalModel = z.infer<typeof NavalModel>;

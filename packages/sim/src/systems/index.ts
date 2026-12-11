@@ -3,6 +3,7 @@ import { ai } from "./ai";
 import { flight } from "./flight";
 import { movement } from "./movement";
 import { combat } from "./combat";
+import { mines } from "./mines";
 import { missiles } from "./missiles";
 import { sensors } from "./sensors";
 import { supply } from "./supply";
@@ -30,12 +31,15 @@ import { supply } from "./supply";
  * launches them) that SAMs and close-in weapons can shoot down on the way.
  * Slice 3: coastal missile batteries (land launchers fire only at a halt, and
  * the computer keeps them in place) and fast attack craft, both plain data.
+ * Slice 4: naval mines (`mines`, right after `movement`): laid by ships, set
+ * off by enemy ships under way, found by mine-hunting sonar or a strike,
+ * avoided by routes once found, and cleared by mine countermeasures vessels.
  * The rest arrive in later slices.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [ai, movement, flight, sensors, missiles, combat, supply];
+export const SYSTEMS: readonly System[] = [ai, movement, mines, flight, sensors, missiles, combat, supply];
 
-export { ai, combat, flight, missiles, movement, sensors, supply };
+export { ai, combat, flight, mines, missiles, movement, sensors, supply };
 export { secondsInBand, seesMissile } from "./missiles";
 export { isMoving } from "./combat";
 export { sightChance } from "./sensors";

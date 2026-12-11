@@ -123,7 +123,8 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
     if (element.count <= 0) continue;
     for (const mount of element.weapons) {
       const w = ctx.weapons[mount.weapon];
-      if (!w || roundsLeft(mount) <= 0 || (w.missile && !canLaunch)) continue;
+      // Mines are laid, never fired.
+      if (!w || w.mine || roundsLeft(mount) <= 0 || (w.missile && !canLaunch)) continue;
       const busy = w.missile ? (t: UnitState) => inFlight.has(`${mount.weapon}>${t.id}`) : null;
       const target = chooseTarget(ctx, shooter, w, candidates, preferred, incoming, inSight, busy);
       if (!target) continue;
@@ -278,5 +279,5 @@ function bestElement(w: WeaponSpec, elements: readonly ElementState[], kills: re
 export function isMoving(unit: UnitState): boolean {
   const o = unit.orders[0];
   if (!o || o.next === 0 || o.next >= o.path.length) return false;
-  return o.kind === "move" || (o.kind === "attack" && !o.engaged);
+  return o.kind === "move" || o.kind === "layMines" || (o.kind === "attack" && !o.engaged);
 }

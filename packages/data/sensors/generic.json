@@ -76,5 +76,17 @@
     "confidence": "unverified",
     "review": "draft",
     "notes": "Against ships the horizon usually decides first: from a 30 m mast another 30 m mast shows at about 45 km."
+  },
+  {
+    "id": "generic-mine-hunting-sonar",
+    "name": "Generic mine-hunting sonar",
+    "kind": "sonar",
+    "rangeKm": { "value": 1, "confidence": "unverified" },
+    "detects": ["mine"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A high-frequency hull sonar that finds mines on the sea floor ahead of the ship. Its range is against mines; it finds a field once the ship is this close to its edge."
   }
 ]

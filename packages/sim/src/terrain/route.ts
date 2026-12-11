@@ -1,6 +1,19 @@
-import { cellCenter, cellIndexAt } from "@whatifsim/geo/grid";
+import { cellCenter, cellIndexAt, type TheaterGrid } from "@whatifsim/geo/grid";
 import type { GeoPoint, SimContext, UnitState } from "../core/types";
 import { topSpeedKph, unitSpeedField } from "./speed";
+
+/** A circle a route keeps out of when it can (a minefield the unit's side knows of). */
+export interface AvoidArea {
+  position: GeoPoint;
+  radiusM: number;
+}
+
+/**
+ * Cells within an area to avoid take this many times longer to cross: routes
+ * go round when a way round is less than this much longer, and a ship
+ * already inside takes the shortest way out.
+ */
+export const AVOID_COST_FACTOR = 20;
 
 export interface RoutePlan {
   /** From the start point to the destination, or to the closest reachable point when `blocked`. */
@@ -33,11 +46,20 @@ const STEPS: readonly (readonly [number, number])[] = [
  *   closest to it and `blocked` is set.
  * - A unit standing on a cell it cannot cross (a land unit dropped in the sea, a ship at a quay) may still step off it.
  * - Straight runs of cells are merged into one segment.
+ * - Cells within `avoid` areas (widened by half a cell) cost `AVOID_COST_FACTOR`
+ *   times their travel time: never closed, so a route into or out of one
+ *   still exists.
  *
  * Without a grid, or when either point is outside it, the route is a straight line.
  * Only + − × ÷ and √ are used, with fixed tie-breaks, so every machine finds the same route.
  */
-export function planRoute(ctx: SimContext, unit: Pick<UnitState, "mobility" | "maxSpeedKph">, from: GeoPoint, to: GeoPoint): RoutePlan {
+export function planRoute(
+  ctx: SimContext,
+  unit: Pick<UnitState, "mobility" | "maxSpeedKph">,
+  from: GeoPoint,
+  to: GeoPoint,
+  avoid: readonly AvoidArea[] = [],
+): RoutePlan {
   const straight: RoutePlan = { path: samePoint(from, to) ? [copy(from)] : [copy(from), copy(to)], blocked: false };
   const grid = ctx.grid;
   if (!grid) return straight;
@@ -52,6 +74,7 @@ export function planRoute(ctx: SimContext, unit: Pick<UnitState, "mobility" | "m
   /** Metres per second in each cell, capped by the unit's top speed. */
   const mps = new Float64Array(n);
   for (let i = 0; i < n; i++) mps[i] = Math.min(kph[i]!, cap) / 3.6;
+  if (avoid.length > 0) for (const i of cellsWithin(grid, avoid)) mps[i] = mps[i]! / AVOID_COST_FACTOR;
   const vmax = topSpeedKph(ctx, unit) / 3.6;
   if (!(vmax > 0)) return { path: [copy(from)], blocked: true };
 
@@ -134,6 +157,36 @@ export function planRoute(ctx: SimContext, unit: Pick<UnitState, "mobility" | "m
     const c = cellCenter(grid!, col, (i - col) / cols);
     return { lon: c.lon, lat: c.lat };
   }
+}
+
+/**
+ * Indices of the cells whose centre lies within any of the areas widened by
+ * half a cell, in increasing order. Cells count as squares of `cellSizeM`, as
+ * everywhere in route planning, so this too needs no trigonometry.
+ */
+function cellsWithin(grid: TheaterGrid, areas: readonly AvoidArea[]): number[] {
+  const { bbox, cols, rows, cellSizeM } = grid;
+  const marked = new Uint8Array(cols * rows);
+  for (const a of areas) {
+    // The centre in cells (fractional), from the north-west corner.
+    const fc = ((a.position.lon - bbox.west) / (bbox.east - bbox.west)) * cols;
+    const fr = ((bbox.north - a.position.lat) / (bbox.north - bbox.south)) * rows;
+    const reach = a.radiusM / cellSizeM + 0.5;
+    const c0 = Math.max(0, Math.floor(fc - reach));
+    const c1 = Math.min(cols - 1, Math.floor(fc + reach));
+    const r0 = Math.max(0, Math.floor(fr - reach));
+    const r1 = Math.min(rows - 1, Math.floor(fr + reach));
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const dc = c + 0.5 - fc;
+        const dr = r + 0.5 - fr;
+        if (dc * dc + dr * dr <= reach * reach) marked[r * cols + c] = 1;
+      }
+    }
+  }
+  const cells: number[] = [];
+  for (let i = 0; i < marked.length; i++) if (marked[i]) cells.push(i);
+  return cells;
 }
 
 /** True when a → b and b → c are the same grid step (b is on a straight run). */

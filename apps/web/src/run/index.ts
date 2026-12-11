@@ -34,5 +34,11 @@
  * squadron of three missile boats ahead of the attacker's frigates and a
  * battery of four launcher trucks and a radar on high ground by the
  * defender's base. A unit with missiles lists them (reach, salvo, speed).
+ * Slice 4: naval mines. Select a ship with mines aboard and Alt + right-click
+ * open water to lay them there; minefields show as dashed circles (a side
+ * sees its own, and the enemy's once found). The demo's defender minelayer
+ * lays a field across the attacker's approach at H-hour; the attacker's mine
+ * countermeasures group waits at its base to be sent in to clear it. Ships
+ * steer round minefields their side has found.
  */
 export {};

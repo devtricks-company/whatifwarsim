@@ -258,5 +258,24 @@
     "confidence": "unverified",
     "review": "draft",
     "notes": "The ground-launched version of a subsonic sea-skimmer, with a booster that takes it further. Fired from truck launchers in salvos of two per launcher; a launcher fires again only once its last salvo is over, so ratePerMin is not used. It needs a target that its side sees: the battery's own radar on the coast, or ships and aircraft further out."
+  },
+  {
+    "id": "generic-naval-mine",
+    "name": "Generic influence ground mine",
+    "kind": "mine",
+    "minRangeKm": { "value": 0, "confidence": "unverified" },
+    "maxRangeKm": { "value": 0.03, "confidence": "unverified" },
+    "ratePerMin": { "value": 2, "confidence": "unverified" },
+    "roundWeightKg": { "value": 750, "confidence": "unverified" },
+    "pk": {
+      "surface-ship": { "value": 0.5, "confidence": "unverified" },
+      "small-boat": { "value": 0.8, "confidence": "unverified" }
+    },
+    "dangerWidthM": { "value": 60, "confidence": "unverified" },
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A bottom mine with a magnetic and acoustic fuze, laid in shallow water. It goes off under a ship that passes within about 30 m (the danger width is twice that); a frigate is often broken and sunk, a small boat almost always. Ranges are only the fuze's reach and are not used. ratePerMin is how many one mine rail lays a minute."
   }
 ]

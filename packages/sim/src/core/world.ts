@@ -1,16 +1,20 @@
 import { createRng } from "./rng";
 import { cargoCapacityT } from "../supply/levels";
-import type { FlightState, SimContext, System, UnitSpec, WorldState } from "./types";
+import type { FlightState, MinefieldState, SimContext, System, UnitSpec, WorldState } from "./types";
 
 export const DEFAULT_TICK_SECONDS = 5;
+
+/** A minefield laid before H-hour, as given to `createWorld`: the enemy does not know of it. */
+export type MinefieldSpec = Pick<MinefieldState, "side" | "weapon" | "position" | "radiusM" | "mines">;
 
 export interface CreateWorldOptions {
   seed: number;
   tickSeconds?: number;
   units?: UnitSpec[];
+  minefields?: MinefieldSpec[];
 }
 
-export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = [] }: CreateWorldOptions): WorldState {
+export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = [], minefields = [] }: CreateWorldOptions): WorldState {
   return {
     seed,
     tick: 0,
@@ -42,9 +46,11 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
       };
     }),
     missiles: [],
+    minefields: cloneData(minefields).map((f, i) => ({ id: `f${i + 1}`, ...f, laid: f.mines, discovered: false, swept: 0 })),
     events: [],
     nextOrderId: 1,
     nextMissileId: 1,
+    nextMinefieldId: minefields.length + 1,
     contacts: { attacker: [], defender: [] },
     ai: { attacker: null, defender: null },
   };

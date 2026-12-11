@@ -169,5 +169,27 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-minelayer",
+    "name": "Generic minelayer",
+    "echelon": "ship",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-minelayer", "count": 1 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-mcm-group",
+    "name": "Generic mine countermeasures group",
+    "echelon": "task-group",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-mcm-vessel", "count": 2 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

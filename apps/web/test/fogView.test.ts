@@ -1,7 +1,7 @@
 import type { SimEvent } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
 import { circle } from "../src/globe/SensorRingLayer";
-import { eventInView, missileVisible, nameInView, unitSight } from "../src/run/fogView";
+import { eventInView, minefieldLabel, minefieldVisible, missileVisible, nameInView, unitSight } from "../src/run/fogView";
 import { bestSensor, formatSensors } from "../src/run/sensorView";
 import type { SimSnapshot } from "../src/workers/protocol";
 
@@ -95,6 +95,34 @@ describe("fog of war view", () => {
     expect(missileVisible("attacker", { side: "attacker", spotted: false })).toBe(true);
     expect(missileVisible("defender", { side: "attacker", spotted: false })).toBe(false);
     expect(missileVisible("defender", { side: "attacker", spotted: true })).toBe(true);
+  });
+
+  it("shows a side its own minefields, and the enemy's once found, without how many mines are left", () => {
+    expect(minefieldVisible("all", { side: "defender", discovered: false })).toBe(true);
+    expect(minefieldVisible("defender", { side: "defender", discovered: false })).toBe(true);
+    expect(minefieldVisible("attacker", { side: "defender", discovered: false })).toBe(false);
+    expect(minefieldVisible("attacker", { side: "defender", discovered: true })).toBe(true);
+    expect(minefieldLabel("all", { side: "defender", mines: 24 })).toBe("Defender minefield: 24 mines");
+    expect(minefieldLabel("defender", { side: "defender", mines: 1 })).toBe("Minefield: 1 mine");
+    expect(minefieldLabel("attacker", { side: "defender", mines: 24 })).toBe("Enemy minefield");
+
+    const sides: Record<string, string> = { a1: "attacker", d1: "defender" };
+    const sideOf = (id: unknown) => sides[String(id)];
+    const ev = (type: string, payload: Record<string, unknown>): SimEvent => ({ tick: 0, time: 0, type, payload });
+    const events = [
+      ev("orderCompleted", { unit: "d1", order: "o1", remaining: 0, blocked: false, outcome: "laid", field: "f1", count: 24 }),
+      ev("mineStrike", { unit: "a1", field: "f1", hits: 1, lost: 1 }),
+      ev("minefieldFound", { field: "f1", side: "attacker", by: "a1", how: "strike" }),
+      ev("rerouted", { unit: "a1", order: "o2", field: "f1" }),
+      ev("minesSwept", { field: "f1", units: ["a1"], count: 1, left: 22 }),
+      ev("minefieldCleared", { field: "f1", side: "defender", discovered: true }),
+      ev("minefieldCleared", { field: "f2", side: "defender", discovered: false }),
+    ];
+    const kept = (view: "all" | "attacker" | "defender") => events.filter((e) => eventInView(e, view, sideOf)).map((e) => events.indexOf(e));
+    expect(kept("all")).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    // The side that laid the field does not see the enemy set its mines off or sweep them.
+    expect(kept("defender")).toEqual([0, 5, 6]);
+    expect(kept("attacker")).toEqual([1, 2, 3, 4, 5]);
   });
 });
 

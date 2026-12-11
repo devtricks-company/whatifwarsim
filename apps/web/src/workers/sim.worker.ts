@@ -2,7 +2,7 @@
  * Live-play simulation worker. Owns the WorldState, advances it in fixed ticks
  * paced by the wall clock and the chosen speed, and posts snapshots to the UI.
  */
-import { applyCommand, cargoCapacityT, fullRounds, strength, SYSTEMS, step, ticksDue, type GeoPoint, type SimContext, type WorldState } from "@whatifsim/sim";
+import { applyCommand, cargoCapacityT, fullRounds, strength, sweepRatePerHour, SYSTEMS, step, ticksDue, type GeoPoint, type SimContext, type WorldState } from "@whatifsim/sim";
 import { MAX_SPEED, type MissileView, type SimToUi, type UiToSim, type UnitView } from "./protocol";
 
 /** Wall-clock milliseconds between simulation frames. */
@@ -146,6 +146,7 @@ function post(): void {
     resupplying: u.resupplying,
     targetClass: u.targetClass,
     signature: u.signature,
+    sweepPerHour: sweepRatePerHour(u),
     sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
     elements: u.elements.map((e) => ({ platform: e.platform, name: e.name, count: e.count, initial: e.initial })),
     strength: strength(u),
@@ -160,6 +161,7 @@ function post(): void {
       target: o.kind === "attack" ? o.target : null,
       engaged: o.kind === "attack" && o.engaged,
       onStation: o.kind === "patrol" && o.onStation,
+      laying: o.kind === "layMines" && o.next > 0 && o.next >= o.path.length,
       to: { lon: o.to.lon, lat: o.to.lat },
       blocked: o.blocked,
       next: o.next,
@@ -198,6 +200,7 @@ function post(): void {
       speed,
       units,
       missiles,
+      minefields: world.minefields.map(({ swept: _swept, ...f }) => ({ ...f, position: { lon: f.position.lon, lat: f.position.lat } })),
       newEvents,
       paths,
       contacts: world.contacts,

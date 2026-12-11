@@ -24,6 +24,8 @@ interface DemoUnit {
   position: GeoPoint;
   /** Land units and ships: where it is sent at H-hour. */
   to?: GeoPoint;
+  /** Ships with mines: where it lays them from H-hour, before sailing to `to`. */
+  layMinesAt?: GeoPoint;
   /** Flights: where it patrols from H-hour. */
   patrol?: GeoPoint;
 }
@@ -54,7 +56,12 @@ interface DemoUnit {
  * it, a squadron of three fast attack craft, all sent at H-hour toward the
  * defender's frigate, which waits off its own base. A coastal missile battery
  * covers the defender's base from the highest ground near it, where its radar
- * sees furthest out to sea.
+ * sees furthest out to sea, and its minelayer sails from the base at H-hour
+ * to lay a field across the attacker's approach (`MINEFIELD_AT` of the way
+ * from the defender's ships to the attacker's), then comes back to the water
+ * off the base. The
+ * attacker's mine countermeasures group waits alongside its own base for the
+ * player to send it.
  *
  * The computer plays the defender (a basic defence: it holds its positions,
  * engages attackers that come near, falls back when broken and keeps its
@@ -97,8 +104,12 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
   });
   applyCommand(world, ctx, { kind: "setAi", side: "defender", enabled: true });
   for (const u of units) {
-    if (u.to) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "move", to: u.to }] });
+    if (u.to && !u.layMinesAt) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "move", to: u.to }] });
     if (u.patrol) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "patrol", to: u.patrol }] });
+    if (u.layMinesAt) {
+      const lay = { kind: "layMines", to: u.layMinesAt } as const;
+      applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: u.to ? [lay, { kind: "move", to: u.to }] : [lay] });
+    }
   }
   return world;
 }
@@ -107,6 +118,8 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
 export const MIN_SEA_KM2 = 50;
 /** The two sides' ships start at least this far apart, metres. */
 const MIN_SEA_SEPARATION_M = 20_000;
+/** How far along from the defender's ships toward the attacker's the defender lays its minefield: near enough to be laid before the attacker comes in sight. */
+const MINEFIELD_AT = 0.12;
 /** The defender's coastal missile battery stands on the highest ground within this distance of its naval base, metres. */
 const COASTAL_BATTERY_RADIUS_M = 5000;
 
@@ -135,9 +148,27 @@ function navalUnits(grid: TheaterGrid | null, attackerSide: GeoPoint, defenderSi
       position: nearestOpenWater(grid, sea, interpolateGreatCircle(a, d, 0.1)),
       to: d,
     },
+    {
+      id: "a-mcm",
+      side: "attacker",
+      name: "Attacker mine countermeasures",
+      template: "generic-mcm-group",
+      // Alongside the base: a ship on a quay can put to sea.
+      position: aBase,
+    },
     { id: "a-naval-base", side: "attacker", name: "Attacker naval base", template: "generic-naval-base", position: aBase },
     { id: "d-frigate", side: "defender", name: "Defender frigate", template: "generic-frigate", position: d },
     { id: "d-naval-base", side: "defender", name: "Defender naval base", template: "generic-naval-base", position: dBase },
+    {
+      id: "d-minelayer",
+      side: "defender",
+      name: "Defender minelayer",
+      template: "generic-minelayer",
+      // Alongside the base, where it loaded its mines.
+      position: dBase,
+      layMinesAt: nearestOpenWater(grid, sea, interpolateGreatCircle(d, a, MINEFIELD_AT)),
+      to: d,
+    },
     {
       id: "d-coastal",
       side: "defender",

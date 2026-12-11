@@ -194,6 +194,8 @@ function SelectedUnit() {
   const fuel = formatFuel(unit);
   const cargo = formatCargo(unit);
   const missiles = formatMissiles(unit, SIM_RULES.weapons);
+  const layer = unit.stores.some((s) => SIM_RULES.weapons[s.weapon]?.mine && s.rounds > 0);
+  const minefieldKm = (2 * SIM_RULES.naval.minefieldRadiusM) / 1000;
   const resupply = resupplyText(unit, (id) => (known[id] ? nameInView(view, known[id]) : id));
   const supplyKm = SIM_RULES.supply.rangeM / 1000;
   const targetName = (id: string | null) => {
@@ -231,6 +233,14 @@ function SelectedUnit() {
               <>
                 <dt>Horizon</dt>
                 <dd>About {Math.round(horizonM(unit.heightM, unit.heightM) / 1000)} km against a ship of its height: its radar reaches further, but not past the curve of the sea</dd>
+              </>
+            )}
+            {unit.sweepPerHour > 0 && (
+              <>
+                <dt>Mine clearance</dt>
+                <dd>
+                  About {unit.sweepPerHour.toLocaleString("en-US")} mines an hour in an enemy minefield it is in; it never sets one off itself
+                </dd>
               </>
             )}
             {fuel && (
@@ -320,6 +330,11 @@ function SelectedUnit() {
                   Attack {targetName(o.target)}
                   {k === 0 && <span className="order-state"> {(f && groundedState(f)) ?? (o.engaged ? "engaging" : "closing in")}</span>}
                 </>
+              ) : o.kind === "layMines" ? (
+                <>
+                  Lay mines at <span className="mono">{formatLatLon(o.to)}</span>
+                  {k === 0 && o.next > 0 && <span className="order-state"> {o.laying ? "laying" : "under way"}</span>}
+                </>
               ) : o.kind === "patrol" ? (
                 <>
                   Patrol over <span className="mono">{formatLatLon(o.to)}</span>
@@ -374,6 +389,10 @@ function SelectedUnit() {
           against a large target; at sea the horizon cuts that short. It fires on its own at any enemy its side sees in range: its guns at what it can see
           itself, its anti-ship missiles at any ship its side has spotted, beyond its own horizon too, one salvo at a time. Its SAMs and close-in guns shoot
           at incoming missiles once its radar picks them up. It rearms at a halt, out of the fight, within {supplyKm} km of a friendly naval base or depot.
+          {layer && ` Alt + right-click open water: sail there and lay its mines, a field ${minefieldKm} km across that enemy ships under way may set off.`}
+          {unit.sweepPerHour > 0
+            ? " Send it into an enemy minefield to clear it: it finds one with its sonar as it comes near."
+            : " Its routes keep clear of enemy minefields your side has found."}
         </p>
       ) : (
         <p className="hint">

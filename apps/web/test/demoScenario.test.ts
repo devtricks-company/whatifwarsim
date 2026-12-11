@@ -31,12 +31,15 @@ describe("demo scenario", () => {
   it("places every land unit and every destination on land, and ships on the water, when there is a grid", () => {
     const grid = coastalGrid();
     const world = createDemoWorld({ grid, ...SIM_RULES });
-    expect(world.units).toHaveLength(20);
+    expect(world.units).toHaveLength(22);
+    const bases = world.units.filter((u) => u.id.endsWith("naval-base")).map((u) => u.position);
+    const alongside = (p: { lon: number; lat: number }) => bases.some((b) => b.lon === p.lon && b.lat === p.lat);
     for (const u of world.units) {
       // Flights start at their airbase, outside the area.
       if (u.flight) continue;
       const ship = u.mobility === "sea";
-      expect(onLand(grid, u.position)).toBe(!ship);
+      // A ship may start alongside its naval base, on the quay.
+      if (!(ship && alongside(u.position))) expect(onLand(grid, u.position)).toBe(!ship);
       for (const o of u.orders) {
         expect(onLand(grid, o.to)).toBe(!ship);
         expect(o.blocked).toBe(false);
@@ -63,6 +66,31 @@ describe("demo scenario", () => {
       expect(onLand(grid, unit(base).position)).toBe(true);
       expect(distanceM(unit(base).position, unit(ships).position)).toBeLessThan(2 * grid.cellSizeM * Math.SQRT2 + 1);
     }
+  });
+
+  it("sends the defender's minelayer from its base to lay a field across the attacker's approach, and keeps the attacker's minehunters at their base", () => {
+    const ctx = { grid: coastalGrid(), ...SIM_RULES };
+    const world = createDemoWorld(ctx);
+    const unit = (id: string) => world.units.find((u) => u.id === id)!;
+    const layer = unit("d-minelayer");
+    expect(layer.position).toEqual(unit("d-naval-base").position);
+    expect(layer.orders.map((o) => o.kind)).toEqual(["layMines", "move"]);
+    const at = layer.orders[0]!.to;
+    const d = unit("d-frigate").position;
+    const a = unit("a-ships").position;
+    // On the attacker's way in, close to the defender's frigate.
+    expect(distanceM(d, at) + distanceM(at, a)).toBeLessThan(distanceM(d, a) * 1.01);
+    expect(distanceM(d, at)).toBeLessThan(distanceM(d, a) * 0.2);
+    expect(layer.orders[1]!.to).toEqual(d);
+    expect(unit("a-mcm")).toMatchObject({ side: "attacker", mobility: "sea", orders: [], position: unit("a-naval-base").position });
+    expect(unit("a-mcm").elements[0]).toMatchObject({ count: 2, sweepPerHour: 4 });
+
+    runTicks(world, SYSTEMS, ctx, 3600 / world.tickSeconds);
+    // The whole field is down before the attacker fires its first missile.
+    const laid = world.events.find((e) => e.type === "orderCompleted" && e.payload?.outcome === "laid")!;
+    expect(laid.payload).toMatchObject({ unit: "d-minelayer", field: "f1", count: 24 });
+    expect(laid.time).toBeLessThan(world.events.find((e) => e.type === "missilesLaunched")!.time);
+    expect(world.minefields[0]).toMatchObject({ side: "defender", radiusM: 1500, position: at });
   });
 
   it("adds fast attack craft ahead of the attacker's frigates and a coastal missile battery by the defender's base", () => {

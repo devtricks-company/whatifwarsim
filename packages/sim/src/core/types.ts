@@ -52,6 +52,7 @@ export type TargetClass =
   | "rotary-wing"
   | "uav"
   | "missile"
+  | "mine"
   | "small-boat"
   | "surface-ship"
   | "submarine";
@@ -66,6 +67,7 @@ export const TARGET_CLASSES: readonly TargetClass[] = [
   "rotary-wing",
   "uav",
   "missile",
+  "mine",
   "small-boat",
   "surface-ship",
   "submarine",
@@ -116,6 +118,12 @@ export interface MissileSpec {
   salvo: number;
 }
 
+/** How the mines of a mine weapon work once laid (naval mines). */
+export interface MineSpec {
+  /** Width of the lane in which a passing ship sets a mine off, metres: twice the reach of its fuze to either side. */
+  dangerWidthM: number;
+}
+
 /** One weapon type, as plain numbers (from the data package's Weapon record). */
 export interface WeaponSpec {
   name: string;
@@ -135,6 +143,13 @@ export interface WeaponSpec {
    * can be shot down on the way. Unset: shots land at once.
    */
   missile?: MissileSpec;
+  /**
+   * Set for mines: they are never fired, only laid by ships (a `layMines`
+   * order) into minefields (`WorldState.minefields`) that enemy ships set off
+   * as they pass. Their ranges and rate of fire do not apply in combat; the
+   * rate of fire is how many each mount lays per minute.
+   */
+  mine?: MineSpec;
 }
 
 /** Weapon types by id. */
@@ -186,6 +201,8 @@ export interface NavalModel {
   fireShare: number;
   /** Kill-chance factor when a ship fires under way (in place of the combat model's `movingFireFactor`). */
   movingFireFactor: number;
+  /** Mines laid at one point are spread evenly over a circle of this radius, metres. */
+  minefieldRadiusM: number;
 }
 
 /** How land units are kept supplied, as plain numbers (from the data package's SupplyModel). */
@@ -329,12 +346,31 @@ export interface PatrolOrder {
 }
 
 /**
- * Orders. Land units take move and attack orders and follow routes over the
- * terrain; ships take the same orders and follow routes over the water.
- * Aircraft take attack orders (a strike on a ground unit or a ship, or an
- * intercept of an enemy flight) and patrol orders, and fly straight lines.
+ * Ships only: sail to a point and lay mines there, at the weapon's rate, into
+ * a new minefield centred where it starts laying, until it has none left.
  */
-export type Order = MoveOrder | AttackOrder | PatrolOrder;
+export interface LayMinesOrder {
+  kind: "layMines";
+  id: string;
+  /** Where to lay them. */
+  to: GeoPoint;
+  path: GeoPoint[];
+  blocked: boolean;
+  next: number;
+  /** The minefield it is laying, from the first mine on; null until then. */
+  field: string | null;
+  /** Share of a mine laid toward the next one (mines go into the field whole). */
+  carry: number;
+}
+
+/**
+ * Orders. Land units take move and attack orders and follow routes over the
+ * terrain; ships take the same orders, and lay mines, and follow routes over
+ * the water. Aircraft take attack orders (a strike on a ground unit or a
+ * ship, or an intercept of an enemy flight) and patrol orders, and fly
+ * straight lines.
+ */
+export type Order = MoveOrder | AttackOrder | PatrolOrder | LayMinesOrder;
 
 /** One kind of weapon on a platform. */
 export interface WeaponMount {
@@ -366,6 +402,8 @@ export interface ElementState {
   fuelT?: number;
   /** Supplies each platform carries for others when full (a truck's payload, a depot site's storage), tonnes. */
   cargoT?: number;
+  /** Mine countermeasures vessels: mines each platform clears per hour in a minefield it is in. Omitted: none. */
+  sweepPerHour?: number;
 }
 
 /** A target a unit is engaging: one of its weapons had it in reach in the latest combat round (whether or not a shot came off). */
@@ -514,6 +552,30 @@ export interface MissileState {
   spotted: boolean;
 }
 
+/**
+ * Mines laid by one side, spread evenly over a circle. Enemy ships moving
+ * through it may set them off; mine countermeasures vessels clear them.
+ */
+export interface MinefieldState {
+  /** Unique within the world (`f1`, `f2`, …). */
+  id: string;
+  /** The side that laid it. Its own ships know the safe lanes and never set its mines off. */
+  side: SideId;
+  /** Weapon id of its mines in `SimContext.weapons`. */
+  weapon: string;
+  /** Centre. */
+  position: GeoPoint;
+  radiusM: number;
+  /** Mines left. */
+  mines: number;
+  /** Mines laid in it in all. */
+  laid: number;
+  /** The other side knows where it is: one of its ships set a mine off, or found the field. */
+  discovered: boolean;
+  /** Share of a mine its sweepers have cleared toward the next one. */
+  swept: number;
+}
+
 /** Complete simulation state. Must stay JSON-serialisable. */
 export interface WorldState {
   seed: number;
@@ -526,11 +588,15 @@ export interface WorldState {
   units: UnitState[];
   /** Salvos of missiles in flight, in the order they were fired. */
   missiles: MissileState[];
+  /** Minefields, in the order they were laid. */
+  minefields: MinefieldState[];
   events: SimEvent[];
   /** Number of the next order id to hand out. */
   nextOrderId: number;
   /** Number of the next missile salvo id to hand out. */
   nextMissileId: number;
+  /** Number of the next minefield id to hand out. */
+  nextMinefieldId: number;
   /** Each side's picture of the enemy (fog of war), in the order the units were first seen. */
   contacts: Record<SideId, Contact[]>;
   /** The computer's state for each side it plays; null for a side the player commands. */

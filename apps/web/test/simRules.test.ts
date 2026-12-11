@@ -86,7 +86,7 @@ describe("weapons and combat model from the data package", () => {
   });
 
   it("turns the standard naval record into plain numbers", () => {
-    expect(NAVAL_MODEL).toEqual({ fireShare: 0.1, movingFireFactor: 0.8 });
+    expect(NAVAL_MODEL).toEqual({ fireShare: 0.1, movingFireFactor: 0.8, minefieldRadiusM: 1500 });
     expect(SIM_RULES.naval).toBe(NAVAL_MODEL);
     expect(() => navalModelFromRecords(navalRecords, "other")).toThrow(/other/);
     expect(WEAPONS["generic-naval-gun"]).toMatchObject({ maxRangeM: 16000, indirect: false, roundKg: 12 });
@@ -202,6 +202,18 @@ describe("units from templates", () => {
     expect(fac.elements[0]!.count).toBe(3);
   });
 
+  it("makes minelayers that carry a counted load of mines, and mine countermeasures groups that clear them", () => {
+    expect(WEAPONS["generic-naval-mine"]).toMatchObject({ ratePerMin: 2, roundKg: 750, mine: { dangerWidthM: 60 }, pk: { "surface-ship": 0.5 } });
+    const layer = templateUnit("generic-minelayer");
+    expect(layer).toMatchObject({ mobility: "sea", maxSpeedKph: 26, heightM: 15 });
+    expect(layer.elements[0]!.weapons).toEqual([{ weapon: "generic-naval-mine", count: 2, load: 12 }]);
+    expect(layer.elements[0]!.sweepPerHour).toBeUndefined();
+    const mcm = templateUnit("generic-mcm-group");
+    expect(mcm).toMatchObject({ mobility: "sea", maxSpeedKph: 18, targetClass: "small-boat", signature: "low" });
+    expect(mcm.elements[0]).toMatchObject({ count: 2, sweepPerHour: 4, weapons: [] });
+    expect(mcm.sensors.find((s) => s.detects.includes("mine"))).toMatchObject({ rangeM: 1000, lineOfSight: false });
+  });
+
   it("gives each unit its own copy of its weapons, so one unit firing does not empty another", () => {
     const a = templateUnit("generic-armor-company");
     const b = templateUnit("generic-armor-company");
@@ -226,6 +238,7 @@ describe("platform profiles", () => {
       fuel: { rangeKm: 450, tonnes: 1.008 },
       cargoT: 0,
       heightM: null,
+      sweepPerHour: 0,
     });
     expect(() => platformProfile("no-such-platform")).toThrow(/no-such-platform/);
   });

@@ -20,6 +20,7 @@ const order = (kind: OrderView["kind"], extra: Partial<OrderView> = {}): OrderVi
   target: null,
   engaged: false,
   onStation: false,
+  laying: false,
   to: base,
   blocked: false,
   next: 0,

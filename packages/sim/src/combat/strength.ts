@@ -21,7 +21,8 @@ export function strength(unit: Pick<UnitState, "elements">): number {
 
 /**
  * Longest range at which `unit` has a weapon with rounds left that can hurt
- * one of `target`'s remaining platforms, metres; 0 if none can.
+ * one of `target`'s remaining platforms, metres; 0 if none can. Mines do not
+ * count: they are laid, not fired.
  */
 export function attackRangeM(ctx: SimContext, unit: Pick<UnitState, "elements">, target: Pick<UnitState, "elements">): number {
   let best = 0;
@@ -29,7 +30,7 @@ export function attackRangeM(ctx: SimContext, unit: Pick<UnitState, "elements">,
     if (e.count <= 0) continue;
     for (const mount of e.weapons) {
       const w = ctx.weapons[mount.weapon];
-      if (!w || w.maxRangeM <= best || roundsLeft(mount) <= 0) continue;
+      if (!w || w.mine || w.maxRangeM <= best || roundsLeft(mount) <= 0) continue;
       if (target.elements.some((t) => t.count > 0 && (w.pk[t.targetClass] ?? 0) > 0)) best = w.maxRangeM;
     }
   }

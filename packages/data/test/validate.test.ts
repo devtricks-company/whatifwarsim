@@ -169,6 +169,32 @@ describe("data validation", () => {
     expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["flightHeightM: only anti-ship and cruise missiles have a flightHeightM and a signature"]);
   });
 
+  it("requires a mine's danger width, keeps mines to ships with a counted load, and sweeping to ships", () => {
+    const raw = emptyDb();
+    const mine = { ...weapon, kind: "mine", pk: { "surface-ship": { value: 0.5, confidence: "low" } } };
+    raw.weapons.push({ file: "w.json", data: [mine] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("mines need a dangerWidthM")]);
+    raw.weapons[0] = { file: "w.json", data: [{ ...mine, dangerWidthM: { value: 60, confidence: "low" } }] };
+    expect(validateDatabase(raw).issues).toEqual([]);
+    raw.weapons.push({ file: "w2.json", data: [{ ...weapon, id: "w2", dangerWidthM: { value: 60, confidence: "low" } }] });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("only mines have one")]);
+    raw.weapons.pop();
+
+    const { mobility: _m, rangeKm: _r, fuelCapacityL: _f, ...hull } = platform;
+    const ship = { ...hull, domain: "sea", cruiseSpeedKph: { value: 20, confidence: "low" }, heightM: { value: 15, confidence: "low" } };
+    raw.platforms.push({ file: "p.json", data: [{ ...ship, weapons: [{ weaponId: "w1", count: 2, load: 12 }] }] });
+    expect(validateDatabase(raw).issues).toEqual([]);
+    raw.platforms[0] = { file: "p.json", data: [{ ...ship, weapons: [{ weaponId: "w1", count: 2 }] }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['mines ("w1") go only on ships, with a counted load']);
+    raw.platforms[0] = { file: "p.json", data: [{ ...platform, weapons: [{ weaponId: "w1", count: 2, load: 12 }] }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['mines ("w1") go only on ships, with a counted load']);
+
+    raw.platforms[0] = { file: "p.json", data: [{ ...ship, weapons: [], sweepRatePerHour: { value: 4, confidence: "low" } }] };
+    expect(validateDatabase(raw).issues).toEqual([]);
+    raw.platforms[0] = { file: "p.json", data: [{ ...platform, weapons: [], sweepRatePerHour: { value: 4, confidence: "low" } }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["sweepRatePerHour: only ships clear mines (sweepRatePerHour)"]);
+  });
+
   it("accepts a weapon load (rounds carried) and rejects a zero one", () => {
     const raw = emptyDb();
     raw.weapons.push({ file: "w.json", data: [weapon] });

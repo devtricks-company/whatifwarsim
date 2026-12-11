@@ -60,6 +60,17 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - **Coastal missile batteries and fast attack craft** are ordinary units built from data: a battery is a land unit of launcher trucks and a radar vehicle, whose radar sits at the detection model's observer height on the ground it stands on (so high ground near the coast sees furthest); fast attack craft are ships with a small mast and a low signature, so they often see a frigate before it sees them.
 - Known limits: a salvo is a single point: its missiles arrive together, and each defender fires at it as a whole. There is no decoy, jamming or seeker that switches to another ship, and missiles do not hit the ground over hills on the way.
 
+## Mines
+
+- A weapon with a `mine` spec (naval mines) is never fired: combat skips it, and it does not count as a weapon that can hurt a target. A ship with mines aboard takes a **lay-mines order** (`{ kind: "layMines", to }`): it sails there like a move order, then lays mines of its first mine weapon with any left, at the weapon's `ratePerMin` per mount, until that weapon's load is all laid. Mines always come in a counted load; they are rearmed at a naval base like any weapon.
+- The mines go into a **minefield** in `WorldState.minefields` (hashed and replayed like the units): a circle of the naval model's `minefieldRadiusM`, centred where the ship laid the first mine, with its mines spread evenly over it. A scenario can also start with fields laid before H-hour (`createWorld({ minefields })`), unknown to the enemy.
+- **Strikes.** The `mines` system (right after `movement`) gives every enemy ship under way inside a field, for each of its platforms, one chance a tick to set a mine off: 1 − exp(−density × `dangerWidthM` × the distance it sails in the tick), with density the mines left over the field's area. A 24-mine field 1.5 km across either way, crossed by a frigate with a 60 m danger width, sets one off about half the time. Each mine set off is spent and sinks the ship with the weapon's pk against it (applied through `applyLosses`). Ships at a halt, the side that laid the field (it knows the safe lanes) and mine countermeasures vessels never set mines off.
+- **Finding fields.** The other side learns where a field is when one of its ships sets a mine off, when one of its units with a sensor that detects `mine` (a mine-hunting sonar) comes within that sensor's range of the field's edge, or when a mine countermeasures vessel sails into it. A field a side knows of is part of its picture, like a contact, and stays known.
+- **Keeping out.** Routes for a side's ships cost `AVOID_COST_FACTOR` (20) times more inside the enemy fields it knows of (widened by half a cell), so they go round when there is a way round, and a ship already inside takes the shortest way out. When a field is found, that side's ships under way whose routes cross it change course at once; orders not started yet are replanned as they start. Mine countermeasures vessels go straight in. Without a grid routes are straight lines, and nothing is avoided.
+- **Sweeping.** Each element can have `sweepPerHour`: mines each of its platforms clears per hour. Mine countermeasures vessels inside an enemy field their side knows of clear it at the sum of their rates, at a halt or under way. A field with no mines left is gone.
+- Events: `orderCompleted` with `outcome` "laid" when a lay-mines order is done (with the `field` and the `count` it got), `minefieldFound` (`field`, the `side` that found it, `by` which unit, `how`: "sensor", "sweeper" or "strike"), `rerouted` (`unit`, `order`, `field`), `mineStrike` (`unit`, `field`, `hits`, `lost`), `minesSwept` (`field`, `units`, `count`, `left`), `minefieldCleared` (`field`, the `side` that laid it, and whether the other side had `discovered` it).
+- Known limits: no land mines yet; fields are circles of even density, laid at one point rather than along a line; a mine strike sinks or spares a ship (no damage short of a loss); there are no moored, drifting or controlled mines, no mine-hunting by helicopter, and a side never forgets a field it has found.
+
 ## Supply model
 
 - Weapons with a counted **load** (shots as `ratePerMin` counts them) fire only what they have left, on land as in the air. Weapons without one never run dry.
@@ -89,13 +100,14 @@ src/core/      world state, fixed-step loop, seeded RNG, events, state hash,
                wall-clock tick scheduling for live play (clock.ts), great-circle helpers
 src/air/       flight status helpers: in play, altitude, slant range, rounds left, rearming, time home
 src/supply/    supply levels: fixed installations, full loads, cargo and fuel capacity, shortage reports
-src/naval/     ship status (isShip)
+src/naval/     ship status (isShip), mine helpers (sweepers, mines aboard, fields to avoid, route crossings)
 src/combat/    unit strength and weapon reach, applying losses
 src/terrain/   march rate per grid cell (land cover, roads, slope; water for ships), A* route planning,
                line of sight (terrain, forest and buildings, Earth curvature), the horizon
-src/orders/    orders (move, attack, patrol) and commands (setOrders / addOrders / setAi), replay from the event log
+src/orders/    orders (move, attack, patrol, lay mines) and commands (setOrders / addOrders / setAi), replay from the event log
 src/systems/   ai (the computer's orders for the sides it plays), movement (land units and ships along
-               planned routes, closing on attack targets), flight (take-off, patrols, strikes, fuel,
+               planned routes, closing on attack targets), mines (laying, strikes, finding fields,
+               rerouting, sweeping), flight (take-off, patrols, strikes, fuel,
                landing and turnaround), sensors and fog of war (each side's contacts), combat (direct
                and indirect fire, air-to-air, air-to-ground and air defence, suppression, breaking,
                missile launches), missiles (salvos in flight, shot at by defences on the way),

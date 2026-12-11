@@ -1,4 +1,6 @@
 import { isFixed } from "../supply/levels";
+import { minefieldsToAvoid, minesAboard } from "../naval/mines";
+import { isShip } from "../naval/status";
 import { attackRangeM } from "../combat/strength";
 import { SIDES, type GeoPoint, type Order, type SideId, type SimContext, type SimEvent, type UnitState, type WorldState } from "../core/types";
 import { cloneData, emit } from "../core/world";
@@ -19,7 +21,12 @@ export interface PatrolOrderSpec {
   kind: "patrol";
   to: GeoPoint;
 }
-export type OrderSpec = MoveOrderSpec | AttackOrderSpec | PatrolOrderSpec;
+/** Ships carrying mines only: sail to a point and lay all their mines there. */
+export interface LayMinesOrderSpec {
+  kind: "layMines";
+  to: GeoPoint;
+}
+export type OrderSpec = MoveOrderSpec | AttackOrderSpec | PatrolOrderSpec | LayMinesOrderSpec;
 
 /** Orders for one unit. */
 export type UnitCommand =
@@ -59,11 +66,14 @@ export interface TimedCommand {
  * away so they can be shown at once, even while the run is paused.
  * Returns false (and logs `commandRejected` with a reason) when the unit is
  * unknown, a position is invalid, the order does not suit the unit (move
- * orders are for land units, patrols for aircraft), or an attack cannot be
+ * orders are for land units and ships, patrols for aircraft, laying mines
+ * for ships with mines aboard), or an attack cannot be
  * carried out: the target is unknown, on the same side, not spotted by the
  * unit's side, beyond the unit's weapons (or rounds left), an aircraft that a
  * land unit cannot chase, or the unit is broken. Fixed installations take no orders.
  * Flights fly straight lines: their orders are planned without the terrain.
+ * Ships' routes keep out of the enemy minefields their side knows of when
+ * there is a way round (see `minefieldsToAvoid`).
  *
  * `setAi` hands a side to the computer (which then gives its orders, see
  * src/ai) or takes it back; the player's orders to a computer-played side
@@ -96,11 +106,13 @@ export function applyCommand(world: WorldState, ctx: SimContext, command: Comman
 
 function planOrder(world: WorldState, ctx: SimContext, unit: UnitState, spec: OrderSpec): Order {
   const id = `o${world.nextOrderId++}`;
-  const route = (to: GeoPoint) => (unit.flight ? { path: [plannedEnd(unit), copy(to)], blocked: false } : planRoute(ctx, unit, plannedEnd(unit), to));
-  if (spec.kind === "move" || spec.kind === "patrol") {
+  const route = (to: GeoPoint) =>
+    unit.flight ? { path: [plannedEnd(unit), copy(to)], blocked: false } : planRoute(ctx, unit, plannedEnd(unit), to, minefieldsToAvoid(world, unit));
+  if (spec.kind === "move" || spec.kind === "patrol" || spec.kind === "layMines") {
     const to = copy(spec.to);
     const plan = route(to);
     if (spec.kind === "patrol") return { kind: "patrol", id, to, path: plan.path, blocked: false, next: 0, onStation: false };
+    if (spec.kind === "layMines") return { kind: "layMines", id, to, path: plan.path, blocked: plan.blocked, next: 0, field: null, carry: 0 };
     return { kind: "move", id, to, path: plan.path, blocked: plan.blocked, next: 0 };
   }
   const to = copy(world.contacts[unit.side].find((c) => c.unit === spec.target)!.position);
@@ -112,6 +124,13 @@ function planOrder(world: WorldState, ctx: SimContext, unit: UnitState, spec: Or
 export function orderProblem(world: WorldState, ctx: SimContext, unit: UnitState, specs: readonly OrderSpec[]): string | null {
   if (specs.length > 0 && isFixed(unit)) return `${unit.name} is a fixed installation and cannot move or attack`;
   for (const spec of specs) {
+    if (spec?.kind === "layMines") {
+      if (!isShip(unit)) return `only ships lay mines`;
+      if (unit.broken) return `${unit.name} is no longer combat effective`;
+      if (minesAboard(ctx, unit) <= 0) return `${unit.name} has no mines aboard`;
+      if (!isValidPoint(spec.to)) return "an order has an invalid position";
+      continue;
+    }
     if (spec?.kind === "move" || spec?.kind === "patrol") {
       if (spec.kind === "move" && unit.flight) return `${unit.name} is a flight: send it on patrol or to attack instead`;
       if (spec.kind === "patrol" && !unit.flight) return `only aircraft patrol: send ${unit.name} with a move order instead`;
