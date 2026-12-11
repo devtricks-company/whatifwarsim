@@ -13,3 +13,4 @@ export * from "./zones";
 export * from "./forces";
 export * from "./problems";
 export * from "./objectives";
+export * from "./phases";

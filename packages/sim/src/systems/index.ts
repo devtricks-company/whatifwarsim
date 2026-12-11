@@ -8,6 +8,7 @@ import { combat } from "./combat";
 import { mines } from "./mines";
 import { missiles } from "./missiles";
 import { sensors } from "./sensors";
+import { phases } from "./phases";
 import { supply } from "./supply";
 import { victory } from "./victory";
 
@@ -45,12 +46,14 @@ import { victory } from "./victory";
  * computer and the movement see them in the tick they join).
  * Slice 4: objectives change hands as land units take them, and the run is
  * decided by holding them or holding out (`victory`, last of all).
+ * Slice 5: each side's plan, phase by phase (`phases`, right after
+ * arrivals), started at set times or on triggers.
  * The rest arrive in later slices.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [arrivals, ai, movement, mines, amphibious, flight, sensors, missiles, combat, supply, victory];
+export const SYSTEMS: readonly System[] = [arrivals, phases, ai, movement, mines, amphibious, flight, sensors, missiles, combat, supply, victory];
 
-export { ai, amphibious, arrivals, combat, flight, mines, missiles, movement, sensors, supply, victory };
+export { ai, amphibious, arrivals, combat, flight, mines, missiles, movement, phases, sensors, supply, victory };
 export { holdsGround, sidesInside } from "./victory";
 export { secondsInBand, seesMissile } from "./missiles";
 export { isMoving } from "./combat";

@@ -1,5 +1,5 @@
 import type { BBox } from "@whatifsim/geo";
-import type { GeoPoint, OrderSpec, SideId } from "@whatifsim/sim";
+import type { GeoPoint, OrderSpec, PhaseStart, PhaseTask, SideId } from "@whatifsim/sim";
 
 /** Version of the scenario format: raised whenever a scenario saved earlier would no longer load as it is. */
 export const SCENARIO_FORMAT = 1;
@@ -68,6 +68,22 @@ export interface VictoryConditions {
 
 export const DEFAULT_VICTORY: VictoryConditions = Object.freeze({ needed: "all", holdFor: 1800, timeLimit: 24 * 3600 });
 
+/**
+ * A phase of a side's plan: orders for some of its units, given together when
+ * the phase starts (at a set time, or when another phase of the side starts or
+ * ends, or when the attacker comes to hold an objective). The units' own
+ * `orders` are their opening orders, before any phase.
+ */
+export interface ScenarioPhase {
+  /** Unique among the scenario's phases. */
+  id: string;
+  side: SideId;
+  name: string;
+  start: PhaseStart;
+  /** At most one per unit. */
+  tasks: PhaseTask[];
+}
+
 /** One unit of a side's forces, as it stands at H-hour. */
 export interface ScenarioUnit {
   /** Unique within the scenario, units aboard included. */
@@ -105,6 +121,8 @@ export interface Scenario {
   units: ScenarioUnit[];
   /** Both sides' airbases. */
   airbases: ScenarioAirbase[];
+  /** Both sides' plans after their opening orders, phase by phase; a phase follows only phases listed before it. */
+  phases: ScenarioPhase[];
   /** What the attacker has to take; none: the run is never decided. */
   objectives: ScenarioObjective[];
   victory: VictoryConditions;

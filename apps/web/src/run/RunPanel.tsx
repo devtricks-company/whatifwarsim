@@ -4,17 +4,18 @@ import { unitIndex } from "../globe/UnitLayer";
 import { useRunStore, type ViewMode } from "../state/runStore";
 import { buildWorld } from "../scenario/buildWorld";
 import { SIDE_ROLE, sideLabel } from "../scenario/countries";
-import { currentGrid, scenarioOf, useForceProblems, useScenarioStore } from "../state/scenarioStore";
+import { currentGrid, scenarioOf, useForceProblems, usePlanProblems, useScenarioStore } from "../state/scenarioStore";
 import { describeEvent } from "./describeEvent";
 import { atBase, flightStatusText, formatDuration, formatStores } from "./flights";
 import { eventInView, nameInView } from "./fogView";
 import { formatSensors } from "./sensorView";
-import { formatLatLon, formatMissiles, formatMobility, formatSimTime } from "./format";
+import { formatHOffset, formatLatLon, formatMissiles, formatMobility, formatSimTime } from "./format";
 import { holderText, outcomeText, victoryProgress } from "./objectives";
 import { formatCargo, formatFuel, isFixed, resupplyText } from "./supply";
 import { PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
 import { simClient } from "./simClient";
 import { TimeControls } from "./TimeControls";
+import type { PhaseView } from "../workers/protocol";
 
 export function RunPanel() {
   const hasRun = useRunStore((s) => s.snapshot !== null);
@@ -24,6 +25,7 @@ export function RunPanel() {
   const targetArea = useScenarioStore((s) => s.targetArea);
   const gridReady = useScenarioStore((s) => currentGrid(s) !== null);
   const problems = useForceProblems().length;
+  const planProblems = usePlanProblems().length;
   useSpaceToPlay();
 
   const start = () => {
@@ -36,15 +38,20 @@ export function RunPanel() {
     <>
       <h1>Live run</h1>
       <p>Watch the operation play out at sped-up time. Pause at any moment; the outcome does not depend on speed or pauses.</p>
-      <button type="button" className="btn" onClick={start} disabled={problems > 0}>
+      <button type="button" className="btn" onClick={start} disabled={problems + planProblems > 0}>
         {hasRun ? "Restart run" : "Start run"}
       </button>
       <p className="hint">
-        Sides and forces come from the Editor{targetArea ? "" : ": central Crete until you draw a target area there"}.
+        Sides and forces come from the Editor{targetArea ? "" : ": central Crete until you draw a target area there"}, and the plans from the Planner.
       </p>
       {problems > 0 && (
         <p className="warning">
           The forces have {problems === 1 ? "a problem" : `${problems} problems`} to fix in the Editor before a run can start.
+        </p>
+      )}
+      {planProblems > 0 && (
+        <p className="warning">
+          The plans have {planProblems === 1 ? "a problem" : `${planProblems} problems`} to fix in the Planner before a run can start.
         </p>
       )}
       {(hasRun ? !runHasTheater : !gridReady) && (
@@ -60,6 +67,7 @@ export function RunPanel() {
       )}
       <TimeControls />
       {hasRun && <Objectives />}
+      {hasRun && <Phases />}
       {hasRun && <Sides />}
       {hasRun && <ViewPicker />}
       {hasRun && <Losses />}
@@ -214,6 +222,39 @@ function Objectives() {
       {victory?.outcome && <p className="hint">You can play on to see what happens next; the outcome stands.</p>}
     </section>
   );
+}
+
+/** How far each side's plan has got: a side sees only its own. */
+function Phases() {
+  const view = useRunStore((s) => s.view);
+  const all = useRunStore((s) => s.snapshot?.phases);
+  const time = useRunStore((s) => s.snapshot?.time ?? 0);
+  const shown = all?.filter((p) => view === "all" || p.side === view) ?? [];
+  if (shown.length === 0) return null;
+  return (
+    <section aria-label="Phases">
+      <h2>Phases</h2>
+      <ul className="arrivals">
+        {shown.map((p) => (
+          <li key={p.id}>
+            <span>
+              {p.name}
+              {view === "all" && <span className="status"> ({p.side})</span>}
+            </span>
+            <span className="time">{phaseStatus(p, time)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** "ended H+2:10", "since H+1:00", "at H+3:00", "waiting". */
+function phaseStatus(p: PhaseView, time: number): string {
+  if (p.endedAt !== null) return `over at ${formatHOffset(p.endedAt)}`;
+  if (p.startedAt !== null) return `since ${formatHOffset(p.startedAt)}`;
+  if (p.startsAt !== null && p.startsAt >= time) return `at ${formatHOffset(p.startsAt)}`;
+  return "waiting";
 }
 
 /** The units still to arrive, and when: a side sees only its own. */

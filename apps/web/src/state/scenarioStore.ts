@@ -1,5 +1,5 @@
 import { bboxSizeKm, summarizeGrid, type BakeProgress, type BBox, type GridSummary, type TheaterGrid } from "@whatifsim/geo";
-import type { GeoPoint, SideId } from "@whatifsim/sim";
+import type { GeoPoint, OrderSpec, PhaseStart, SideId } from "@whatifsim/sim";
 import { useMemo } from "react";
 import { create } from "zustand";
 import { deriveTheater, MARGIN_KM, type TheaterInfo } from "../editor/targetArea";
@@ -25,6 +25,17 @@ import {
 } from "../scenario/forces";
 import { moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
 import { objectiveSpot, withNewObjective, withObjectiveMoved, withObjectiveRadius, withObjectiveRemoved } from "../scenario/objectives";
+import {
+  planProblems,
+  prunePhases,
+  withNewPhase,
+  withPhaseRemoved,
+  withPhaseRenamed,
+  withPhaseStart,
+  withTaskOrders,
+  withTaskRemoved,
+  type PlanProblem,
+} from "../scenario/phases";
 import { forceProblems, type ForceProblem } from "../scenario/problems";
 import {
   DEFAULT_VICTORY,
@@ -34,6 +45,7 @@ import {
   type Scenario,
   type ScenarioAirbase,
   type ScenarioObjective,
+  type ScenarioPhase,
   type ScenarioUnit,
   type SideSetup,
   type VictoryConditions,
@@ -86,6 +98,8 @@ interface ScenarioState {
   objectives: ScenarioObjective[];
   /** How a run is decided (when there are objectives). */
   victory: VictoryConditions;
+  /** Both sides' plans after their opening orders (see the Planner). */
+  phases: ScenarioPhase[];
   /** Where each side may place its units and airbases. */
   zones: Record<SideId, BBox>;
   /**
@@ -145,6 +159,20 @@ interface ScenarioState {
   setObjectiveRadius: (id: string, radiusKm: number) => void;
   /** Change how a run is decided. */
   setVictory: (victory: Partial<VictoryConditions>) => void;
+
+  /** Add a phase at the end of the side's plan; returns its id. */
+  addPhase: (side: SideId) => string;
+  removePhase: (id: string) => void;
+  renamePhase: (id: string, name: string) => void;
+  setPhaseStart: (id: string, start: PhaseStart) => void;
+  /**
+   * Set a unit's orders: its opening orders (`phase` "opening") or its orders
+   * in a phase. An empty list: hold (in a phase, hold where it is when the
+   * phase starts).
+   */
+  setPlanOrders: (phase: string, unit: string, orders: OrderSpec[]) => void;
+  /** Take a unit out of a phase (the phase leaves it alone), or clear its opening orders. */
+  removeFromPhase: (phase: string, unit: string) => void;
   /** When a unit (not one aboard) joins the fight. */
   setAvailability: (id: string, available: Availability) => void;
   /** Go back to the demo forces, airbases, objectives and zones. */
@@ -288,18 +316,22 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
   },
   removeUnit: (id) =>
     set((s) => ({
-      units: withUnitRemoved(s.units, id),
+      ...unitsAndPlans(s, withUnitRemoved(s.units, id)),
       forcesFrom: "custom",
       placing: s.placing?.kind === "move" && s.placing.unit === id ? null : s.placing,
       forcesNotice: null,
     })),
   removeAirbase: (id) =>
-    set((s) => ({
-      ...withAirbaseRemoved(s.units, s.airbases, id),
+    set((s) => {
+      const { units, airbases } = withAirbaseRemoved(s.units, s.airbases, id);
+      return {
+        ...unitsAndPlans(s, units),
+        airbases,
       forcesFrom: "custom",
-      placing: s.placing?.kind === "moveAirbase" && s.placing.airbase === id ? null : s.placing,
-      forcesNotice: null,
-    })),
+        placing: s.placing?.kind === "moveAirbase" && s.placing.airbase === id ? null : s.placing,
+        forcesNotice: null,
+      };
+    }),
   removeObjective: (id) =>
     set((s) => ({
       objectives: withObjectiveRemoved(s.objectives, id),
@@ -309,9 +341,30 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
     })),
   setObjectiveRadius: (id, radiusKm) => set((s) => ({ objectives: withObjectiveRadius(s.objectives, id, radiusKm), forcesFrom: "custom" })),
   setVictory: (victory) => set((s) => ({ victory: { ...s.victory, ...victory } })),
+
+  addPhase: (side) => {
+    const phases = withNewPhase(get().phases, side);
+    set({ phases, forcesFrom: "custom" });
+    return phases.at(-1)!.id;
+  },
+  removePhase: (id) => set((s) => ({ phases: withPhaseRemoved(s.phases, id), forcesFrom: "custom" })),
+  renamePhase: (id, name) => set((s) => ({ phases: withPhaseRenamed(s.phases, id, name), forcesFrom: "custom" })),
+  setPhaseStart: (id, start) => set((s) => ({ phases: withPhaseStart(s.phases, id, start), forcesFrom: "custom" })),
+  setPlanOrders: (phase, unit, orders) =>
+    set((s) =>
+      phase === "opening"
+        ? { units: s.units.map((u) => (u.id === unit ? { ...u, orders } : u)), forcesFrom: "custom" }
+        : { phases: withTaskOrders(s.phases, phase, unit, orders), forcesFrom: "custom" },
+    ),
+  removeFromPhase: (phase, unit) =>
+    set((s) =>
+      phase === "opening"
+        ? { units: s.units.map((u) => (u.id === unit ? { ...u, orders: [] } : u)), forcesFrom: "custom" }
+        : { phases: withTaskRemoved(s.phases, phase, unit), forcesFrom: "custom" },
+    ),
   setAvailability: (id, available) => set((s) => ({ units: withAvailability(s.units, id, available), forcesFrom: "custom" })),
   resetToDemoForces: () => set((s) => ({ ...demoLayout(s), forcesFrom: "demo", placing: null, forcesNotice: null })),
-  clearForces: () => set({ units: [], forcesFrom: "custom", placing: null, forcesNotice: null }),
+  clearForces: () => set((s) => ({ ...unitsAndPlans(s, []), placing: null, forcesNotice: null })),
 
   startZoneDrawing: (side) => set({ drawingZone: side, draftZone: null, forcesNotice: null, placing: null, drawing: false, draftArea: null }),
   setDraftZone: (draftZone) => set({ draftZone }),
@@ -332,7 +385,7 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
 
 /** The scenario being edited, as plain data. */
 export function scenarioOf(
-  s: Pick<ScenarioState, "targetArea" | "marginKm" | "sides" | "units" | "airbases" | "objectives" | "victory" | "zones" | "seed">,
+  s: Pick<ScenarioState, "targetArea" | "marginKm" | "sides" | "units" | "airbases" | "objectives" | "victory" | "phases" | "zones" | "seed">,
 ): Scenario {
   return {
     format: SCENARIO_FORMAT,
@@ -343,6 +396,7 @@ export function scenarioOf(
     airbases: s.airbases,
     objectives: s.objectives,
     victory: s.victory,
+    phases: s.phases,
     zones: s.zones,
     seed: s.seed,
   };
@@ -371,7 +425,9 @@ export function theaterBox(s: Pick<ScenarioState, "theater" | "marginKm">): BBox
 }
 
 /** The demo forces, airbases, objectives and zones, in the target area (central Crete before one is drawn), on the baked grid if it is current. */
-function demoLayout(s: Pick<ScenarioState, "targetArea" | "marginKm" | "grid" | "theater">): Pick<ScenarioState, "units" | "airbases" | "objectives" | "zones"> {
+function demoLayout(
+  s: Pick<ScenarioState, "targetArea" | "marginKm" | "grid" | "theater">,
+): Pick<ScenarioState, "units" | "airbases" | "objectives" | "phases" | "zones"> {
   return demoPlacement(s.targetArea ?? DEFAULT_DEMO_AREA, theaterBox(s), currentGrid(s));
 }
 
@@ -382,4 +438,17 @@ export function currentGrid(s: Pick<ScenarioState, "grid" | "theater">): Theater
 
 function sameBBox(a: BBox, b: BBox): boolean {
   return a.west === b.west && a.south === b.south && a.east === b.east && a.north === b.north;
+}
+
+/** New forces, with the plans fitted to them: no orders left for units that are gone, or naming them. */
+function unitsAndPlans(s: Pick<ScenarioState, "phases">, units: ScenarioUnit[]): Pick<ScenarioState, "units" | "phases" | "forcesFrom"> {
+  return { units, phases: prunePhases(s.phases, units), forcesFrom: "custom" };
+}
+
+/** What has to be fixed in the plans before a run can start (recomputed only when the plans, forces or objectives change). */
+export function usePlanProblems(): PlanProblem[] {
+  const phases = useScenarioStore((s) => s.phases);
+  const units = useScenarioStore((s) => s.units);
+  const objectives = useScenarioStore((s) => s.objectives);
+  return useMemo(() => planProblems({ phases, units, objectives }), [phases, units, objectives]);
 }

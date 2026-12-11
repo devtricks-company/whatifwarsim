@@ -2,7 +2,17 @@ import type { BBox, TheaterGrid } from "@whatifsim/geo";
 import { distanceM, interpolateGreatCircle, SIDES, type GeoPoint, type SideId } from "@whatifsim/sim";
 import { deriveTheater, MARGIN_KM } from "../editor/targetArea";
 import { highGround, largestSea, nearestCoast, nearestLand, nearestOpenWater } from "./placement";
-import { AT_H_HOUR, DEFAULT_VICTORY, SCENARIO_FORMAT, type Scenario, type ScenarioAirbase, type ScenarioObjective, type ScenarioUnit, type SideSetup } from "./types";
+import {
+  AT_H_HOUR,
+  DEFAULT_VICTORY,
+  SCENARIO_FORMAT,
+  type Scenario,
+  type ScenarioAirbase,
+  type ScenarioObjective,
+  type ScenarioPhase,
+  type ScenarioUnit,
+  type SideSetup,
+} from "./types";
 import { coverPoints, defaultZones } from "./zones";
 
 /** Where the demo forces stand until a target area is drawn: central Crete. */
@@ -18,7 +28,7 @@ export function demoSides(): Record<SideId, SideSetup> {
 /** The demo preset as a whole scenario: its sides, forces and deploy zones in `area` (central Crete if null), on `grid`. */
 export function demoScenario(grid: TheaterGrid | null, area: BBox | null = null): Scenario {
   const at = area ?? DEFAULT_DEMO_AREA;
-  const { units, airbases, objectives, zones } = demoPlacement(at, deriveTheater(at, MARGIN_KM.default).theater, grid);
+  const { units, airbases, objectives, phases, zones } = demoPlacement(at, deriveTheater(at, MARGIN_KM.default).theater, grid);
   return {
     format: SCENARIO_FORMAT,
     targetArea: area,
@@ -28,6 +38,7 @@ export function demoScenario(grid: TheaterGrid | null, area: BBox | null = null)
     airbases,
     objectives,
     victory: { ...DEFAULT_VICTORY },
+    phases,
     zones,
     seed: DEMO_SEED,
   };
@@ -42,16 +53,43 @@ export function demoPlacement(
   area: BBox,
   theater: BBox,
   grid: TheaterGrid | null,
-): { units: ScenarioUnit[]; airbases: ScenarioAirbase[]; objectives: ScenarioObjective[]; zones: Record<SideId, BBox> } {
+): { units: ScenarioUnit[]; airbases: ScenarioAirbase[]; objectives: ScenarioObjective[]; phases: ScenarioPhase[]; zones: Record<SideId, BBox> } {
   const airbases = demoAirbases(area, grid);
   const objectives = demoObjectives(area, grid);
+  const phases = demoPhases(objectives);
   const units = demoForces(area, grid, airbases);
   const zones = defaultZones(area, theater);
   for (const side of SIDES) {
     const points = [...units.filter((u) => u.side === side), ...airbases.filter((b) => b.side === side)].map((x) => x.position);
     zones[side] = coverPoints(zones[side], points);
   }
-  return { units, airbases, objectives, zones };
+  return { units, airbases, objectives, phases, zones };
+}
+
+/**
+ * The attacker's plan after its opening orders: once it holds Objective A,
+ * its transport helicopters set the air assault infantry down on Objective B;
+ * when they have, its recon pushes on to Objective B too.
+ */
+export function demoPhases(objectives: readonly ScenarioObjective[]): ScenarioPhase[] {
+  const [a, b] = objectives;
+  if (!a || !b) return [];
+  return [
+    {
+      id: "a-phase-1",
+      side: "attacker",
+      name: "Air assault",
+      start: { kind: "objectiveTaken", objective: a.id, delay: 0 },
+      tasks: [{ unit: "a-helos", orders: [{ kind: "land", to: b.position }] }],
+    },
+    {
+      id: "a-phase-2",
+      side: "attacker",
+      name: "Push on",
+      start: { kind: "phase", phase: "a-phase-1", when: "ends", delay: 0 },
+      tasks: [{ unit: "a-recon", orders: [{ kind: "move", to: b.position }] }],
+    },
+  ];
 }
 
 /**

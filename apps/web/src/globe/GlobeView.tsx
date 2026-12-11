@@ -9,6 +9,8 @@ import { GridOverlay } from "./GridOverlay";
 import { OrderTool } from "./OrderTool";
 import { ObjectiveLayer } from "./ObjectiveLayer";
 import { PlaceTool } from "./PlaceTool";
+import { PlanLayer } from "./PlanLayer";
+import { PlanTool } from "./PlanTool";
 import { FireLayer } from "./FireLayer";
 import { MinefieldLayer } from "./MinefieldLayer";
 import { MissileLayer } from "./MissileLayer";
@@ -22,7 +24,7 @@ import { ZoneLayer } from "./ZoneLayer";
 export function GlobeView() {
   const containerRef = useRef<HTMLDivElement>(null);
   const setCursor = useAppStore((s) => s.setCursor);
-  const editing = useAppStore((s) => s.stage === "editor");
+  const stage = useAppStore((s) => s.stage);
   const [viewer, setViewer] = useState<Viewer | null>(null);
 
   useEffect(() => {
@@ -43,19 +45,27 @@ export function GlobeView() {
       <div ref={containerRef} className="globe-container" data-testid="globe" />
       {/*
         Layers render nothing themselves; each adds and removes its own Cesium entities. The Editor shows the scenario
-        (deploy zones and the forces at H-hour); every other stage shows the current run.
+        (deploy zones, objectives and the forces at H-hour); the Planner, the forces, objectives and the open side's plan;
+        every other stage shows the current run.
       */}
       {viewer && (
         <>
           <GridOverlay viewer={viewer} />
           <TheaterLayer viewer={viewer} />
           <DrawTool viewer={viewer} />
-          {editing ? (
+          {stage === "editor" ? (
             <>
               <ZoneLayer viewer={viewer} />
               <ObjectiveLayer viewer={viewer} source="scenario" />
-              <ForceLayer viewer={viewer} />
+              <ForceLayer viewer={viewer} highlight="placing" />
               <PlaceTool viewer={viewer} />
+            </>
+          ) : stage === "planner" ? (
+            <>
+              <ObjectiveLayer viewer={viewer} source="scenario" />
+              <PlanLayer viewer={viewer} />
+              <ForceLayer viewer={viewer} highlight="planner" />
+              <PlanTool viewer={viewer} />
             </>
           ) : (
             <>

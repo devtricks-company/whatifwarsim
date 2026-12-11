@@ -106,6 +106,15 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - A unit reports running **low** (below `lowLevel` of a full load) and running **out**, of fuel or of each weapon's ammunition, once per dip: it reports again only after it has been back above the low mark.
 - Events: `ammoLow` / `ammoOut` (with the `weapon`), `fuelLow` / `fuelOut`, `resupplyStarted` and `resupplied` (with the source, `by`; drawing on its own cargo is not reported), `supplyExhausted` (a source has handed out its last tonne).
 
+## Plans and phases
+
+- A side's **plan** is its units' opening orders (given before H-hour, or on arrival) and then its **phases** (`createWorld({ phases })`), each a set of orders for some of its units, given together when the phase starts. A phase starts at a set time (`{ kind: "at", at }`), `delay` seconds after another phase starts or ends (`{ kind: "phase", phase, when, delay }`), or `delay` seconds after the attacker comes to hold an objective (`{ kind: "objectiveTaken", objective, delay }`).
+- The `phases` system runs right after `arrivals`, so units that join this tick can be given a phase's orders, and before the computer reviews its units. Phases are looked at in the order given, so one that follows a phase listed before it can start in the same tick.
+- When a phase starts, each of its units is given the phase's orders, replacing the ones it has, as a command with origin `{ by: "plan", phase }`; a replay leaves it out, and the phase gives it again. A unit still to arrive gets them as its orders on arrival. Orders that no longer fit (the unit is aboard a carrier or gone, an attack on a unit its side has not spotted) are rejected, as a player's would be.
+- A phase **ends** once none of its units is still carrying out orders: each has run out of orders (whoever gave them), is aboard a carrier, is gone, or had the phase's orders rejected. A unit on patrol never runs out of orders, so a phase with a patrol in it does not end.
+- The plan applies whoever plays the side: on a side the computer plays, the computer also gives its own orders as it reviews its units.
+- Events: `phaseStarted` and `phaseEnded` (the `phase`, its `name` and its `side`).
+
 ## Objectives and victory
 
 - **Objectives** are circles on the ground (`createWorld({ objectives })`: an id, a name, a position and a radius), held by the defender at H-hour unless given a `holder`. Each tick, last of all, the `victory` system looks at who is inside each one. Only land units that can still fight hold ground: not broken, with platforms left. Flights, ships, fixed installations (depots, naval bases) and units aboard a carrier do not count. An objective passes to a side whose units are inside it while the enemy has none there. With both sides inside it is **contested** and stays with its holder; with neither, it stays too. Both sides always know where the objectives are and who holds them.
@@ -139,7 +148,7 @@ src/combat/    unit strength and weapon reach, applying losses
 src/terrain/   march rate per grid cell (land cover, roads, slope; water for ships), A* route planning,
                line of sight (terrain, forest and buildings, Earth curvature), the horizon
 src/orders/    orders (move, attack, patrol, lay mines, land, embark, pickup) and commands (setOrders / addOrders / setAi), replay from the event log
-src/systems/   arrivals (units becoming ready, reinforcements arriving), ai (the computer's orders for the sides it plays), movement (land units and ships along
+src/systems/   arrivals (units becoming ready, reinforcements arriving), phases (each side's plan, phase by phase), ai (the computer's orders for the sides it plays), movement (land units and ships along
                planned routes, closing on attack targets), mines (laying, strikes, finding fields,
                rerouting, sweeping), amphibious (landing troops from ships and helicopters, embarking them, pickups), flight (take-off, patrols, strikes, air assault, fuel,
                landing and turnaround), sensors and fog of war (each side's contacts), combat (direct

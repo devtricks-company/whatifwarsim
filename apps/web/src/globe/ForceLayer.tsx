@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { labelMaxDistanceM, operationBBox } from "../run/operationArea";
 import { flightsAt, profileOf, unitKind } from "../scenario/forces";
 import type { ScenarioAirbase, ScenarioUnit } from "../scenario/types";
+import { usePlannerStore } from "../state/plannerStore";
 import { useScenarioStore } from "../state/scenarioStore";
 import { airbaseIcon } from "./AirbaseLayer";
 import { aircraftIcon, helicopterIcon, installationIcon, shipIcon, SIDE_COLORS } from "./UnitLayer";
@@ -18,16 +19,23 @@ export const AIRBASE_ENTITY_PREFIX = "editor-airbase:";
  * ships as a hull, installations as squares, airbases as a runway square
  * labelled with the flights based there. A carrier's label counts the units
  * aboard. Units on the same spot share one mark, labelled with all their
- * names. The unit or airbase being moved is drawn larger, outlined in white.
+ * names. The unit or airbase being moved in the Editor, or the unit selected
+ * in the Planner (a flight: its airbase), is drawn larger, outlined in white.
  */
-export function ForceLayer({ viewer }: { viewer: Viewer }) {
+export function ForceLayer({ viewer, highlight }: { viewer: Viewer; highlight: "placing" | "planner" }) {
   useEffect(() => {
     let entities: Entity[] = [];
     const build = () => {
       for (const e of entities) viewer.entities.remove(e);
       const { units, airbases, placing } = useScenarioStore.getState();
-      const moving = placing?.kind === "move" ? placing.unit : null;
-      const movingBase = placing?.kind === "moveAirbase" ? placing.airbase : null;
+      const plannerPick = highlight === "planner" ? usePlannerStore.getState().selected : null;
+      const moving = highlight === "planner" ? plannerPick : placing?.kind === "move" ? placing.unit : null;
+      const movingBase =
+        highlight === "planner"
+          ? (units.find((u) => u.id === plannerPick)?.airbase ?? null)
+          : placing?.kind === "moveAirbase"
+            ? placing.airbase
+            : null;
       const points = [...units, ...airbases].map((x) => ({ position: x.position }));
       const labelCondition = points.length > 0 ? new DistanceDisplayCondition(0, labelMaxDistanceM(operationBBox(points))) : undefined;
       // Flights at one of their side's airbases are listed on its mark.
@@ -47,12 +55,16 @@ export function ForceLayer({ viewer }: { viewer: Viewer }) {
     const unsubscribe = useScenarioStore.subscribe((s, prev) => {
       if (s.units !== prev.units || s.airbases !== prev.airbases || s.placing !== prev.placing) build();
     });
+    const unsubscribePlanner = usePlannerStore.subscribe((s, prev) => {
+      if (highlight === "planner" && s.selected !== prev.selected) build();
+    });
     return () => {
       unsubscribe();
+      unsubscribePlanner();
       if (viewer.isDestroyed()) return;
       for (const e of entities) viewer.entities.remove(e);
     };
-  }, [viewer]);
+  }, [viewer, highlight]);
 
   return null;
 }

@@ -202,6 +202,14 @@ function post(): void {
       missiles,
       minefields: world.minefields.map(({ swept: _swept, ...f }) => ({ ...f, position: { lon: f.position.lon, lat: f.position.lat } })),
       objectives: world.objectives.map((o) => ({ ...o, position: { lon: o.position.lon, lat: o.position.lat } })),
+      phases: world.phases.map((p) => ({
+        id: p.id,
+        side: p.side,
+        name: p.name,
+        startedAt: p.startedAt,
+        endedAt: p.endedAt,
+        startsAt: p.start.kind === "at" ? p.start.at : p.armedAt === null ? null : p.armedAt + p.start.delay,
+      })),
       victory: world.victory && { rules: { ...world.victory.rules }, holdingSince: world.victory.holdingSince, outcome: world.victory.outcome && { ...world.victory.outcome } },
       reinforcements: world.reinforcements.map((r) => ({
         id: r.unit.id,

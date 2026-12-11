@@ -1,7 +1,7 @@
 import { createRng } from "./rng";
 import { cargoCapacityT } from "../supply/levels";
 import type { OrderSpec } from "../orders/commands";
-import type { FlightState, MinefieldState, ObjectiveState, SimContext, System, UnitSpec, UnitState, VictoryRules, WorldState } from "./types";
+import type { FlightState, MinefieldState, ObjectiveState, PhaseState, SimContext, System, UnitSpec, UnitState, VictoryRules, WorldState } from "./types";
 
 export const DEFAULT_TICK_SECONDS = 5;
 
@@ -19,6 +19,9 @@ export interface ReinforcementSpec {
 /** An objective as given to `createWorld`: held by the defender at H-hour unless `holder` says otherwise. */
 export type ObjectiveSpec = Pick<ObjectiveState, "id" | "name" | "position" | "radiusM"> & Partial<Pick<ObjectiveState, "holder">>;
 
+/** A phase as given to `createWorld`, before it has started. */
+export type PhaseSpec = Pick<PhaseState, "id" | "side" | "name" | "start" | "tasks">;
+
 export interface CreateWorldOptions {
   seed: number;
   tickSeconds?: number;
@@ -28,6 +31,8 @@ export interface CreateWorldOptions {
   objectives?: ObjectiveSpec[];
   /** How the run is decided; omitted or null: it never is. */
   victory?: VictoryRules | null;
+  /** Both sides' plans after their opening orders. */
+  phases?: PhaseSpec[];
 }
 
 export function createWorld({
@@ -38,6 +43,7 @@ export function createWorld({
   reinforcements = [],
   objectives = [],
   victory = null,
+  phases = [],
 }: CreateWorldOptions): WorldState {
   return {
     seed,
@@ -54,6 +60,7 @@ export function createWorld({
     minefields: cloneData(minefields).map((f, i) => ({ id: `f${i + 1}`, ...f, laid: f.mines, discovered: false, swept: 0 })),
     objectives: cloneData(objectives).map((o) => ({ id: o.id, name: o.name, position: o.position, radiusM: o.radiusM, holder: o.holder ?? "defender", contested: false })),
     victory: victory ? { rules: { ...victory }, holdingSince: null, outcome: null } : null,
+    phases: cloneData(phases).map((p) => ({ id: p.id, side: p.side, name: p.name, start: p.start, tasks: p.tasks, armedAt: null, startedAt: null, endedAt: null, pending: [] })),
     events: [],
     nextOrderId: 1,
     nextMissileId: 1,

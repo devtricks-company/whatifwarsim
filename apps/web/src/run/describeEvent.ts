@@ -156,6 +156,10 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       return `${nameOf(p.unit)} is refuelled, rearmed and ready to fly`;
     case "arrived":
       return `${nameOf(p.unit)} arrives in the theater`;
+    case "phaseStarted":
+      return `${String(p.name)} begins (${String(p.side)})`;
+    case "phaseEnded":
+      return `${String(p.name)} is over: its units have no orders from it left (${String(p.side)})`;
     case "objectiveTaken":
       return `The ${String(p.side)} takes ${String(p.name)} from the ${String(p.from)}`;
     case "objectiveContested":

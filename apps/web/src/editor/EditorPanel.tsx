@@ -1,5 +1,5 @@
 import { bboxSizeKm, type BakeProgress, type BBox } from "@whatifsim/geo";
-import { SIDES, type OrderSpec, type SideId } from "@whatifsim/sim";
+import { SIDES, type SideId } from "@whatifsim/sim";
 import { useMemo, useState } from "react";
 import { formatHOffset } from "../run/format";
 import { UNIT_TEMPLATES } from "../run/simRules";
@@ -7,6 +7,7 @@ import { COUNTRIES, countryName, SAMPLE_COUNTRIES, SIDE_ROLE, sideLabel } from "
 import { flightsAt, findUnit, templateLabel, unitKind, type UnitKind } from "../scenario/forces";
 import { inventoryLines, inventoryOf, moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
 import { objectivesNeeded, OBJECTIVE_RADII_KM } from "../scenario/objectives";
+import { ordersText } from "../scenario/phases";
 import { MIN_SEA_KM2 } from "../scenario/placement";
 import { AT_H_HOUR, type Availability, type Controller, type ScenarioAirbase, type ScenarioObjective, type ScenarioUnit } from "../scenario/types";
 import { currentGrid, useForceProblems, useScenarioStore, type Placing } from "../state/scenarioStore";
@@ -633,16 +634,6 @@ function InventoryTable({ owned, used }: { owned: ReadonlyMap<string, number>; u
   );
 }
 
-const ORDER_NAMES: Record<OrderSpec["kind"], string> = {
-  move: "move",
-  attack: "attack",
-  patrol: "patrol",
-  layMines: "lay mines",
-  land: "land troops",
-  embark: "embark",
-  pickup: "pick up troops",
-};
-
 /** A unit of the forces, with the units aboard it: move or remove any of them, and set when the unit joins the fight. */
 function ForceRow({ unit }: { unit: ScenarioUnit }) {
   const moving = useScenarioStore((s) => (s.placing?.kind === "move" ? s.placing.unit : null));
@@ -671,7 +662,7 @@ function ForceRow({ unit }: { unit: ScenarioUnit }) {
           <span className="template">
             {templateLabel(unit.template)}
             {unit.available.kind !== "hHour" && ` · ${availabilityText(unit.available)}`}
-            {unit.orders.length > 0 && ` · ${unit.available.kind === "hHour" ? "at H-hour" : "then"}: ${unit.orders.map((o) => ORDER_NAMES[o.kind]).join(", then ")}`}
+            {unit.orders.length > 0 && ` · ${unit.available.kind === "hHour" ? "at H-hour" : "then"}: ${ordersText(unit.orders)}`}
           </span>
         </span>
         {actions(unit.id, "Move", true)}

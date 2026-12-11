@@ -162,6 +162,18 @@ export interface ReinforcementView {
   aboard: number;
 }
 
+/** A phase of a side's plan: whether it has started, and ended. */
+export interface PhaseView {
+  id: string;
+  side: SideId;
+  name: string;
+  /** Simulated seconds since H-hour; null until it has. */
+  startedAt: number | null;
+  endedAt: number | null;
+  /** When it is set to start, once known: its set time, or when its start condition was met plus its delay. */
+  startsAt: number | null;
+}
+
 export interface SimSnapshot {
   runId: number;
   tick: number;
@@ -183,6 +195,8 @@ export interface SimSnapshot {
   objectives: ObjectiveState[];
   /** How the run is decided, and whether it has been; null: it never is. */
   victory: VictoryState | null;
+  /** Both sides' phases and how far each has got (a side's view shows only its own). */
+  phases: PhaseView[];
   /** Events emitted since the previous snapshot. */
   newEvents: SimEvent[];
   /**

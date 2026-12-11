@@ -743,6 +743,41 @@ export interface VictoryState {
   outcome: Outcome | null;
 }
 
+/**
+ * When a phase of a side's plan starts:
+ * - `at`: at a set time, seconds after H-hour;
+ * - `phase`: `delay` seconds after another phase starts, or after it ends;
+ * - `objectiveTaken`: `delay` seconds after the attacker comes to hold the objective.
+ */
+export type PhaseStart =
+  | { kind: "at"; at: number }
+  | { kind: "phase"; phase: string; when: "starts" | "ends"; delay: number }
+  | { kind: "objectiveTaken"; objective: string; delay: number };
+
+/** Orders a phase gives one unit when it starts. */
+export interface PhaseTask {
+  unit: string;
+  orders: OrderSpec[];
+}
+
+/** A phase of a side's plan: orders given to its units together, when its start comes (see the `phases` system). */
+export interface PhaseState {
+  /** Unique within the world. */
+  id: string;
+  side: SideId;
+  name: string;
+  start: PhaseStart;
+  tasks: PhaseTask[];
+  /** When its start condition was first met (the delay runs from then); null until it is. */
+  armedAt: number | null;
+  /** Null until it has started. */
+  startedAt: number | null;
+  /** Null until it has ended. */
+  endedAt: number | null;
+  /** Units of the phase still carrying out its orders, once it has started. */
+  pending: string[];
+}
+
 /** Complete simulation state. Must stay JSON-serialisable. */
 export interface WorldState {
   seed: number;
@@ -761,6 +796,8 @@ export interface WorldState {
   minefields: MinefieldState[];
   /** The areas the attacker has to take, in the order given. */
   objectives: ObjectiveState[];
+  /** Both sides' plans, phase by phase, in the order given. */
+  phases: PhaseState[];
   /** How the run is decided, and whether it has been; null: it is never decided (it just runs). */
   victory: VictoryState | null;
   events: SimEvent[];

@@ -78,9 +78,11 @@ export interface AiOrigin {
   about?: string;
 }
 
-/** Marks a command as the scenario's plan, given by the engine (a reinforcement's orders on arrival). */
+/** Marks a command as the scenario's plan, given by the engine: a reinforcement's orders on arrival, or a phase's when it starts. */
 export interface PlanOrigin {
   by: "plan";
+  /** The phase that gave it, if any. */
+  phase?: string;
 }
 
 /** Who gave a command other than the player: logged with it, and left out of a replay (which gives it again). */

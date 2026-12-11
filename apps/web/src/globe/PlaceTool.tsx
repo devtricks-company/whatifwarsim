@@ -59,7 +59,7 @@ export function PlaceTool({ viewer }: { viewer: Viewer }) {
 }
 
 /** Ids of the Editor's units and airbases drawn at a screen position, nearest first; an airbase brings the flights based there. */
-function idsAt(viewer: Viewer, position: Cartesian2): { units: string[]; airbases: string[] } {
+export function idsAt(viewer: Viewer, position: Cartesian2): { units: string[]; airbases: string[] } {
   const units: string[] = [];
   const airbases: string[] = [];
   const all = useScenarioStore.getState().units;
@@ -76,7 +76,7 @@ function idsAt(viewer: Viewer, position: Cartesian2): { units: string[]; airbase
   return { units, airbases };
 }
 
-function flyToTheaterIfFar(viewer: Viewer): void {
+export function flyToTheaterIfFar(viewer: Viewer): void {
   const b = theaterBox(useScenarioStore.getState());
   const rect = Rectangle.fromDegrees(b.west, b.south, b.east, b.north);
   const sizeM = Math.hypot(rect.width, rect.height) * 6_371_000;

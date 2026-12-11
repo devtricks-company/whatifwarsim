@@ -839,3 +839,187 @@ input.inline:focus-visible {
     max-height: 30vh;
   }
 }
+
+/* Planner ------------------------------------------------------------------- */
+
+.timeline {
+  position: relative;
+  height: 64px;
+  margin: 8px 6px 4px;
+}
+
+.timeline .track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28px;
+  height: 2px;
+  background: var(--border);
+}
+
+.timeline .mark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.timeline .mark .tick {
+  order: 1;
+  width: 10px;
+  height: 10px;
+  margin-top: 23px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+}
+
+.timeline .mark .name {
+  position: absolute;
+  top: 6px;
+}
+
+.timeline .mark.below .name {
+  top: 38px;
+}
+
+.timeline .mark.opening .name {
+  left: 0;
+}
+
+.timeline .mark.limit .tick {
+  background: #3fa7d6;
+  border-radius: 2px;
+}
+
+.timeline .mark.limit .name {
+  right: 0;
+  color: var(--muted);
+}
+
+.timeline .axis-end {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.triggered {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.triggered li::before {
+  content: "↳ ";
+}
+
+.triggered strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.phases {
+  list-style: none;
+  margin: 8px 0 10px;
+  padding: 0;
+}
+
+.phase {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.phase.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.phase-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phase-head .when {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.phase-pick {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.phase-pick[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.phase-pick:focus-visible,
+.task-unit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.phase-name {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text);
+  padding: 2px 4px;
+  font: inherit;
+  font-weight: 600;
+}
+
+.phase-name:hover {
+  border-color: var(--border);
+}
+
+.phase-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.phase .timing {
+  margin-left: 0;
+}
+
+.phase .tasks {
+  margin-top: 6px;
+}
+
+.tasks-empty {
+  margin: 6px 0 0;
+}
+
+.task-unit {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.force-list li.selected .task-unit {
+  color: var(--accent);
+}

@@ -102,6 +102,10 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
       const c = p.command as Command;
       return c.kind === "setAi" || sideOf(c.unit) === view;
     }
+    case "phaseStarted":
+    case "phaseEnded":
+      // A side knows its own plan, not the enemy's.
+      return p.side === view;
     case "routeBlocked":
     case "orderCompleted":
     case "unitLanded":
