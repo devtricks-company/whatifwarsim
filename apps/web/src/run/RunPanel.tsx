@@ -8,7 +8,7 @@ import { describeEvent } from "./describeEvent";
 import { atBase, flightStatusText, formatDuration, formatStores } from "./flights";
 import { eventInView, nameInView } from "./fogView";
 import { formatSensors } from "./sensorView";
-import { formatLatLon, formatMobility, formatSimTime } from "./format";
+import { formatLatLon, formatMissiles, formatMobility, formatSimTime } from "./format";
 import { formatCargo, formatFuel, isFixed, resupplyText } from "./supply";
 import { PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
 import { simClient } from "./simClient";
@@ -193,6 +193,7 @@ function SelectedUnit() {
   const sideName = unit.side === "attacker" ? "attacker" : "defender";
   const fuel = formatFuel(unit);
   const cargo = formatCargo(unit);
+  const missiles = formatMissiles(unit, SIM_RULES.weapons);
   const resupply = resupplyText(unit, (id) => (known[id] ? nameInView(view, known[id]) : id));
   const supplyKm = SIM_RULES.supply.rangeM / 1000;
   const targetName = (id: string | null) => {
@@ -247,6 +248,19 @@ function SelectedUnit() {
                       {s.name}: {s.rounds.toLocaleString("en-US")} of {s.full.toLocaleString("en-US")}
                     </div>
                   ))}
+                </dd>
+              </>
+            )}
+            {missiles.length > 0 && (
+              <>
+                <dt>Missiles</dt>
+                <dd>
+                  {missiles.map((line) => (
+                    <div key={line} className="element">
+                      {line}
+                    </div>
+                  ))}
+                  <div className="element">At any enemy ship its side sees in reach, even one it cannot see itself.</div>
                 </dd>
               </>
             )}
@@ -365,6 +379,8 @@ function SelectedUnit() {
         <p className="hint">
           Right-click: new destination, or attack an enemy unit. Shift + right-click: add after the current orders. Esc: deselect. The dashed ring is the
           furthest it can spot a large target in the open; cover, smaller targets and hills bring that in.
+          {missiles.length > 0 &&
+            " It fires its missiles on its own, only while halted, at any enemy ship its side sees in reach; the computer, playing it, keeps it where it is."}
           {unit.cargo &&
             ` Friendly units within ${supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its cargo; send it to a depot to reload.`}
         </p>

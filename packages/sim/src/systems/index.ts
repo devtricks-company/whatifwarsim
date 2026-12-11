@@ -28,6 +28,8 @@ import { supply } from "./supply";
  * horizon from their masts, fire with the naval model's shares and rearm at naval bases.
  * Slice 2: anti-ship missiles fly as salvos (`missiles`, right before `combat`, which
  * launches them) that SAMs and close-in weapons can shoot down on the way.
+ * Slice 3: coastal missile batteries (land launchers fire only at a halt, and
+ * the computer keeps them in place) and fast attack craft, both plain data.
  * The rest arrive in later slices.
  * Each system is a `System` from ../core/types.
  */

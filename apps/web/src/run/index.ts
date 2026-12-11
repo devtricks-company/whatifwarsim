@@ -30,5 +30,9 @@
  * at enemy ships their side sees, even past their own horizon; the salvos fly
  * across the globe as darts, and SAMs and close-in guns that see them shoot
  * them down on the way. The log reports launches, interceptions and hits.
+ * Slice 3: coastal missile batteries and fast attack craft. The demo adds a
+ * squadron of three missile boats ahead of the attacker's frigates and a
+ * battery of four launcher trucks and a radar on high ground by the
+ * defender's base. A unit with missiles lists them (reach, salvo, speed).
  */
 export {};

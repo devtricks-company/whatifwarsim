@@ -1,5 +1,5 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
-import { applyCommand, createWorld, distanceM, type GeoPoint, type SideId, type SimContext, type WorldState } from "@whatifsim/sim";
+import { applyCommand, createWorld, distanceM, interpolateGreatCircle, type GeoPoint, type SideId, type SimContext, type WorldState } from "@whatifsim/sim";
 import { templateUnit } from "./simRules";
 
 export interface DemoArea {
@@ -50,8 +50,11 @@ interface DemoUnit {
  * At sea (only with a baked theater that has a sea of at least
  * `MIN_SEA_KM2`), each side has a naval base on the stretch of that sea's
  * coast nearest its own side, and its ships start on the open water off it:
- * the attacker's surface action group of two frigates, sent at H-hour toward
- * the defender's frigate, which waits off its own base.
+ * the attacker's surface action group of two frigates and, a little ahead of
+ * it, a squadron of three fast attack craft, all sent at H-hour toward the
+ * defender's frigate, which waits off its own base. A coastal missile battery
+ * covers the defender's base from the highest ground near it, where its radar
+ * sees furthest out to sea.
  *
  * The computer plays the defender (a basic defence: it holds its positions,
  * engages attackers that come near, falls back when broken and keeps its
@@ -104,6 +107,8 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
 export const MIN_SEA_KM2 = 50;
 /** The two sides' ships start at least this far apart, metres. */
 const MIN_SEA_SEPARATION_M = 20_000;
+/** The defender's coastal missile battery stands on the highest ground within this distance of its naval base, metres. */
+const COASTAL_BATTERY_RADIUS_M = 5000;
 
 /**
  * The demo's ships and naval bases, on the largest sea in the grid: each
@@ -122,10 +127,48 @@ function navalUnits(grid: TheaterGrid | null, attackerSide: GeoPoint, defenderSi
   if (distanceM(a, d) < MIN_SEA_SEPARATION_M) return [];
   return [
     { id: "a-ships", side: "attacker", name: "Attacker surface group", template: "generic-surface-group", position: a, to: d },
+    {
+      id: "a-fac",
+      side: "attacker",
+      name: "Attacker fast attack craft",
+      template: "generic-fac-squadron",
+      position: nearestOpenWater(grid, sea, interpolateGreatCircle(a, d, 0.1)),
+      to: d,
+    },
     { id: "a-naval-base", side: "attacker", name: "Attacker naval base", template: "generic-naval-base", position: aBase },
     { id: "d-frigate", side: "defender", name: "Defender frigate", template: "generic-frigate", position: d },
     { id: "d-naval-base", side: "defender", name: "Defender naval base", template: "generic-naval-base", position: dBase },
+    {
+      id: "d-coastal",
+      side: "defender",
+      name: "Defender coastal missiles",
+      template: "generic-coastal-missile-battery",
+      position: highGround(grid, dBase, COASTAL_BATTERY_RADIUS_M) ?? dBase,
+    },
   ];
+}
+
+/**
+ * Centre of the highest land cell within `radiusM` of `p`, other than the
+ * cell `p` is in; ties go to the one nearest `p`, then to the first from the
+ * north-west. Null if there is none.
+ */
+export function highGround(grid: TheaterGrid, p: GeoPoint, radiusM: number): GeoPoint | null {
+  const own = cellIndexAt(grid, p);
+  let best: { i: number; elevation: number; d: number } | null = null;
+  for (let i = 0; i < grid.terrain.length; i++) {
+    if (i === own || grid.terrain[i] === TerrainClass.Water) continue;
+    const col = i % grid.cols;
+    const c = cellCenter(grid, col, (i - col) / grid.cols);
+    const d = distanceM(p, c);
+    if (d > radiusM) continue;
+    const elevation = grid.elevation[i]!;
+    if (!best || elevation > best.elevation || (elevation === best.elevation && d < best.d)) best = { i, elevation, d };
+  }
+  if (!best) return null;
+  const col = best.i % grid.cols;
+  const c = cellCenter(grid, col, (best.i - col) / grid.cols);
+  return { lon: c.lon, lat: c.lat };
 }
 
 /**

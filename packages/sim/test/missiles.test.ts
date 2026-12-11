@@ -9,6 +9,7 @@ import {
   hashState,
   horizonM,
   missiles,
+  movement,
   runTicks,
   secondsInBand,
   seesMissile,
@@ -76,6 +77,24 @@ describe("launching missiles", () => {
     runTicks(w, [combat], ctx, 3);
     expect(w.missiles.map((m) => [m.id, m.count])).toEqual([["m2", 4]]);
     expect(unitOf(w, "a")!.elements[0]!.weapons[0]!.rounds).toBe(0);
+  });
+
+  it("fires from a land launcher only at a halt, while a ship fires under way", () => {
+    const ctx = ctxWith(null);
+    const launchers: ElementState = { ...missileShips(1), platform: "launcher", targetClass: "soft-vehicle" };
+    const w = spotted([
+      landUnit("a", km(0), { elements: [launchers] }),
+      shipUnit("s", km(0, 1), { elements: [missileShips(1)] }),
+      shipUnit("b", km(40), { side: "defender", elements: [hulks(1)] }),
+    ]);
+    expect(applyCommand(w, ctx, { kind: "setOrders", unit: "a", orders: [{ kind: "move", to: km(0, -5) }] })).toBe(true);
+    expect(applyCommand(w, ctx, { kind: "setOrders", unit: "s", orders: [{ kind: "move", to: km(0, 5) }] })).toBe(true);
+    runTicks(w, [movement, combat], ctx, 1);
+    expect(eventsOf(w, "missilesLaunched").map((p) => p!.unit)).toEqual(["s"]);
+    // Halted, it fires.
+    expect(applyCommand(w, ctx, { kind: "setOrders", unit: "a", orders: [] })).toBe(true);
+    runTicks(w, [movement, combat], ctx, 3);
+    expect(eventsOf(w, "missilesLaunched").map((p) => p!.unit)).toEqual(["s", "a"]);
   });
 
   it("fires only at targets its missiles can hurt, within their range", () => {

@@ -15,7 +15,7 @@ import {
   type UnitState,
   type WorldState,
 } from "../src";
-import { airUnit, ctxWith, fighters, guns, km, landUnit, OPTICS, RADAR, squads, tanks, TEST_AI } from "./helpers";
+import { airUnit, ctxWith, fighters, guns, km, landUnit, OPTICS, RADAR, shipUnit, squads, SURFACE_RADAR, tanks, TEST_AI } from "./helpers";
 
 const ctx = ctxWith(null);
 /** Ticks between two reviews (60 s reviews, 5 s ticks). */
@@ -99,6 +99,23 @@ describe("basic defence", () => {
     expect(w.events.some((e) => e.type === "contactGained" && e.payload?.unit === "a")).toBe(true);
     expect(aiOrders(w)).toEqual([]);
     expect(unitOf(w, "g").position).toEqual(km(0));
+  });
+
+  it("keeps a coastal missile battery where it is, firing", () => {
+    const launchers: ElementState = { platform: "launcher", name: "Launcher", targetClass: "soft-vehicle", count: 2, initial: 2, weapons: [{ weapon: "asm", count: 2, load: 1 }] };
+    const w = createWorld({
+      seed: 3,
+      units: [
+        defender("c", km(0), { elements: [launchers, mgTanks(1)], sensors: [SURFACE_RADAR] }),
+        shipUnit("a", km(2.5), { elements: [{ platform: "hulk", name: "Hulk", targetClass: "surface-ship", count: 2, initial: 2, weapons: [] }] }),
+      ],
+    });
+    handOver(w);
+    runTicks(w, SYSTEMS, ctx, 5 * REVIEW);
+    // An enemy ship in its zone that its missiles can hurt: it fires, but is never sent after it.
+    expect(w.events.some((e) => e.type === "missilesLaunched" && e.payload?.unit === "c")).toBe(true);
+    expect(aiOrders(w)).toEqual([]);
+    expect(unitOf(w, "c").position).toEqual(km(0));
   });
 
   it("breaks off an attack on an enemy that has gone too far from its post, and goes back", () => {

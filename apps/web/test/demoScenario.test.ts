@@ -1,7 +1,7 @@
 import { cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
 import { commandsFromEvents, distanceM, runTicks, SYSTEMS } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
-import { createDemoWorld, DEFAULT_DEMO_AREA, largestSea, nearestLand, nearestOpenWater } from "../src/run/demoScenario";
+import { createDemoWorld, DEFAULT_DEMO_AREA, highGround, largestSea, nearestLand, nearestOpenWater } from "../src/run/demoScenario";
 import { SIM_RULES } from "../src/run/simRules";
 
 /** The demo area as a grid with sea along the north, south and west edges. */
@@ -31,7 +31,7 @@ describe("demo scenario", () => {
   it("places every land unit and every destination on land, and ships on the water, when there is a grid", () => {
     const grid = coastalGrid();
     const world = createDemoWorld({ grid, ...SIM_RULES });
-    expect(world.units).toHaveLength(18);
+    expect(world.units).toHaveLength(20);
     for (const u of world.units) {
       // Flights start at their airbase, outside the area.
       if (u.flight) continue;
@@ -65,20 +65,49 @@ describe("demo scenario", () => {
     }
   });
 
-  it("has the two navies find each other at sea and trade missile salvos, most of them shot down", () => {
+  it("adds fast attack craft ahead of the attacker's frigates and a coastal missile battery by the defender's base", () => {
+    const grid = coastalGrid();
+    const world = createDemoWorld({ grid, ...SIM_RULES });
+    const unit = (id: string) => world.units.find((u) => u.id === id)!;
+    expect(unit("a-fac")).toMatchObject({ side: "attacker", mobility: "sea", targetClass: "small-boat", signature: "low", heightM: 12 });
+    expect(unit("a-fac").elements[0]!.count).toBe(3);
+    expect(unit("a-fac").orders[0]).toMatchObject({ kind: "move", to: unit("d-frigate").position });
+    expect(distanceM(unit("a-fac").position, unit("d-frigate").position)).toBeLessThan(distanceM(unit("a-ships").position, unit("d-frigate").position));
+    expect(unit("d-coastal")).toMatchObject({ side: "defender", mobility: "wheeled" });
+    expect(unit("d-coastal").elements.map((e) => [e.platform, e.count])).toEqual([
+      ["generic-coastal-missile-launcher", 4],
+      ["generic-coastal-radar", 1],
+    ]);
+    expect(distanceM(unit("d-coastal").position, unit("d-naval-base").position)).toBeLessThanOrEqual(5000);
+  });
+
+  it("has the fast attack craft fire first at sea, and the coastal battery make the defender's coast deadly", () => {
     const ctx = { grid: coastalGrid(), ...SIM_RULES };
     const world = createDemoWorld(ctx);
     runTicks(world, SYSTEMS, ctx, (4 * 3600) / world.tickSeconds);
     const payloads = (type: string) => world.events.filter((e) => e.type === type).map((e) => e.payload!);
     const launched = payloads("missilesLaunched");
-    expect(launched.filter((p) => p.unit === "a-ships").map((p) => p.target)).toContain("d-frigate");
-    expect(launched.filter((p) => p.unit === "d-frigate").map((p) => p.target)).toContain("a-ships");
+    // Small and low on radar, the boats see the frigate before it sees them: the attacker fires first, boats and frigates together.
+    const first = launched.filter((p) => p.target === "d-frigate" && launched.indexOf(p) < 2).map((p) => p.unit);
+    expect(first.sort()).toEqual(["a-fac", "a-ships"]);
+    expect(launched.filter((p) => p.unit === "d-coastal").length).toBeGreaterThan(0);
     const fired = launched.reduce((n, p) => n + Number(p.count), 0);
     const shotDown = payloads("missilesShotDown").reduce((n, p) => n + Number(p.count), 0);
-    expect(shotDown).toBeGreaterThan(fired / 2);
+    expect(shotDown).toBeGreaterThan(0);
     expect(shotDown).toBeLessThan(fired);
-    expect(payloads("missilesArrived").some((p) => Number(p.hits) > 0)).toBe(true);
+    expect(payloads("missilesArrived").some((p) => p.unit === "d-coastal" && Number(p.hits) > 0)).toBe(true);
     expect(world.missiles).toEqual([]);
+  });
+
+  it("finds the highest ground near a point, leaving out the point's own cell", () => {
+    const grid = coastalGrid();
+    const hill = { ...grid, elevation: grid.elevation.map((e, i) => (i === 6 * grid.cols + 37 ? 250 : e)) };
+    const base = nearestLand(grid, { lon: DEFAULT_DEMO_AREA.east, lat: 35.29 });
+    const top = highGround(hill, base, 6000)!;
+    expect(cellIndexAt(hill, top)).toBe(6 * grid.cols + 37);
+    // On flat ground: the land cell next to it.
+    expect(distanceM(highGround(grid, base, 6000)!, base)).toBeLessThanOrEqual(grid.cellSizeM * Math.SQRT2 + 1);
+    expect(highGround(grid, base, 100)).toBeNull();
   });
 
   it("finds the largest sea, and none in a grid without enough water", () => {

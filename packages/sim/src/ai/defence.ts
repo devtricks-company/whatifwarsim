@@ -22,8 +22,9 @@ import { cargoCapacityT, isFixed, isShort, lowestLevel } from "../supply/levels"
  * 4. A unit that is not firing, strong enough (`minAttackStrength`), not held
  *    down (`maxAttackSuppression`) and not low on fuel goes after the nearest
  *    enemy its side can see within `engageRadiusM` of its post, if its weapons
- *    can hurt it. Units with indirect-fire weapons (artillery) never move out:
- *    they fire from where they are.
+ *    can hurt it. Units with indirect-fire weapons (artillery) or missiles in
+ *    flight (coastal missile batteries, missile ships) never move out: they
+ *    fire from where they are.
  * 5. An idle unit more than `postToleranceM` from its post goes back to it.
  * 6. An idle flight patrols over its post.
  *
@@ -142,7 +143,12 @@ function unitsToResupply(world: WorldState, ctx: SimContext, own: readonly UnitS
 function canAttack(ctx: SimContext, unit: UnitState): boolean {
   if (strength(unit) < ctx.ai.minAttackStrength || unit.suppression > ctx.ai.maxAttackSuppression) return false;
   if (unit.fuel !== null && unit.fuel < ctx.supply.lowLevel) return false;
-  return !unit.elements.some((e) => e.weapons.some((m) => ctx.weapons[m.weapon]?.indirect));
+  return !unit.elements.some((e) =>
+    e.weapons.some((m) => {
+      const w = ctx.weapons[m.weapon];
+      return w?.indirect || w?.missile !== undefined;
+    }),
+  );
 }
 
 /**

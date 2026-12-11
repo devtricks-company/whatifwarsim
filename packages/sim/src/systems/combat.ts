@@ -35,12 +35,14 @@ import { clearSight, terrainFactorAt } from "../terrain/sight";
  * Missiles in flight (weapons with a `missile` spec: anti-ship missiles):
  * instead of shots that land at once, each platform launches a salvo of
  * `salvo` missiles at the target, which fly to it in the `missiles` system.
+ * Only whole salvos are fired: missiles short of a salvo wait for more.
  * Like artillery they need no line of sight from the shooter, only a target
  * its side sees now, so a ship can fire beyond its own horizon at a ship that
  * another unit spots. A unit fires at a target again only once none of its
  * missiles of that weapon are still flying at it (shoot, look, shoot).
  * Rate of fire, fire shares, the range factor and the moving-fire factor do
- * not apply to launches.
+ * not apply to launches. A land unit launches only at a halt (a ship fires
+ * under way, an aircraft in flight).
  *
  * All units fire before losses are applied, so fire is simultaneous within a
  * round. Every shot received adds suppression, which wears off with a
@@ -111,6 +113,8 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
     }
     return clear;
   };
+  // Launchers on land have to stop to fire.
+  const canLaunch = flying || ship || !isMoving(shooter);
   // Targets each of its missile weapons still has missiles flying at, as `weapon>target`; salvos launched this round.
   const inFlight = new Set(world.missiles.filter((m) => m.shooter === shooter.id).map((m) => `${m.weapon}>${m.target}`));
   const salvos = new Map<string, MissileState>();
@@ -119,7 +123,7 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
     if (element.count <= 0) continue;
     for (const mount of element.weapons) {
       const w = ctx.weapons[mount.weapon];
-      if (!w || roundsLeft(mount) <= 0) continue;
+      if (!w || roundsLeft(mount) <= 0 || (w.missile && !canLaunch)) continue;
       const busy = w.missile ? (t: UnitState) => inFlight.has(`${mount.weapon}>${t.id}`) : null;
       const target = chooseTarget(ctx, shooter, w, candidates, preferred, incoming, inSight, busy);
       if (!target) continue;
@@ -177,9 +181,9 @@ function fire(world: WorldState, ctx: SimContext, shooter: UnitState, byId: Map<
 }
 
 /**
- * Launch one element's salvo of `spec.salvo` missiles per platform (as many as
- * it has left) at the target. Salvos of the same weapon at the same target in
- * one round fly together.
+ * Launch one element's salvo of `spec.salvo` missiles per platform at the
+ * target: as many whole salvos as it has missiles for. Salvos of the same
+ * weapon at the same target in one round fly together.
  */
 function launch(
   world: WorldState,
@@ -190,7 +194,8 @@ function launch(
   target: UnitState,
   salvos: Map<string, MissileState>,
 ): void {
-  const n = Math.min(spec.salvo * element.count, roundsLeft(mount));
+  let n = Math.min(spec.salvo * element.count, roundsLeft(mount));
+  n -= n % spec.salvo;
   if (!(n > 0)) return;
   if (mount.rounds !== undefined) mount.rounds -= n;
   const key = `${mount.weapon}>${target.id}`;

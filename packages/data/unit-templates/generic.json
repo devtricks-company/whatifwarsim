@@ -144,5 +144,30 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-coastal-missile-battery",
+    "name": "Generic coastal missile battery",
+    "echelon": "battery",
+    "domain": "land",
+    "composition": [
+      { "platformId": "generic-coastal-missile-launcher", "count": 4 },
+      { "platformId": "generic-coastal-radar", "count": 1 }
+    ],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-fac-squadron",
+    "name": "Generic fast attack craft squadron",
+    "echelon": "squadron",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-fast-attack-craft", "count": 3 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

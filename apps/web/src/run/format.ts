@@ -34,3 +34,24 @@ export function formatMobility(mobility: keyof typeof MOBILITY_LABELS | "sea" | 
   if (mobility === "sea") return `Sails at ${kph} km/h (${Math.round(maxSpeedKph / KM_PER_NM)} kn), on water only`;
   return `${mobility ? MOBILITY_LABELS[mobility] : "Flies"}, up to ${kph} km/h`;
 }
+
+/**
+ * What each of a unit's missiles in flight does, one line per weapon: its
+ * reach, its salvo and its speed. Empty for a unit with none.
+ */
+export function formatMissiles(
+  unit: { stores: readonly { weapon: string }[]; mobility: keyof typeof MOBILITY_LABELS | "sea" | null },
+  weapons: Readonly<Record<string, { name: string; maxRangeM: number; missile?: { salvo: number; speedMps: number } }>>,
+): string[] {
+  const per = unit.mobility === "sea" ? "ship" : unit.mobility === null ? "aircraft" : "launcher";
+  const lines: string[] = [];
+  for (const s of unit.stores) {
+    const w = weapons[s.weapon];
+    if (!w?.missile) continue;
+    const reach = Math.round(w.maxRangeM / 1000);
+    const kph = Math.round((w.missile.speedMps * 3.6) / 10) * 10;
+    const halt = unit.mobility !== null && unit.mobility !== "sea" ? ", fired only at a halt" : "";
+    lines.push(`${w.name}: ${reach} km reach, ${w.missile.salvo} per ${per} in a salvo, flying at about ${kph.toLocaleString("en-US")} km/h${halt}`);
+  }
+  return lines;
+}

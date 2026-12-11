@@ -189,6 +189,19 @@ describe("units from templates", () => {
     ).toThrow(/all ships or has none/);
   });
 
+  it("makes coastal missile batteries that drive and see from the shore, and fast attack craft that are small and quick", () => {
+    const battery = templateUnit("generic-coastal-missile-battery");
+    // Seen as its radar vehicle, the most visible part; it has the radar and the launchers' own eyes.
+    expect(battery).toMatchObject({ mobility: "wheeled", heightM: null, targetClass: "soft-vehicle", signature: "high" });
+    expect(battery.sensors.map((s) => s.name).sort()).toEqual(["Generic surface search radar", "Generic unaided observation"].sort());
+    expect(battery.elements[0]!.weapons).toEqual([{ weapon: "generic-coastal-anti-ship-missile", count: 4, load: 1 }]);
+    expect(WEAPONS["generic-coastal-anti-ship-missile"]).toMatchObject({ maxRangeM: 180_000, missile: { salvo: 2 } });
+
+    const fac = templateUnit("generic-fac-squadron");
+    expect(fac).toMatchObject({ mobility: "sea", maxSpeedKph: 55, heightM: 12, targetClass: "small-boat", signature: "low", fuelRangeKm: null });
+    expect(fac.elements[0]!.count).toBe(3);
+  });
+
   it("gives each unit its own copy of its weapons, so one unit firing does not empty another", () => {
     const a = templateUnit("generic-armor-company");
     const b = templateUnit("generic-armor-company");
