@@ -56,6 +56,7 @@ export const TargetClass = z.enum([
   "rotary-wing",
   "uav",
   "missile",
+  "mine",
   "small-boat",
   "surface-ship",
   "submarine",
@@ -171,7 +172,7 @@ export const Platform = z
     signature: Signature,
     /** Top speed; 0 for a fixed installation (a land platform with no mobility class, e.g. a supply depot). */
     maxSpeedKph: sourced(z.number().nonnegative()),
-    /** Aircraft: speed on a mission (transit and patrol), well below top speed. */
+    /** Aircraft: speed on a mission (transit and patrol), well below top speed. Ships: the economical speed they sail at. */
     cruiseSpeedKph: sourced(z.number().positive()).optional(),
     /** Distance it can fly or drive on internal fuel. For aircraft, with the cruise speed, this sets how long a flight can stay up. */
     rangeKm: sourced(z.number().positive()).optional(),
@@ -181,6 +182,30 @@ export const Platform = z
     cargoCapacityT: sourced(z.number().positive()).optional(),
     /** Land platforms only: which march rates apply. None: a fixed installation that cannot move. */
     mobility: MobilityClass.optional(),
+    /**
+     * Ships only: height of its main radar above the waterline, metres. Its sensors look from there, and it is also the
+     * height an enemy has to see over the horizon (a simplification: the mast shows before the hull does).
+     */
+    heightM: sourced(z.number().positive()).optional(),
+    /**
+     * Mine countermeasures vessels: mines one of them clears per hour, hunting or sweeping, in a minefield it is in
+     * that its side knows of.
+     */
+    sweepRatePerHour: sourced(z.number().positive()).optional(),
+    /** Land platforms that move: combat weight, tonnes (soldiers with their kit for a squad): what a landing ship or helicopter has to lift. */
+    weightT: sourced(z.number().positive()).optional(),
+    /** Landing ships and transport helicopters: tonnes of land units (troops and vehicles with their kit) one of them carries. */
+    liftCapacityT: sourced(z.number().positive()).optional(),
+    /**
+     * Landing ships and transport helicopters: tonnes of land units one of them puts ashore, or takes aboard, per hour
+     * (by landing craft or over a bow ramp; for a helicopter, troops jumping out on the ground).
+     */
+    landingRateTPerHour: sourced(z.number().positive()).optional(),
+    /**
+     * Aircraft that fly low on a mission (helicopters): height above the ground, metres. Others fly at the air model's
+     * cruise altitude.
+     */
+    flightAltitudeM: sourced(z.number().positive()).optional(),
     crew: z.number().int().nonnegative().optional(),
     weapons: z
       .array(
@@ -214,8 +239,51 @@ export const Platform = z
   .refine((p) => (p.mobility !== "tracked" && p.mobility !== "wheeled") || (p.rangeKm !== undefined && p.fuelCapacityL !== undefined), {
     message: "land vehicles need rangeKm and fuelCapacityL (they decide how far it drives and how much fuel it takes)",
     path: ["fuelCapacityL"],
+  })
+  .refine((p) => p.domain === "land" || p.mobility === undefined, {
+    message: "only land platforms have a mobility class",
+    path: ["mobility"],
+  })
+  .refine((p) => p.domain !== "sea" || (p.cruiseSpeedKph !== undefined && p.heightM !== undefined), {
+    message: "ships need cruiseSpeedKph and heightM (the speed they sail at, and how far over the horizon they see and are seen)",
+    path: ["heightM"],
+  })
+  .refine((p) => p.domain === "sea" || p.heightM === undefined, {
+    message: "only ships have a heightM",
+    path: ["heightM"],
+  })
+  .refine((p) => p.domain === "sea" || p.sweepRatePerHour === undefined, {
+    message: "only ships clear mines (sweepRatePerHour)",
+    path: ["sweepRatePerHour"],
+  })
+  .refine((p) => (p.domain === "land" && p.mobility !== undefined) === (p.weightT !== undefined), {
+    message: "land platforms that move need a weightT (what a landing ship has to lift), and only they have one",
+    path: ["weightT"],
+  })
+  .refine((p) => (p.liftCapacityT === undefined) === (p.landingRateTPerHour === undefined), {
+    message: "a landing ship or transport helicopter needs both liftCapacityT and landingRateTPerHour",
+    path: ["landingRateTPerHour"],
+  })
+  .refine((p) => p.domain === "sea" || (p.domain === "air" && p.targetClass === "rotary-wing") || p.liftCapacityT === undefined, {
+    message: "only ships and helicopters carry troops (liftCapacityT)",
+    path: ["liftCapacityT"],
+  })
+  .refine((p) => p.domain === "air" || p.flightAltitudeM === undefined, {
+    message: "only aircraft have a flightAltitudeM",
+    path: ["flightAltitudeM"],
+  })
+  .refine((p) => p.domain !== "air" || p.targetClass !== "rotary-wing" || p.flightAltitudeM !== undefined, {
+    message: "helicopters need a flightAltitudeM (they fly low, under radar and behind hills)",
+    path: ["flightAltitudeM"],
   });
 export type Platform = z.infer<typeof Platform>;
+
+/**
+ * Weapon kinds whose shots fly to the target as missiles in flight: fired in
+ * salvos, they take time to arrive and can be shot down on the way.
+ */
+export const MISSILE_IN_FLIGHT_KINDS = ["anti-ship-missile", "cruise-missile"] as const satisfies readonly z.infer<typeof WeaponKind>[];
+const inFlight = (kind: string) => (MISSILE_IN_FLIGHT_KINDS as readonly string[]).includes(kind);
 
 export const Weapon = z
   .object({
@@ -224,7 +292,12 @@ export const Weapon = z
     kind: WeaponKind,
     minRangeKm: sourced(z.number().nonnegative()),
     maxRangeKm: sourced(z.number().positive()),
+    /** Missiles in flight: flight speed, m/s. */
     speedMps: sourced(z.number().positive()).optional(),
+    /** Missiles in flight: height it flies at above the ground or the sea, m (a sea-skimmer's few metres keep it under the radar horizon). */
+    flightHeightM: sourced(z.number().positive()).optional(),
+    /** Missiles in flight: how easy the missile is to detect. */
+    signature: Signature.optional(),
     /** Sustained rate of fire per weapon: shots (or rounds, bursts, salvos) per minute. */
     ratePerMin: sourced(z.number().positive()),
     /**
@@ -232,13 +305,34 @@ export const Weapon = z
      * what resupply has to haul. Needed for every weapon a land platform carries a counted load of.
      */
     roundWeightKg: sourced(z.number().positive()).optional(),
-    /** Probability of kill per shot (or per salvo) against each target class it can engage. */
+    /**
+     * Probability of kill per shot (or per salvo; for missiles in flight, per missile that gets through) against each
+     * target class it can engage. Against "missile": per shot at a missile in flight (SAMs, close-in weapons).
+     */
     pk: z.partialRecord(TargetClass, sourced(z.number().min(0).max(1))),
+    /** Missiles in flight: how many each platform fires together at one target. */
     salvo: z.number().int().positive().default(1),
+    /**
+     * Mines: width of the lane in which a passing ship sets one off, metres (twice the reach of its fuze to either
+     * side). A mine is laid, never fired: its ranges do not apply, and `ratePerMin` is how many each mount lays a minute.
+     */
+    dangerWidthM: sourced(z.number().positive()).optional(),
     ...recordMeta,
   })
   .refine((w) => w.maxRangeKm.value >= w.minRangeKm.value, { message: "maxRangeKm must be ≥ minRangeKm", path: ["maxRangeKm"] })
-  .refine((w) => Object.keys(w.pk).length > 0, { message: "pk must list at least one target class", path: ["pk"] });
+  .refine((w) => Object.keys(w.pk).length > 0, { message: "pk must list at least one target class", path: ["pk"] })
+  .refine((w) => !inFlight(w.kind) || (w.speedMps !== undefined && w.flightHeightM !== undefined && w.signature !== undefined), {
+    message: "anti-ship and cruise missiles need speedMps, flightHeightM and signature (they fly to the target and can be shot down on the way)",
+    path: ["speedMps"],
+  })
+  .refine((w) => inFlight(w.kind) || (w.flightHeightM === undefined && w.signature === undefined), {
+    message: "only anti-ship and cruise missiles have a flightHeightM and a signature",
+    path: ["flightHeightM"],
+  })
+  .refine((w) => (w.kind === "mine") === (w.dangerWidthM !== undefined), {
+    message: "mines need a dangerWidthM (how close a ship must pass to set one off), and only mines have one",
+    path: ["dangerWidthM"],
+  });
 export type Weapon = z.infer<typeof Weapon>;
 
 export const Sensor = z.object({
@@ -380,6 +474,30 @@ export const AirModel = z.object({
   ...recordMeta,
 });
 export type AirModel = z.infer<typeof AirModel>;
+
+/**
+ * How ships fight: the assumptions behind naval fire, mines and landings. Ships sail on
+ * water only, at their cruise speed; their sensors look from their mast
+ * height, so the horizon limits what they see. The engine uses the record
+ * with id "standard".
+ */
+export const NavalModel = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /**
+   * Share of a ship's weapons' rate of fire that becomes aimed shots at ships, boats and targets ashore (fire at
+   * aircraft uses the air model's air defence share instead).
+   */
+  fireShare: Fraction,
+  /** Kill-chance factor when a ship fires under way (stabilised mounts and fire control lose little). */
+  movingFireFactor: Fraction,
+  /** Mines a ship lays at one point are spread evenly over a circle of this radius, km. */
+  minefieldRadiusKm: sourced(z.number().positive()),
+  /** Landing ships put troops ashore on, and take them aboard from, land within this distance, km (their landing craft and boats ferry them). */
+  shoreRangeKm: sourced(z.number().positive()),
+  ...recordMeta,
+});
+export type NavalModel = z.infer<typeof NavalModel>;
 
 /**
  * How land units are kept supplied. Units carry counted ammunition and fuel;

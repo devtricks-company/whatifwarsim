@@ -12,6 +12,7 @@ mobility/         march rates by mobility class and ground       (MobilityProfil
 detection/        how units spot each other (fog of war)         (DetectionModel)
 combat/           how ground fire is resolved                    (CombatModel)
 air/              how flights are run (fuel, turnaround, fire)   (AirModel)
+naval/            how ships fight                                (NavalModel)
 supply/           how land units are resupplied                  (SupplyModel)
 ai/               how the computer plays a side                  (AiDoctrine)
 ```

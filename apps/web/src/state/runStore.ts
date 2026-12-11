@@ -89,7 +89,8 @@ export const useRunStore = create<RunState>()((set, get) => ({
     const state = get();
     if (snapshot.runId !== state.runId) return;
     const log = snapshot.newEvents.length ? [...state.log, ...snapshot.newEvents].slice(-LOG_LIMIT) : state.log;
-    const knownUnits = rememberUnits(state.knownUnits, snapshot.units);
+    // Units aboard ships too: the log names them, and counts their losses.
+    const knownUnits = rememberUnits(state.knownUnits, snapshot.units.flatMap((u) => [u, ...u.embarked]));
     const losses = tallyLosses(state.losses, snapshot.newEvents, knownUnits);
     const rejected = [...snapshot.newEvents].reverse().find((e) => e.type === "commandRejected");
     // A unit that is gone cannot stay selected.

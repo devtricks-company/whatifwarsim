@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatLatLon, formatMobility, formatSimTime, formatSpeed } from "../src/run/format";
+import { formatLatLon, formatMissiles, formatMobility, formatSimTime, formatSpeed } from "../src/run/format";
+import { WEAPONS } from "../src/run/simRules";
 
 describe("formatSimTime", () => {
   it("formats time since H-hour", () => {
@@ -33,5 +34,19 @@ describe("formatMobility", () => {
     expect(formatMobility("foot", 5)).toBe("On foot, up to 5 km/h");
     expect(formatMobility("tracked", 60)).toBe("Tracked, up to 60 km/h");
     expect(formatMobility(null, 2000)).toBe("Flies, up to 2,000 km/h");
+    expect(formatMobility("sea", 33)).toBe("Sails at 33 km/h (18 kn), on water only");
+  });
+});
+
+describe("formatMissiles", () => {
+  it("describes each missile in flight a unit carries, and that land launchers fire only at a halt", () => {
+    const stores = (...weapons: string[]) => weapons.map((weapon) => ({ weapon }));
+    expect(formatMissiles({ stores: stores("generic-coastal-anti-ship-missile"), mobility: "wheeled" }, WEAPONS)).toEqual([
+      "Generic coastal anti-ship missile: 180 km reach, 2 per launcher in a salvo, flying at about 1,010 km/h, fired only at a halt",
+    ]);
+    expect(formatMissiles({ stores: stores("generic-naval-gun", "generic-anti-ship-missile", "generic-sam"), mobility: "sea" }, WEAPONS)).toEqual([
+      "Generic subsonic anti-ship missile: 120 km reach, 4 per ship in a salvo, flying at about 1,010 km/h",
+    ]);
+    expect(formatMissiles({ stores: stores("generic-tank-gun"), mobility: "tracked" }, WEAPONS)).toEqual([]);
   });
 });

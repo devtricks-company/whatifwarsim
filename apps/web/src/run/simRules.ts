@@ -3,6 +3,8 @@ import {
   AirModel as AirRecord,
   CombatModel as CombatRecord,
   DetectionModel as DetectionRecord,
+  MISSILE_IN_FLIGHT_KINDS,
+  NavalModel as NavalRecord,
   Platform,
   Sensor,
   SupplyModel as SupplyRecord,
@@ -14,6 +16,7 @@ import aiRecords from "@whatifsim/data/ai/generic.json";
 import airRecords from "@whatifsim/data/air/generic.json";
 import combatRecords from "@whatifsim/data/combat/generic.json";
 import detectionRecords from "@whatifsim/data/detection/generic.json";
+import navalRecords from "@whatifsim/data/naval/generic.json";
 import platformRecords from "@whatifsim/data/platforms/generic.json";
 import sensorRecords from "@whatifsim/data/sensors/generic.json";
 import supplyRecords from "@whatifsim/data/supply/generic.json";
@@ -29,6 +32,7 @@ import {
   type DetectionModel,
   type ElementState,
   type FlightSpec,
+  type NavalModel,
   type SensorSpec,
   type Signature,
   type SupplyModel,
@@ -38,7 +42,7 @@ import {
 import type { SimRules } from "../workers/protocol";
 import { MOVEMENT_TABLE } from "./movementTable";
 
-/** Id of the model records (detection, combat, air, supply) the engine uses. */
+/** Id of the model records (detection, combat, air, naval, supply, AI) the engine uses. */
 export const STANDARD_RECORD = "standard";
 
 /**
@@ -93,10 +97,23 @@ export function airModelFromRecords(input: unknown, id = STANDARD_RECORD): AirMo
   };
 }
 
+/** The standard naval record as plain numbers. */
+export function navalModelFromRecords(input: unknown, id = STANDARD_RECORD): NavalModel {
+  const r = NavalRecord.array().parse(input).find((d) => d.id === id);
+  if (!r) throw new Error(`The data has no naval model "${id}".`);
+  return {
+    fireShare: r.fireShare.value,
+    movingFireFactor: r.movingFireFactor.value,
+    minefieldRadiusM: r.minefieldRadiusKm.value * 1000,
+    shoreRangeM: r.shoreRangeKm.value * 1000,
+  };
+}
+
 /** Weapon kinds that fire over hills at targets other units see. */
 const INDIRECT_KINDS = new Set(["mortar", "howitzer", "rocket-artillery"]);
+/** Weapon kinds fired as salvos of missiles that fly to the target (and can be shot down on the way). */
+const IN_FLIGHT_KINDS = new Set<string>(MISSILE_IN_FLIGHT_KINDS);
 
-/** Weapon records as plain numbers, by id. */
 /** The standard AI doctrine (a basic defence) as plain numbers, in metres. */
 export function aiModelFromRecords(input: unknown, id = STANDARD_RECORD): AiModel {
   const r = AiRecord.array().parse(input).find((d) => d.id === id);
@@ -131,6 +148,7 @@ export function supplyModelFromRecords(input: unknown, id = STANDARD_RECORD): { 
   };
 }
 
+/** Weapon records as plain numbers, by id. */
 export function weaponTableFromRecords(input: unknown): WeaponTable {
   const table: WeaponTable = {};
   for (const w of Weapon.array().parse(input)) {
@@ -148,6 +166,11 @@ export function weaponTableFromRecords(input: unknown): WeaponTable {
       indirect: INDIRECT_KINDS.has(w.kind),
       roundKg: w.roundWeightKg?.value ?? 0,
     };
+    // The schema makes sure a missile in flight has its speed, flight height and signature, and a mine its danger width.
+    if (IN_FLIGHT_KINDS.has(w.kind) && w.speedMps && w.flightHeightM && w.signature) {
+      table[w.id]!.missile = { speedMps: w.speedMps.value, heightM: w.flightHeightM.value, signature: w.signature, salvo: w.salvo };
+    }
+    if (w.kind === "mine" && w.dangerWidthM) table[w.id]!.mine = { dangerWidthM: w.dangerWidthM.value };
   }
   return table;
 }
@@ -164,16 +187,27 @@ const NEEDS_LINE_OF_SIGHT: Record<SensorKind, boolean> = {
   esm: true,
 };
 
-/** What a unit made of one platform type takes from the data: how it moves, how it is seen and what it sees with. */
+/**
+ * What a unit made of one platform type takes from the data: how it moves, how it is seen and what it sees with.
+ * A ship's `maxSpeedKph` is its cruise speed: the speed it sails at.
+ */
 export type PlatformProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetClass" | "signature" | "sensors"> & {
   name: string;
   weapons: ElementState["weapons"];
-  /** Aircraft only (`mobility` is then null): cruise speed and flying time on full tanks. */
+  /** Aircraft only (`mobility` is then null): cruise speed, flying time on full tanks and, for helicopters, the height they fly at. */
   flight: Omit<FlightSpec, "base"> | null;
   /** Land vehicles: distance on full tanks, km, and the fuel that takes, tonnes. Null for anything that burns none moving. */
   fuel: { rangeKm: number; tonnes: number } | null;
   /** Supplies it carries for others, tonnes (a supply truck, a depot site); 0 for none. */
   cargoT: number;
+  /** Ships: height of its main radar above the waterline, metres; null for anything else. */
+  heightM: number | null;
+  /** Mine countermeasures vessels: mines it clears per hour; 0 for anything else. */
+  sweepPerHour: number;
+  /** Land platforms that move: weight, tonnes; null for anything else. */
+  weightT: number | null;
+  /** Landing ships: tonnes of land units it carries, and tonnes it lands or takes aboard per hour; null for anything else. */
+  lift: { capacityT: number; ratePerHour: number } | null;
 };
 
 export interface PlatformData {
@@ -186,16 +220,17 @@ export interface PlatformData {
 /**
  * Build the profiles of every platform a unit can be made of, by platform id:
  * land platforms with a mobility class, fixed installations (land, no mobility
- * class, top speed 0), and aircraft (whose flying time is their range at
- * cruise speed).
+ * class, top speed 0), aircraft (whose flying time is their range at cruise
+ * speed) and ships (which sail at their cruise speed).
  */
 export function platformProfilesFromRecords(input: PlatformData): Map<string, PlatformProfile> {
   const sensors = new Map(Sensor.array().parse(input.sensors).map((s) => [s.id, s]));
   const profiles = new Map<string, PlatformProfile>();
   for (const p of Platform.array().parse(input.platforms)) {
     const air = p.domain === "air" && p.cruiseSpeedKph && p.rangeKm;
+    const ship = p.domain === "sea" && p.cruiseSpeedKph && p.heightM;
     const fixed = p.domain === "land" && !p.mobility;
-    if (!p.mobility && !air && !fixed) continue;
+    if (!p.mobility && !air && !ship && !fixed) continue;
     const vehicle = p.mobility === "tracked" || p.mobility === "wheeled";
     const specs: SensorSpec[] = p.sensors.map((id) => {
       const s = sensors.get(id);
@@ -204,18 +239,28 @@ export function platformProfilesFromRecords(input: PlatformData): Map<string, Pl
     });
     profiles.set(p.id, {
       name: p.name,
-      mobility: p.mobility ?? null,
-      maxSpeedKph: p.maxSpeedKph.value,
+      mobility: ship ? "sea" : (p.mobility ?? null),
+      maxSpeedKph: ship ? p.cruiseSpeedKph!.value : p.maxSpeedKph.value,
       targetClass: p.targetClass,
       signature: p.signature,
       sensors: specs,
       weapons: p.weapons.map((w) => (w.load === undefined ? { weapon: w.weaponId, count: w.count } : { weapon: w.weaponId, count: w.count, load: w.load })),
-      flight: air ? { cruiseKph: p.cruiseSpeedKph!.value, enduranceSeconds: (p.rangeKm!.value / p.cruiseSpeedKph!.value) * 3600 } : null,
+      flight: air
+        ? {
+            cruiseKph: p.cruiseSpeedKph!.value,
+            enduranceSeconds: (p.rangeKm!.value / p.cruiseSpeedKph!.value) * 3600,
+            ...(p.flightAltitudeM ? { altitudeM: p.flightAltitudeM.value } : {}),
+          }
+        : null,
       fuel:
         vehicle && p.rangeKm && p.fuelCapacityL
           ? { rangeKm: p.rangeKm.value, tonnes: (p.fuelCapacityL.value * input.fuelDensityKgPerL) / 1000 }
           : null,
       cargoT: p.cargoCapacityT?.value ?? 0,
+      heightM: ship ? p.heightM!.value : null,
+      sweepPerHour: p.sweepRatePerHour?.value ?? 0,
+      weightT: p.weightT?.value ?? null,
+      lift: p.liftCapacityT && p.landingRateTPerHour ? { capacityT: p.liftCapacityT.value, ratePerHour: p.landingRateTPerHour.value } : null,
     });
   }
   return profiles;
@@ -247,6 +292,8 @@ export type UnitProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetCla
   flight: Omit<FlightSpec, "base"> | null;
   /** How far it drives on full tanks, km (its shortest-legged vehicle); null if it burns no fuel moving. */
   fuelRangeKm: number | null;
+  /** Ships: its tallest ship's mast height, metres; null for anything else. */
+  heightM: number | null;
 };
 
 const SIGNATURE_RANK = Object.fromEntries(SIGNATURES.map((s, i) => [s, i])) as Record<Signature, number>;
@@ -259,7 +306,9 @@ const SIGNATURE_RANK = Object.fromEntries(SIGNATURES.map((s, i) => [s, i])) as R
  * sensors see it as its most visible platforms (highest signature; the larger
  * group on a tie). It has every sensor its platforms carry. It drives as far
  * on full tanks as its shortest-legged vehicle. A fixed installation (a depot)
- * is made only of platforms that never move.
+ * is made only of platforms that never move. A ship unit is made only of
+ * ships: it sails at its slowest ship's cruise speed, and looks from (and
+ * shows up to) its tallest mast.
  */
 export function unitFromTemplate(composition: readonly { platformId: string; count: number }[], profiles = PLATFORM_PROFILES): UnitProfile {
   const parts = composition.map((c) => {
@@ -272,6 +321,8 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
   if (aircraft.length > 0 && aircraft.length < parts.length) throw new Error("A unit is either all aircraft or all land platforms.");
   const fixed = parts.filter((x) => x.p.mobility === null && x.p.flight === null);
   if (fixed.length > 0 && fixed.length < parts.length) throw new Error("A fixed installation cannot include platforms that move.");
+  const ships = parts.filter((x) => x.p.mobility === "sea");
+  if (ships.length > 0 && ships.length < parts.length) throw new Error("A unit is either all ships or has none.");
   const vehicles = parts.filter((x) => x.p.mobility !== "foot");
   const movers = vehicles.length > 0 ? vehicles : parts;
   const slowest = movers.reduce((a, b) => (b.p.maxSpeedKph < a.p.maxSpeedKph ? b : a));
@@ -286,6 +337,8 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
       ? {
           cruiseKph: Math.min(...aircraft.map((x) => x.p.flight!.cruiseKph)),
           enduranceSeconds: Math.min(...aircraft.map((x) => x.p.flight!.enduranceSeconds)),
+          // A flight keeps to its lowest aircraft's height; with any at the cruise altitude, all fly there.
+          ...(aircraft.every((x) => x.p.flight!.altitudeM !== undefined) ? { altitudeM: Math.min(...aircraft.map((x) => x.p.flight!.altitudeM!)) } : {}),
         }
       : null;
   const tanks = parts.filter((x) => x.p.fuel !== null).map((x) => x.p.fuel!.rangeKm);
@@ -294,6 +347,7 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
     maxSpeedKph: slowest.p.maxSpeedKph,
     flight,
     fuelRangeKm: tanks.length > 0 ? Math.min(...tanks) : null,
+    heightM: ships.length > 0 ? Math.max(...ships.map((x) => x.p.heightM!)) : null,
     targetClass: visible.p.targetClass,
     signature: visible.p.signature,
     sensors,
@@ -308,6 +362,12 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
       };
       if (x.p.fuel) e.fuelT = x.p.fuel.tonnes;
       if (x.p.cargoT > 0) e.cargoT = x.p.cargoT;
+      if (x.p.sweepPerHour > 0) e.sweepPerHour = x.p.sweepPerHour;
+      if (x.p.weightT !== null) e.weightT = x.p.weightT;
+      if (x.p.lift) {
+        e.liftT = x.p.lift.capacityT;
+        e.landingTPerHour = x.p.lift.ratePerHour;
+      }
       return e;
     }),
   };
@@ -331,6 +391,9 @@ export const WEAPONS: WeaponTable = weaponTableFromRecords(weaponRecords);
 /** Air model bundled with the app (packages/data/air). */
 export const AIR_MODEL: AirModel = airModelFromRecords(airRecords);
 
+/** How ships fight, bundled with the app (packages/data/naval). */
+export const NAVAL_MODEL: NavalModel = navalModelFromRecords(navalRecords);
+
 /** How the computer plays a side, bundled with the app (packages/data/ai). */
 export const AI_MODEL: AiModel = aiModelFromRecords(aiRecords);
 
@@ -341,6 +404,7 @@ export const SIM_RULES: SimRules = {
   weapons: WEAPONS,
   combat: COMBAT_MODEL,
   air: AIR_MODEL,
+  naval: NAVAL_MODEL,
   supply: SUPPLY_MODEL,
   ai: AI_MODEL,
 };

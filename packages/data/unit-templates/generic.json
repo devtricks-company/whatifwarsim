@@ -111,5 +111,129 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-frigate",
+    "name": "Generic frigate",
+    "echelon": "ship",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-frigate", "count": 1 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-surface-group",
+    "name": "Generic surface action group",
+    "echelon": "task-group",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-frigate", "count": 2 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-naval-base",
+    "name": "Generic naval base",
+    "echelon": "company",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-naval-base", "count": 2 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-coastal-missile-battery",
+    "name": "Generic coastal missile battery",
+    "echelon": "battery",
+    "domain": "land",
+    "composition": [
+      { "platformId": "generic-coastal-missile-launcher", "count": 4 },
+      { "platformId": "generic-coastal-radar", "count": 1 }
+    ],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-fac-squadron",
+    "name": "Generic fast attack craft squadron",
+    "echelon": "squadron",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-fast-attack-craft", "count": 3 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-minelayer",
+    "name": "Generic minelayer",
+    "echelon": "ship",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-minelayer", "count": 1 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-mcm-group",
+    "name": "Generic mine countermeasures group",
+    "echelon": "task-group",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-mcm-vessel", "count": 2 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-amphibious-group",
+    "name": "Generic amphibious group",
+    "echelon": "task-group",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-landing-ship", "count": 2 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-transport-helicopter-flight",
+    "name": "Generic transport helicopter flight",
+    "echelon": "flight",
+    "domain": "air",
+    "composition": [{ "platformId": "generic-transport-helicopter", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-attack-helicopter-flight",
+    "name": "Generic attack helicopter flight",
+    "echelon": "flight",
+    "domain": "air",
+    "composition": [{ "platformId": "generic-attack-helicopter", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-air-assault-company",
+    "name": "Generic air assault infantry company",
+    "echelon": "company",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-infantry-squad", "count": 9 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

@@ -1,4 +1,4 @@
-import type { FlightState } from "@whatifsim/sim";
+import { horizonM, type FlightState } from "@whatifsim/sim";
 import { useEffect } from "react";
 import { unitIndex } from "../globe/UnitLayer";
 import { useRunStore, type ViewMode } from "../state/runStore";
@@ -8,7 +8,7 @@ import { describeEvent } from "./describeEvent";
 import { atBase, flightStatusText, formatDuration, formatStores } from "./flights";
 import { eventInView, nameInView } from "./fogView";
 import { formatSensors } from "./sensorView";
-import { formatLatLon, formatMobility, formatSimTime } from "./format";
+import { formatLatLon, formatMissiles, formatMobility, formatSimTime } from "./format";
 import { formatCargo, formatFuel, isFixed, resupplyText } from "./supply";
 import { PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
 import { simClient } from "./simClient";
@@ -188,10 +188,29 @@ function SelectedUnit() {
   const hold = () => simClient.command({ kind: "setOrders", unit: unit.id, orders: [] });
   const f = unit.flight;
   const fixed = isFixed(unit);
+  const ship = unit.mobility === "sea";
   const byComputer = ai?.[unit.side] ?? false;
   const sideName = unit.side === "attacker" ? "attacker" : "defender";
   const fuel = formatFuel(unit);
   const cargo = formatCargo(unit);
+  const missiles = formatMissiles(unit, SIM_RULES.weapons);
+  const layer = unit.stores.some((s) => SIM_RULES.weapons[s.weapon]?.mine && s.rounds > 0);
+  const minefieldKm = (2 * SIM_RULES.naval.minefieldRadiusM) / 1000;
+  const shoreKm = SIM_RULES.naval.shoreRangeM / 1000;
+  const troopsAboard = unit.lift && (
+    <>
+      <dt>Troops aboard</dt>
+      <dd>
+        {tonnes(unit.lift.usedT)} of {tonnes(unit.lift.capacityT)}; it {f ? "sets them down" : "lands them"}, or takes them aboard, at about{" "}
+        {tonnes(unit.lift.ratePerHour)} an hour
+        {unit.embarked.map((u) => (
+          <div key={u.id} className="element">
+            {u.name}: {Math.round(u.strength * 100)}%, {tonnes(u.weightT ?? 0)}
+          </div>
+        ))}
+      </dd>
+    </>
+  );
   const resupply = resupplyText(unit, (id) => (known[id] ? nameInView(view, known[id]) : id));
   const supplyKm = SIM_RULES.supply.rangeM / 1000;
   const targetName = (id: string | null) => {
@@ -220,11 +239,33 @@ function SelectedUnit() {
             )}
             <dt>Weapons</dt>
             <dd>{formatStores(unit)}</dd>
+            {troopsAboard}
           </>
         ) : (
           <>
             <dt>Moves</dt>
             <dd>{fixed ? "Never: a fixed installation" : formatMobility(unit.mobility, unit.maxSpeedKph)}</dd>
+            {ship && unit.heightM !== null && (
+              <>
+                <dt>Horizon</dt>
+                <dd>About {Math.round(horizonM(unit.heightM, unit.heightM) / 1000)} km against a ship of its height: its radar reaches further, but not past the curve of the sea</dd>
+              </>
+            )}
+            {unit.sweepPerHour > 0 && (
+              <>
+                <dt>Mine clearance</dt>
+                <dd>
+                  About {unit.sweepPerHour.toLocaleString("en-US")} mines an hour in an enemy minefield it is in; it never sets one off itself
+                </dd>
+              </>
+            )}
+            {troopsAboard}
+            {unit.weightT !== null && (
+              <>
+                <dt>Weight</dt>
+                <dd>{tonnes(unit.weightT)}: what a landing ship has to lift</dd>
+              </>
+            )}
             {fuel && (
               <>
                 <dt>Fuel</dt>
@@ -240,6 +281,19 @@ function SelectedUnit() {
                       {s.name}: {s.rounds.toLocaleString("en-US")} of {s.full.toLocaleString("en-US")}
                     </div>
                   ))}
+                </dd>
+              </>
+            )}
+            {missiles.length > 0 && (
+              <>
+                <dt>Missiles</dt>
+                <dd>
+                  {missiles.map((line) => (
+                    <div key={line} className="element">
+                      {line}
+                    </div>
+                  ))}
+                  <div className="element">At any enemy ship its side sees in reach, even one it cannot see itself.</div>
                 </dd>
               </>
             )}
@@ -299,6 +353,28 @@ function SelectedUnit() {
                   Attack {targetName(o.target)}
                   {k === 0 && <span className="order-state"> {(f && groundedState(f)) ?? (o.engaged ? "engaging" : "closing in")}</span>}
                 </>
+              ) : o.kind === "layMines" ? (
+                <>
+                  Lay mines at <span className="mono">{formatLatLon(o.to)}</span>
+                  {k === 0 && o.next > 0 && <span className="order-state"> {o.laying ? "laying" : "under way"}</span>}
+                </>
+              ) : o.kind === "land" ? (
+                <>
+                  Land troops at <span className="mono">{formatLatLon(o.to)}</span>
+                  {k === 0 && o.next > 0 && (
+                    <span className="order-state"> {(f && groundedState(f)) ?? (o.landing ? (f ? "setting down" : "landing") : f ? "flying out" : "under way")}</span>
+                  )}
+                </>
+              ) : o.kind === "pickup" ? (
+                <>
+                  Pick up {o.troops && known[o.troops] ? known[o.troops]!.name : "troops"}
+                  {k === 0 && <span className="order-state"> {(f && groundedState(f)) ?? (o.boarding ? "taking them aboard" : "flying to them")}</span>}
+                </>
+              ) : o.kind === "embark" ? (
+                <>
+                  Embark on {o.ship && known[o.ship] ? known[o.ship]!.name : "a landing ship"}
+                  {k === 0 && o.next > 0 && <span className="order-state"> {o.boarding ? "going aboard" : "under way"}</span>}
+                </>
               ) : o.kind === "patrol" ? (
                 <>
                   Patrol over <span className="mono">{formatLatLon(o.to)}</span>
@@ -310,7 +386,10 @@ function SelectedUnit() {
                   {k === 0 && o.next > 0 && <span className="order-state"> under way</span>}
                 </>
               )}
-              {o.blocked && <div className="warning">Cannot be reached: the unit goes to the closest point it can reach.</div>}
+              {/* A landing ship stops at the water's edge, and a unit going aboard on the shore, as they should. */}
+              {o.blocked && o.kind !== "land" && o.kind !== "embark" && (
+                <div className="warning">Cannot be reached: the unit goes to the closest point it can reach.</div>
+              )}
             </li>
           ))}
         </ol>
@@ -335,27 +414,58 @@ function SelectedUnit() {
         <p className="hint">
           Played by the computer: these are its orders. Take over the {sideName} under Sides to give it orders yourself. Esc: deselect.
         </p>
+      ) : f && unit.lift ? (
+        <p className="hint">
+          Right-click a friendly land unit: fly to it and take it aboard (none heavier than {tonnes(unit.lift.craftT)} a vehicle). With troops aboard, or
+          Shift + right-click after a pickup, right-click a point on land in the theater: fly there, low, and set them down on it, one unit after another;
+          then it flies home. Otherwise right-click the map: patrol over that point. Shift + right-click: add after the current orders. Esc: deselect.
+          Flying low, hills hide it from radar, but troops and air defences that see it fire at it.
+        </p>
       ) : f ? (
         <p className="hint">
           Right-click the map: patrol over that point. It holds there, firing at any enemy its side sees within reach of its weapons, until it runs low
           on fuel or out of weapons; then it lands, is refuelled and rearmed ({Math.round(SIM_RULES.air.turnaroundSeconds / 60)} min) and flies back.
           Right-click an enemy unit your side has spotted: attack it. Shift + right-click: add after the current orders. Esc: deselect.
+          {unit.targetClass === "rotary-wing" && " Helicopters fly low: hills hide them from radar, and from what they would see."}
         </p>
       ) : fixed ? (
         <p className="hint">
-          Friendly units within {supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its stock, and supply
-          units reload their cargo here. Esc: deselect.
+          Friendly units within {supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its stock (ships
+          rearm here too), and supply units reload their cargo here. Esc: deselect.
+        </p>
+      ) : ship ? (
+        <p className="hint">
+          Right-click open water: sail there, on a route that keeps to the water (a point on land: the closest water it can reach). Right-click an enemy unit
+          your side has spotted: attack it. Shift + right-click: add after the current orders. Esc: deselect. The dashed ring is the reach of its best sensor
+          against a large target; at sea the horizon cuts that short. It fires on its own at any enemy its side sees in range: its guns at what it can see
+          itself, its anti-ship missiles at any ship its side has spotted, beyond its own horizon too, one salvo at a time. Its SAMs and close-in guns shoot
+          at incoming missiles once its radar picks them up. It rearms at a halt, out of the fight, within {supplyKm} km of a friendly naval base or depot.
+          {layer && ` Alt + right-click open water: sail there and lay its mines, a field ${minefieldKm} km across that enemy ships under way may set off.`}
+          {unit.sweepPerHour > 0
+            ? " Send it into an enemy minefield to clear it: it finds one with its sonar as it comes near."
+            : " Its routes keep clear of enemy minefields your side has found."}
+          {unit.lift &&
+            ` With troops aboard, right-click a point ashore to land them: it sails to the water nearest the point and puts them ashore within ${shoreKm} km, one unit after another, and each moves on to the point. To take troops aboard, select a land unit and right-click this ship; it boards once the ship is at a halt within ${shoreKm} km of it.`}
         </p>
       ) : (
         <p className="hint">
           Right-click: new destination, or attack an enemy unit. Shift + right-click: add after the current orders. Esc: deselect. The dashed ring is the
           furthest it can spot a large target in the open; cover, smaller targets and hills bring that in.
+          {missiles.length > 0 &&
+            " It fires its missiles on its own, only while halted, at any enemy ship its side sees in reach; the computer, playing it, keeps it where it is."}
           {unit.cargo &&
             ` Friendly units within ${supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its cargo; send it to a depot to reload.`}
+          {unit.weightT !== null &&
+            " Right-click a friendly landing ship: go aboard it, once it is at a halt by the shore. To fly it, select transport helicopters and right-click it."}
         </p>
       )}
     </section>
   );
+}
+
+/** "1,200 t". */
+function tonnes(t: number): string {
+  return `${Math.round(t).toLocaleString("en-US")} t`;
 }
 
 /** What a flight not yet flying its first order is doing about it; null once it is. */

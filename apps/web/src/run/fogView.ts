@@ -1,6 +1,6 @@
 import type { Command, Contact, SideId, SimEvent, TargetClass } from "@whatifsim/sim";
 import type { ViewMode } from "../state/runStore";
-import type { SimSnapshot, UnitView } from "../workers/protocol";
+import type { MinefieldView, MissileView, SimSnapshot, UnitView } from "../workers/protocol";
 import { atBase } from "./flights";
 
 /** How one unit appears in the chosen view. */
@@ -38,6 +38,23 @@ export function unitSight(snapshot: SimSnapshot, view: ViewMode, unit: Pick<Unit
   return contact.inSight ? { kind: "inSight", contact } : { kind: "lastKnown", contact };
 }
 
+/** Whether a salvo of missiles in flight shows in the chosen view: a side always knows its own, and sees the enemy's only while it has them on a sensor. */
+export function missileVisible(view: ViewMode, missile: Pick<MissileView, "side" | "spotted">): boolean {
+  return view === "all" || missile.side === view || missile.spotted;
+}
+
+/** Whether a minefield shows in the chosen view: a side always knows its own, and the enemy's once it has found them. */
+export function minefieldVisible(view: ViewMode, field: Pick<MinefieldView, "side" | "discovered">): boolean {
+  return view === "all" || field.side === view || field.discovered;
+}
+
+/** "Minefield: 24 mines" for its own side ("Defender minefield: …" for the spectator); just "Enemy minefield" for the side that found it. */
+export function minefieldLabel(view: ViewMode, field: Pick<MinefieldView, "side" | "mines">): string {
+  if (view !== "all" && view !== field.side) return "Enemy minefield";
+  const owner = view === "all" ? `${field.side === "attacker" ? "Attacker" : "Defender"} minefield` : "Minefield";
+  return `${owner}: ${field.mines} ${field.mines === 1 ? "mine" : "mines"}`;
+}
+
 const CONTACT_NAMES: Record<TargetClass, string> = {
   infantry: "enemy infantry",
   "soft-vehicle": "enemy vehicles",
@@ -49,6 +66,7 @@ const CONTACT_NAMES: Record<TargetClass, string> = {
   "rotary-wing": "enemy helicopters",
   uav: "enemy drone",
   missile: "enemy missile",
+  mine: "enemy mines",
   "small-boat": "enemy boats",
   "surface-ship": "enemy ship",
   submarine: "enemy submarine",
@@ -86,6 +104,7 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
     }
     case "routeBlocked":
     case "orderCompleted":
+    case "unitLanded":
     case "losses":
     case "unitBroken":
     case "tookOff":
@@ -105,9 +124,30 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
     case "fireOpened":
       // A side knows when its units fire and when they are fired on.
       return sideOf(p.unit) === view || sideOf(p.target) === view;
+    case "missilesLaunched":
+    case "missilesLost":
+      // A side knows what it fires; the enemy learns of a salvo only when it spots it.
+      return sideOf(p.unit) === view;
+    case "missilesSpotted":
+    case "minefieldFound":
+      return p.side === view;
+    case "rerouted":
+    case "mineStrike":
+      // A side knows where it lays mines and when its own ships set them off; the side that laid them does not see it happen.
+      return sideOf(p.unit) === view;
+    case "minesSwept":
+      return sideOf((p.units as unknown[])[0]) === view;
+    case "minefieldCleared":
+      // The side that laid it, and the side that swept it (which knew of it).
+      return p.side === view || p.discovered === true;
+    case "missilesShotDown":
+    case "missilesArrived":
+      // The defender shot or was hit; the side that fired watches its salvo.
+      return sideOf(p.unit) === view || sideOf(p.target) === view;
     case "unitDestroyed":
-      // Only units a side was firing at can be destroyed by it, so it always knows.
-      return true;
+      // Only units a side was firing at (or that crossed its mines) can be destroyed by it, so it always knows; but not
+      // which troops went down with a ship it sank.
+      return p.aboard ? sideOf(p.unit) === view : true;
     default:
       return true;
   }

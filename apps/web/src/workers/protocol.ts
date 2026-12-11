@@ -1,12 +1,26 @@
 import type { TheaterGrid } from "@whatifsim/geo";
-import type { Command, Contact, FireRecord, FlightState, GeoPoint, MobilityClass, SideId, Signature, SimContext, SimEvent, TargetClass, WorldState } from "@whatifsim/sim";
+import type {
+  Command,
+  Contact,
+  FireRecord,
+  FlightState,
+  GeoPoint,
+  MinefieldState,
+  Mobility,
+  SideId,
+  Signature,
+  SimContext,
+  SimEvent,
+  TargetClass,
+  WorldState,
+} from "@whatifsim/sim";
 
 /** Speed multipliers offered in the UI (simulated seconds per wall-clock second). */
 export const SPEEDS = [1, 10, 60, 300, 900, 3600] as const;
 export const DEFAULT_SPEED = 60;
 export const MAX_SPEED = 3600;
 
-/** Static rules the engine needs besides the world and the baked grid (march rates, detection, weapons, combat, flights). */
+/** Static rules the engine needs besides the world and the baked grid (march rates, detection, weapons, combat, flights, ships, supply, AI). */
 export type SimRules = Omit<SimContext, "grid">;
 
 /** Messages from the UI to the simulation worker. */
@@ -23,14 +37,27 @@ export type UiToSim =
 /** What the UI needs to show one order. Its route arrives separately (`SimSnapshot.paths`). */
 export interface OrderView {
   id: string;
-  /** move and attack for land units; attack and patrol for flights. */
-  kind: "move" | "attack" | "patrol";
+  /**
+   * move and attack for land units and ships, embark for land units, layMines and land for ships; attack and patrol
+   * for flights, and pickup and land for transport helicopters.
+   */
+  kind: "move" | "attack" | "patrol" | "layMines" | "land" | "embark" | "pickup";
   /** Attack orders: the enemy unit's id; null for other orders. */
   target: string | null;
   /** Attack orders: in range of the target, halted and firing. */
   engaged: boolean;
   /** Patrol orders: holding over the station. */
   onStation: boolean;
+  /** Lay-mines orders: arrived, and laying. */
+  laying: boolean;
+  /** Land orders: arrived, and putting troops ashore (helicopters: setting them down). */
+  landing: boolean;
+  /** Embark orders: the landing ship's id; null for other orders. */
+  ship: string | null;
+  /** Pickup orders: the land unit's id; null for other orders. */
+  troops: string | null;
+  /** Embark orders: going aboard; pickup orders: taking the troops aboard. */
+  boarding: boolean;
   /** Where the unit was sent (attack orders: where the target was last seen; patrols: the station). */
   to: GeoPoint;
   /** The destination cannot be reached; the route ends at the closest reachable point. */
@@ -44,9 +71,12 @@ export interface UnitView {
   id: string;
   side: SideId;
   name: string;
-  /** How it moves over the ground; null for aircraft and fixed installations. */
-  mobility: MobilityClass | null;
+  /** How it moves: over the ground by its mobility class, or by sea; null for aircraft and fixed installations. */
+  mobility: Mobility | null;
+  /** Top speed; for a ship, the speed it sails at. */
   maxSpeedKph: number;
+  /** Ships: mast height above the waterline, metres (decides its horizon); null for anything else. */
+  heightM: number | null;
   /** Aircraft only: its base, fuel and where it is in its sortie. Null for land units. */
   flight: FlightState | null;
   /** Weapons with a counted load: shots left, and a full load for the platforms left. */
@@ -61,6 +91,17 @@ export interface UnitView {
   /** What it counts as for enemy sensors. */
   targetClass: TargetClass;
   signature: Signature;
+  /** Mine countermeasures vessels: mines it clears per hour, all its platforms together; 0 for anything else. */
+  sweepPerHour: number;
+  /** Land units: weight, tonnes (what a landing ship has to lift); null if not known, and for anything else. */
+  weightT: number | null;
+  /**
+   * Landing ships and transport helicopters: tonnes of land units they carry, tonnes aboard, tonnes they land or take
+   * aboard per hour, and the most one of them lifts (no heavier vehicle fits); null for anything else.
+   */
+  lift: { capacityT: number; usedT: number; ratePerHour: number; craftT: number } | null;
+  /** Landing ships and transport helicopters: the land units aboard, in the order they will land (at the carrier's position). */
+  embarked: UnitView[];
   /** Its sensors, with their range against a large target in the open, metres. */
   sensors: { name: string; rangeM: number }[];
   /** Its platforms by type: still fighting, and at the start. */
@@ -81,6 +122,29 @@ export interface UnitView {
   orders: OrderView[];
 }
 
+/** What the UI needs to draw one salvo of missiles in flight. */
+export interface MissileView {
+  id: string;
+  /** The side that fired it. */
+  side: SideId;
+  /** Weapon id in the rules' weapon table. */
+  weapon: string;
+  /** The unit that fired it, and the enemy unit it flies at. */
+  shooter: string;
+  target: string;
+  /** Missiles still flying. */
+  count: number;
+  /** The other side has it on a sensor. */
+  spotted: boolean;
+  /** Position after the latest tick. */
+  position: GeoPoint;
+  /** Position before the latest tick (where it was fired, for a salvo fired in the latest tick); the globe interpolates between the two. */
+  prevPosition: GeoPoint;
+}
+
+/** What the UI needs to draw one minefield (the engine's own record: it is small and plain). */
+export type MinefieldView = Omit<MinefieldState, "swept">;
+
 export interface SimSnapshot {
   runId: number;
   tick: number;
@@ -92,6 +156,10 @@ export interface SimSnapshot {
   running: boolean;
   speed: number;
   units: UnitView[];
+  /** Salvos of missiles in flight. */
+  missiles: MissileView[];
+  /** Minefields, in the order they were laid. */
+  minefields: MinefieldView[];
   /** Events emitted since the previous snapshot. */
   newEvents: SimEvent[];
   /**

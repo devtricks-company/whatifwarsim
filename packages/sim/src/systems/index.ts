@@ -1,8 +1,11 @@
 import type { System } from "../core/types";
 import { ai } from "./ai";
+import { amphibious } from "./amphibious";
 import { flight } from "./flight";
 import { movement } from "./movement";
 import { combat } from "./combat";
+import { mines } from "./mines";
+import { missiles } from "./missiles";
 import { sensors } from "./sensors";
 import { supply } from "./supply";
 
@@ -23,11 +26,24 @@ import { supply } from "./supply";
  * air defence (slice 4; `flight` runs right after land movement), supply: counted
  * ammunition and fuel, supply units and depots (slice 5; `supply` runs last, after the shooting),
  * a computer opponent playing a basic defence (slice 6; `ai` runs first, so its orders apply at once).
- * The rest arrive in later slices and milestone 3.
+ * Milestone 3 slice 1: ships sail on water routes in the `movement` system, see as far as the
+ * horizon from their masts, fire with the naval model's shares and rearm at naval bases.
+ * Slice 2: anti-ship missiles fly as salvos (`missiles`, right before `combat`, which
+ * launches them) that SAMs and close-in weapons can shoot down on the way.
+ * Slice 3: coastal missile batteries (land launchers fire only at a halt, and
+ * the computer keeps them in place) and fast attack craft, both plain data.
+ * Slice 4: naval mines (`mines`, right after `movement`): laid by ships, set
+ * off by enemy ships under way, found by mine-hunting sonar or a strike,
+ * avoided by routes once found, and cleared by mine countermeasures vessels.
+ * Slice 5: amphibious landings (`amphibious`, right after `mines`): land units
+ * embark on landing ships, which carry them out of play and put them ashore
+ * at a beach, one unit after another; they share their ship's losses.
+ * The rest arrive in later slices.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [ai, movement, flight, sensors, combat, supply];
+export const SYSTEMS: readonly System[] = [ai, movement, mines, amphibious, flight, sensors, missiles, combat, supply];
 
-export { ai, combat, flight, movement, sensors, supply };
+export { ai, amphibious, combat, flight, mines, missiles, movement, sensors, supply };
+export { secondsInBand, seesMissile } from "./missiles";
 export { isMoving } from "./combat";
 export { sightChance } from "./sensors";

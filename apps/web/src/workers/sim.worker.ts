@@ -2,8 +2,27 @@
  * Live-play simulation worker. Owns the WorldState, advances it in fixed ticks
  * paced by the wall clock and the chosen speed, and posts snapshots to the UI.
  */
-import { applyCommand, cargoCapacityT, fullRounds, strength, SYSTEMS, step, ticksDue, type GeoPoint, type SimContext, type WorldState } from "@whatifsim/sim";
-import { MAX_SPEED, type SimToUi, type UiToSim, type UnitView } from "./protocol";
+import {
+  applyCommand,
+  cargoCapacityT,
+  craftLiftT,
+  embarkedWeightT,
+  fullRounds,
+  isShip,
+  landingRateTPerHour,
+  liftCapacityT,
+  strength,
+  sweepRatePerHour,
+  SYSTEMS,
+  step,
+  ticksDue,
+  unitWeightT,
+  type GeoPoint,
+  type SimContext,
+  type UnitState,
+  type WorldState,
+} from "@whatifsim/sim";
+import { MAX_SPEED, type MissileView, type SimToUi, type UiToSim, type UnitView } from "./protocol";
 
 /** Wall-clock milliseconds between simulation frames. */
 const FRAME_MS = 16;
@@ -24,6 +43,8 @@ let world: WorldState | null = null;
 /** Static inputs for the run: baked terrain, march rates, detection. */
 let ctx: SimContext | null = null;
 let prevPositions = new Map<string, GeoPoint>();
+/** The same for missile salvos, by salvo id. */
+let prevMissilePositions = new Map<string, GeoPoint>();
 /** Route of every order as last sent to the UI, by order id; a route is re-sent only when its array changes. */
 let sentPaths = new Map<string, GeoPoint[]>();
 let running = false;
@@ -111,6 +132,7 @@ function advance(ticks: number): void {
 
 function rememberPositions(): void {
   prevPositions = new Map(world?.units.map((u) => [u.id, { lon: u.position.lon, lat: u.position.lat }]));
+  prevMissilePositions = new Map(world?.missiles.map((m) => [m.id, { lon: m.position.lon, lat: m.position.lat }]));
 }
 
 function schedule(): void {
@@ -128,38 +150,17 @@ function post(): void {
   lastSnapshotMs = performance.now();
   const newEvents = world.events.slice(eventCursor);
   eventCursor = world.events.length;
-  const units: UnitView[] = world.units.map((u) => ({
-    id: u.id,
-    side: u.side,
-    name: u.name,
-    mobility: u.mobility,
-    maxSpeedKph: u.maxSpeedKph,
-    flight: u.flight ? { ...u.flight, base: { lon: u.flight.base.lon, lat: u.flight.base.lat } } : null,
-    stores: storesOf(u),
-    fuel: u.fuel,
-    fuelRangeKm: u.fuelRangeKm,
-    cargo: u.cargo === null ? null : { tonnes: u.cargo, capacity: cargoCapacityT(u) },
-    resupplying: u.resupplying,
-    targetClass: u.targetClass,
-    signature: u.signature,
-    sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
-    elements: u.elements.map((e) => ({ platform: e.platform, name: e.name, count: e.count, initial: e.initial })),
-    strength: strength(u),
-    suppression: u.suppression,
-    broken: u.broken,
-    firing: u.firing.map((f) => ({ target: f.target, indirect: f.indirect })),
-    position: { lon: u.position.lon, lat: u.position.lat },
-    prevPosition: prevPositions.get(u.id) ?? { lon: u.position.lon, lat: u.position.lat },
-    orders: u.orders.map((o) => ({
-      id: o.id,
-      kind: o.kind,
-      target: o.kind === "attack" ? o.target : null,
-      engaged: o.kind === "attack" && o.engaged,
-      onStation: o.kind === "patrol" && o.onStation,
-      to: { lon: o.to.lon, lat: o.to.lat },
-      blocked: o.blocked,
-      next: o.next,
-    })),
+  const units: UnitView[] = world.units.map(unitView);
+  const missiles: MissileView[] = world.missiles.map((m) => ({
+    id: m.id,
+    side: m.side,
+    weapon: m.weapon,
+    shooter: m.shooter,
+    target: m.target,
+    count: m.count,
+    spotted: m.spotted,
+    position: { lon: m.position.lon, lat: m.position.lat },
+    prevPosition: prevMissilePositions.get(m.id) ?? { lon: m.position.lon, lat: m.position.lat },
   }));
   // postMessage copies the arrays, so sending them as they are is safe.
   const paths: Record<string, GeoPoint[]> = {};
@@ -182,12 +183,62 @@ function post(): void {
       running,
       speed,
       units,
+      missiles,
+      minefields: world.minefields.map(({ swept: _swept, ...f }) => ({ ...f, position: { lon: f.position.lon, lat: f.position.lat } })),
       newEvents,
       paths,
       contacts: world.contacts,
       ai: { attacker: world.ai.attacker !== null, defender: world.ai.defender !== null },
     },
   });
+}
+
+function unitView(u: UnitState): UnitView {
+  const lift = liftCapacityT(u);
+  return {
+    id: u.id,
+    side: u.side,
+    name: u.name,
+    mobility: u.mobility,
+    maxSpeedKph: u.maxSpeedKph,
+    heightM: u.heightM,
+    flight: u.flight ? { ...u.flight, base: { lon: u.flight.base.lon, lat: u.flight.base.lat } } : null,
+    stores: storesOf(u),
+    fuel: u.fuel,
+    fuelRangeKm: u.fuelRangeKm,
+    cargo: u.cargo === null ? null : { tonnes: u.cargo, capacity: cargoCapacityT(u) },
+    resupplying: u.resupplying,
+    targetClass: u.targetClass,
+    signature: u.signature,
+    sweepPerHour: sweepRatePerHour(u),
+    weightT: u.mobility !== null && !isShip(u) ? unitWeightT(u) : null,
+    lift:
+      lift > 0 || u.embarked.length > 0 ? { capacityT: lift, usedT: embarkedWeightT(u), ratePerHour: landingRateTPerHour(u), craftT: craftLiftT(u) } : null,
+    embarked: u.embarked.map(unitView),
+    sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
+    elements: u.elements.map((e) => ({ platform: e.platform, name: e.name, count: e.count, initial: e.initial })),
+    strength: strength(u),
+    suppression: u.suppression,
+    broken: u.broken,
+    firing: u.firing.map((f) => ({ target: f.target, indirect: f.indirect })),
+    position: { lon: u.position.lon, lat: u.position.lat },
+    prevPosition: prevPositions.get(u.id) ?? { lon: u.position.lon, lat: u.position.lat },
+    orders: u.orders.map((o) => ({
+      id: o.id,
+      kind: o.kind,
+      target: o.kind === "attack" ? o.target : null,
+      engaged: o.kind === "attack" && o.engaged,
+      onStation: o.kind === "patrol" && o.onStation,
+      laying: o.kind === "layMines" && o.next > 0 && o.next >= o.path.length,
+      landing: o.kind === "land" && o.next > 0 && o.next >= o.path.length,
+      ship: o.kind === "embark" ? o.ship : null,
+      troops: o.kind === "pickup" ? o.troops : null,
+      boarding: (o.kind === "embark" || o.kind === "pickup") && o.carry > 0,
+      to: { lon: o.to.lon, lat: o.to.lat },
+      blocked: o.blocked,
+      next: o.next,
+    })),
+  };
 }
 
 /** Rounds left and full loads per weapon with a load, over all the unit's platforms. */

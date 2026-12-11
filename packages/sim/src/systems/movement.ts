@@ -3,16 +3,28 @@ import { attackRangeM } from "../combat/strength";
 import type { AttackOrder, GeoPoint, Order, SimContext, System, UnitState, WorldState } from "../core/types";
 import { emit } from "../core/world";
 import { isFixed, reportShortages } from "../supply/levels";
+import { shipCarrying } from "../naval/amphibious";
+import { minefieldsToAvoid, routeCrosses } from "../naval/mines";
 import { planRoute } from "../terrain/route";
-import { crawlSpeedKph, landMobility, unitSpeedKphAt } from "../terrain/speed";
+import { unitCrawlKph, unitSpeedKphAt } from "../terrain/speed";
 
 /**
- * Land movement along planned routes (flights fly in the `flight` system).
+ * Land and sea movement along planned routes (flights fly in the `flight` system).
  *
  * Each tick a unit carries out its first order: it follows the order's path at
  * the march rate of the cell it is in (re-read at least every half cell), so it
- * speeds up on roads and slows in forest, wetland and on slopes. Time left over
- * when an order finishes goes to the next order in the queue.
+ * speeds up on roads and slows in forest, wetland and on slopes. A ship keeps
+ * its own speed on the water. Time left over when an order finishes goes to the
+ * next order in the queue.
+ *
+ * A lay-mines order follows its route like a move order, then waits at its
+ * end: the `mines` system lays the mines there and ends the order. So do a
+ * landing ship's land order and a land unit's embark order: the
+ * `amphibious` system puts the troops ashore or takes the unit aboard, and
+ * ends them. An embark order's route is always planned afresh when it
+ * (re)starts, as the ship may have moved on. Their routes end short of
+ * where they lead (the ship at the water's edge, the unit on the shore),
+ * which is expected: no `routeBlocked` for them.
  *
  * An attack order follows a route toward where the side last saw the target
  * until within `standoff` × the unit's weapon range against it, then halts
@@ -28,7 +40,8 @@ import { crawlSpeedKph, landMobility, unitSpeedKphAt } from "../terrain/speed";
  * Events: `routeBlocked` (an order starts whose destination cannot be reached),
  * `orderCompleted` (with `remaining`: orders still queued; `blocked`: it ended
  * at the closest reachable point rather than the destination; and for an attack
- * order `outcome`: "destroyed", "lost" or "noWeapons"), `fuelLow` and `fuelOut`
+ * order `outcome`: "destroyed", "lost" (also when the target went aboard a
+ * ship) or "noWeapons"), `fuelLow` and `fuelOut`
  * (its fuel fell below the supply model's low level, or ran out).
  */
 export const movement: System = (world, ctx) => {
@@ -63,6 +76,12 @@ function moveUnit(world: WorldState, ctx: SimContext, unit: UnitState, reach: { 
       // Attack orders never end by arriving: the unit waits at the end of its route for the target to come into range.
       break;
     }
+    if (order.kind === "layMines" || order.kind === "land" || order.kind === "embark") {
+      if (order.next === 0) startOrder(world, ctx, unit, order);
+      advance(ctx, unit, order, budget, reach);
+      // Ends once its mines are laid (in the `mines` system), or its troops are ashore or it is aboard (`amphibious`).
+      break;
+    }
     if (order.next === 0) startOrder(world, ctx, unit, order);
     budget = advance(ctx, unit, order, budget, reach);
     if (order.next < order.path.length) break;
@@ -79,7 +98,7 @@ function moveUnit(world: WorldState, ctx: SimContext, unit: UnitState, reach: { 
  */
 function attackOutcome(world: WorldState, ctx: SimContext, unit: UnitState, order: AttackOrder): "destroyed" | "lost" | "noWeapons" | null {
   const target = world.units.find((u) => u.id === order.target);
-  if (!target) return "destroyed";
+  if (!target) return shipCarrying(world, order.target) ? "lost" : "destroyed";
   const contact = world.contacts[unit.side].find((c) => c.unit === order.target);
   if (!contact) return "lost";
   const rangeM = attackRangeM(ctx, unit, target);
@@ -98,15 +117,23 @@ function attackOutcome(world: WorldState, ctx: SimContext, unit: UnitState, orde
 
 function startOrder(world: WorldState, ctx: SimContext, unit: UnitState, order: Order): void {
   // A move order's route was planned from where the order was expected to start: replan if the unit is
-  // somewhere else. An attack order (re)starts toward where the target was last seen: always replan.
+  // somewhere else, or if it crosses a minefield found since. An attack order (re)starts toward where the
+  // target was last seen, an embark order toward where the ship will be: always replan.
   const start = order.path[0]!;
-  if (order.kind === "attack" || start.lon !== unit.position.lon || start.lat !== unit.position.lat) {
-    const plan = planRoute(ctx, unit, unit.position, order.to);
+  const avoid = minefieldsToAvoid(world, unit);
+  if (
+    order.kind === "attack" ||
+    order.kind === "embark" ||
+    start.lon !== unit.position.lon ||
+    start.lat !== unit.position.lat ||
+    avoid.some((a) => routeCrosses(unit, order, a))
+  ) {
+    const plan = planRoute(ctx, unit, unit.position, order.to, avoid);
     order.path = plan.path;
     order.blocked = plan.blocked;
   }
   order.next = 1;
-  if (order.blocked) emit(world, "routeBlocked", { unit: unit.id, order: order.id });
+  if (order.blocked && order.kind !== "land" && order.kind !== "embark") emit(world, "routeBlocked", { unit: unit.id, order: order.id });
 }
 
 /**
@@ -148,16 +175,17 @@ function advance(ctx: SimContext, unit: UnitState, order: Order, budget: number,
 }
 
 /**
- * Rate for the next stretch: that of the cell the unit is in. On ground it
- * cannot normally cross (e.g. a corner of a lake cut by a straight segment)
- * it uses the rate of the cell it is heading for, or else its slowest rate.
+ * Rate for the next stretch: that of the cell the unit is in. On a cell it
+ * cannot normally cross (e.g. a corner of a lake, or for a ship a corner of
+ * a headland, cut by a straight segment) it uses the rate of the cell it is
+ * heading for, or else its crawl rate (`unitCrawlKph`).
  */
 function marchRateKph(ctx: SimContext, unit: UnitState, target: GeoPoint): number {
   const here = unitSpeedKphAt(ctx, unit, unit.position);
   if (here > 0) return here;
   const there = unitSpeedKphAt(ctx, unit, target);
   if (there > 0) return there;
-  return Math.min(crawlSpeedKph(ctx.movement[landMobility(unit)]), unit.maxSpeedKph);
+  return unitCrawlKph(ctx, unit);
 }
 
 function copy(p: GeoPoint): GeoPoint {

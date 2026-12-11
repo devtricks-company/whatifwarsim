@@ -21,6 +21,9 @@ export interface SimEvent {
 export type MobilityClass = "tracked" | "wheeled" | "foot";
 export const MOBILITY_CLASSES: readonly MobilityClass[] = ["tracked", "wheeled", "foot"];
 
+/** How a unit moves: over land by a mobility class (see MovementTable), or by sea: on water only, at its own speed. */
+export type Mobility = MobilityClass | "sea";
+
 /** Land-cover classes of the baked grid that have their own off-road speed. */
 export type TerrainKey = "open" | "rough" | "forest" | "urban" | "wetland";
 export const TERRAIN_KEYS: readonly TerrainKey[] = ["open", "rough", "forest", "urban", "wetland"];
@@ -49,6 +52,7 @@ export type TargetClass =
   | "rotary-wing"
   | "uav"
   | "missile"
+  | "mine"
   | "small-boat"
   | "surface-ship"
   | "submarine";
@@ -63,6 +67,7 @@ export const TARGET_CLASSES: readonly TargetClass[] = [
   "rotary-wing",
   "uav",
   "missile",
+  "mine",
   "small-boat",
   "surface-ship",
   "submarine",
@@ -101,6 +106,24 @@ export interface DetectionModel {
   targetHeightM: number;
 }
 
+/** How the missiles of a weapon that fires missiles in flight fly (anti-ship and cruise missiles). */
+export interface MissileSpec {
+  /** Flight speed, m/s. */
+  speedMps: number;
+  /** Height it flies at above the ground or the sea, metres: what a sight line to it has to clear. */
+  heightM: number;
+  /** How easy it is to detect. */
+  signature: Signature;
+  /** Missiles each platform fires together at one target. */
+  salvo: number;
+}
+
+/** How the mines of a mine weapon work once laid (naval mines). */
+export interface MineSpec {
+  /** Width of the lane in which a passing ship sets a mine off, metres: twice the reach of its fuze to either side. */
+  dangerWidthM: number;
+}
+
 /** One weapon type, as plain numbers (from the data package's Weapon record). */
 export interface WeaponSpec {
   name: string;
@@ -114,6 +137,19 @@ export interface WeaponSpec {
   indirect: boolean;
   /** Weight of one shot as `ratePerMin` counts them, kg: what resupply hauls for it. 0 if unknown (resupplied for nothing). */
   roundKg: number;
+  /**
+   * Set for a weapon whose shots fly to the target as missiles in flight
+   * (`WorldState.missiles`): they are fired in salvos, take time to arrive and
+   * can be shot down on the way. Unset: shots land at once.
+   */
+  missile?: MissileSpec;
+  /**
+   * Set for mines: they are never fired, only laid by ships (a `layMines`
+   * order) into minefields (`WorldState.minefields`) that enemy ships set off
+   * as they pass. Their ranges and rate of fire do not apply in combat; the
+   * rate of fire is how many each mount lays per minute.
+   */
+  mine?: MineSpec;
 }
 
 /** Weapon types by id. */
@@ -157,6 +193,21 @@ export interface AirModel {
   airborneFireShare: number;
   /** Share of a ground weapon's rate of fire against aircraft that becomes aimed shots. */
   airDefenseShare: number;
+}
+
+/** How ships fight, as plain numbers (from the data package's NavalModel). */
+export interface NavalModel {
+  /** Share of a ship's weapons' rate of fire that becomes aimed shots at ships, boats and targets ashore (at aircraft, `airDefenseShare` applies). */
+  fireShare: number;
+  /** Kill-chance factor when a ship fires under way (in place of the combat model's `movingFireFactor`). */
+  movingFireFactor: number;
+  /** Mines laid at one point are spread evenly over a circle of this radius, metres. */
+  minefieldRadiusM: number;
+  /**
+   * Landing ships put troops ashore on, and take them aboard from, land within
+   * this distance (their landing craft and boats ferry them), metres.
+   */
+  shoreRangeM: number;
 }
 
 /** How land units are kept supplied, as plain numbers (from the data package's SupplyModel). */
@@ -233,7 +284,9 @@ export interface SimContext {
   combat: CombatModel;
   /** How flights are run. */
   air: AirModel;
-  /** How land units are resupplied. */
+  /** How ships fight. */
+  naval: NavalModel;
+  /** How land units and ships are resupplied. */
   supply: SupplyModel;
   /** How the computer plays a side. */
   ai: AiModel;
@@ -298,11 +351,97 @@ export interface PatrolOrder {
 }
 
 /**
- * Orders. Land units take move and attack orders and follow routes over the
- * terrain. Aircraft take attack orders (a strike on a ground unit, or an
- * intercept of an enemy flight) and patrol orders, and fly straight lines.
+ * Ships only: sail to a point and lay mines there, at the weapon's rate, into
+ * a new minefield centred where it starts laying, until it has none left.
  */
-export type Order = MoveOrder | AttackOrder | PatrolOrder;
+export interface LayMinesOrder {
+  kind: "layMines";
+  id: string;
+  /** Where to lay them. */
+  to: GeoPoint;
+  path: GeoPoint[];
+  blocked: boolean;
+  next: number;
+  /** The minefield it is laying, from the first mine on; null until then. */
+  field: string | null;
+  /** Share of a mine laid toward the next one (mines go into the field whole). */
+  carry: number;
+}
+
+/**
+ * Carriers with troops aboard only. A landing ship sails to the water nearest
+ * a point and puts the units aboard ashore there, one after another at its
+ * landing rate; each then moves on to the point. A transport helicopter
+ * flight flies to the point (on land) and sets them down on it. Ends once
+ * none are left aboard.
+ */
+export interface LandOrder {
+  kind: "land";
+  id: string;
+  /** Where the troops are to go: normally a point on land; a ship's route ends on the water nearest it. */
+  to: GeoPoint;
+  path: GeoPoint[];
+  blocked: boolean;
+  next: number;
+  /** Where the troops come ashore: the land within the naval model's `shoreRangeM` of the ship nearest `to` (for helicopters, `to` itself). Null until it arrives. */
+  beach: GeoPoint | null;
+  /** Tonnes landed toward the next unit (units go ashore whole). */
+  carry: number;
+  /** Units it has put ashore. */
+  landed: number;
+}
+
+/**
+ * Land units only: go to a friendly landing ship and board it. The route
+ * leads to where the ship will be once its orders are done (on the water: to
+ * the closest point on land), and the unit boards once within the naval
+ * model's `shoreRangeM` of the ship while the ship is at a halt, at the
+ * ship's landing rate. Always a unit's last order.
+ */
+export interface EmbarkOrder {
+  kind: "embark";
+  id: string;
+  /** The landing ship's id. */
+  ship: string;
+  /** Where the route leads: where the ship was to be when the route was last planned. */
+  to: GeoPoint;
+  path: GeoPoint[];
+  blocked: boolean;
+  next: number;
+  /** Tonnes of it taken aboard so far. */
+  carry: number;
+}
+
+/**
+ * Transport helicopter flights only: fly to a friendly land unit and take it
+ * aboard. The flight follows the unit, and the unit boards once the flight is
+ * over it (within the naval model's `shoreRangeM`), at the flight's landing
+ * rate; it then leaves the world's unit list, its orders cleared. Ends once
+ * it is aboard, or without it when it is gone or there is no room for it.
+ */
+export interface PickupOrder {
+  kind: "pickup";
+  id: string;
+  /** The land unit's id. */
+  troops: string;
+  /** Where the flight is heading: where the unit was last tick. */
+  to: GeoPoint;
+  path: GeoPoint[];
+  blocked: boolean;
+  next: number;
+  /** Tonnes of it taken aboard so far. */
+  carry: number;
+}
+
+/**
+ * Orders. Land units take move and attack orders and follow routes over the
+ * terrain, and embark on landing ships; ships take the same orders, lay
+ * mines and land troops, and follow routes over the water. Aircraft take
+ * attack orders (a strike on a ground unit or a ship, or an intercept of an
+ * enemy flight) and patrol orders, and fly straight lines; transport
+ * helicopters also pick troops up and land them.
+ */
+export type Order = MoveOrder | AttackOrder | PatrolOrder | LayMinesOrder | LandOrder | EmbarkOrder | PickupOrder;
 
 /** One kind of weapon on a platform. */
 export interface WeaponMount {
@@ -334,6 +473,14 @@ export interface ElementState {
   fuelT?: number;
   /** Supplies each platform carries for others when full (a truck's payload, a depot site's storage), tonnes. */
   cargoT?: number;
+  /** Mine countermeasures vessels: mines each platform clears per hour in a minefield it is in. Omitted: none. */
+  sweepPerHour?: number;
+  /** Land platforms: weight of each, tonnes: what a landing ship has to lift. Omitted: it cannot embark. */
+  weightT?: number;
+  /** Landing ships: tonnes of land units (troops and vehicles) each platform carries. Omitted: none. */
+  liftT?: number;
+  /** Landing ships: tonnes of land units each platform puts ashore, or takes aboard, per hour. */
+  landingTPerHour?: number;
 }
 
 /** A target a unit is engaging: one of its weapons had it in reach in the latest combat round (whether or not a shot came off). */
@@ -371,15 +518,19 @@ export interface FlightState {
   returnReason: ReturnReason | null;
   /** While turning around: when it is ready to fly again, simulated seconds since H-hour. */
   readyAt: number;
+  /** Height above the ground it flies at, metres (helicopters fly low); null: the air model's `cruiseAltitudeM`. */
+  altitudeM: number | null;
 }
 
 /** A flight as given to `createWorld`: it starts on the ground at its base, fuelled and armed. */
-export type FlightSpec = Pick<FlightState, "base" | "cruiseKph" | "enduranceSeconds">;
+export type FlightSpec = Pick<FlightState, "base" | "cruiseKph" | "enduranceSeconds"> & Partial<Pick<FlightState, "altitudeM">>;
 
 /**
- * A unit: an aggregate of platforms. A land unit moves over the terrain; an
- * aircraft unit (a flight, with `flight` set) flies from its base; a fixed
- * installation (no mobility class and no flight, e.g. a supply depot) never moves.
+ * A unit: an aggregate of platforms. A land unit moves over the terrain; a
+ * ship unit (`mobility` "sea": one ship or a group sailing together) moves
+ * over the water; an aircraft unit (a flight, with `flight` set) flies from
+ * its base; a fixed installation (no mobility and no flight, e.g. a supply
+ * depot or a naval base) never moves.
  */
 export interface UnitState {
   id: string;
@@ -387,10 +538,19 @@ export interface UnitState {
   name: string;
   /** Where it is; for a flight on the ground, its base. */
   position: GeoPoint;
-  /** How it moves over the ground; null for aircraft and fixed installations. */
-  mobility: MobilityClass | null;
-  /** Top speed of the unit's slowest vehicle (or soldiers), km/h. Caps every march rate. */
+  /** How it moves: over the ground by its mobility class, or by sea; null for aircraft and fixed installations. */
+  mobility: Mobility | null;
+  /**
+   * Top speed of the unit's slowest vehicle (or soldiers), km/h. Caps every march rate.
+   * A ship unit sails at this speed: its slowest ship's cruise speed.
+   */
   maxSpeedKph: number;
+  /**
+   * Ships: height of its main radar above the waterline (its tallest ship), metres. Its sensors look from there, and
+   * it is also how high the unit shows over the horizon. Null for everything else: the detection model's observer and
+   * target heights apply (and the cruise altitude in the air).
+   */
+  heightM: number | null;
   /** What it counts as for enemy sensors: its most visible platforms. */
   targetClass: TargetClass;
   signature: Signature;
@@ -409,7 +569,10 @@ export interface UnitState {
   flight: FlightState | null;
   /** Distance it can drive on full tanks (its shortest-legged vehicle), km; null when it burns no fuel moving. */
   fuelRangeKm: number | null;
-  /** Share of full tanks left, 0–1; null when it burns no fuel (on foot, installations; a flight's fuel is in `flight`). */
+  /**
+   * Share of full tanks left, 0–1; null when it burns no fuel (on foot, installations; ships, whose range far exceeds
+   * a theater; a flight's fuel is in `flight`).
+   */
   fuel: number | null;
   /** Supplies carried for others, tonnes (a supply unit or depot); null for units that carry none. */
   cargo: number | null;
@@ -425,20 +588,80 @@ export interface UnitState {
    * mark, so a unit kept going on a trickle of supplies reports it only once.
    */
   shortages: Record<string, "low" | "out">;
+  /**
+   * Landing ships: the land units aboard, in the order they boarded (and will
+   * land). They are out of the world's unit list while aboard, so they neither
+   * see, are seen, fight nor take supplies, and share the ship's fate.
+   */
+  embarked: UnitState[];
 }
 
 /**
  * A unit as given to `createWorld`: orders are added afterwards with commands,
  * it starts unsuppressed, a flight starts ready at its base, and weapons with
- * a load, fuel tanks and cargo start full.
+ * a load, fuel tanks and cargo start full. A landing ship may start with
+ * land units aboard (`embarked`).
  */
 export type UnitSpec = Omit<
   UnitState,
-  "orders" | "suppression" | "broken" | "firing" | "flight" | "fuelRangeKm" | "fuel" | "cargo" | "resupplying" | "shortages"
+  "orders" | "suppression" | "broken" | "firing" | "flight" | "fuelRangeKm" | "fuel" | "cargo" | "resupplying" | "shortages" | "heightM" | "embarked"
 > & {
   flight?: FlightSpec | null;
   fuelRangeKm?: number | null;
+  heightM?: number | null;
+  embarked?: UnitSpec[];
 };
+
+/**
+ * A salvo of missiles in flight, fired together by one unit at one enemy
+ * unit. It homes on the target's position and enemy defences shoot at it on
+ * the way; the missiles left when it arrives each get one try at the target.
+ */
+export interface MissileState {
+  /** Unique within the world (`m1`, `m2`, …). */
+  id: string;
+  /** The side that fired it. */
+  side: SideId;
+  /** Weapon id in `SimContext.weapons`. */
+  weapon: string;
+  /** The unit that fired it. */
+  shooter: string;
+  /** The enemy unit it flies at. */
+  target: string;
+  position: GeoPoint;
+  /** Missiles fired in the salvo. */
+  fired: number;
+  /** Missiles still flying. */
+  count: number;
+  /** Distance flown, metres: it falls short once past its weapon's maximum range. */
+  flownM: number;
+  /** The other side had it on a sensor in the latest tick. */
+  spotted: boolean;
+}
+
+/**
+ * Mines laid by one side, spread evenly over a circle. Enemy ships moving
+ * through it may set them off; mine countermeasures vessels clear them.
+ */
+export interface MinefieldState {
+  /** Unique within the world (`f1`, `f2`, …). */
+  id: string;
+  /** The side that laid it. Its own ships know the safe lanes and never set its mines off. */
+  side: SideId;
+  /** Weapon id of its mines in `SimContext.weapons`. */
+  weapon: string;
+  /** Centre. */
+  position: GeoPoint;
+  radiusM: number;
+  /** Mines left. */
+  mines: number;
+  /** Mines laid in it in all. */
+  laid: number;
+  /** The other side knows where it is: one of its ships set a mine off, or found the field. */
+  discovered: boolean;
+  /** Share of a mine its sweepers have cleared toward the next one. */
+  swept: number;
+}
 
 /** Complete simulation state. Must stay JSON-serialisable. */
 export interface WorldState {
@@ -450,9 +673,17 @@ export interface WorldState {
   tickSeconds: number;
   rng: RngState;
   units: UnitState[];
+  /** Salvos of missiles in flight, in the order they were fired. */
+  missiles: MissileState[];
+  /** Minefields, in the order they were laid. */
+  minefields: MinefieldState[];
   events: SimEvent[];
   /** Number of the next order id to hand out. */
   nextOrderId: number;
+  /** Number of the next missile salvo id to hand out. */
+  nextMissileId: number;
+  /** Number of the next minefield id to hand out. */
+  nextMinefieldId: number;
   /** Each side's picture of the enemy (fog of war), in the order the units were first seen. */
   contacts: Record<SideId, Contact[]>;
   /** The computer's state for each side it plays; null for a side the player commands. */

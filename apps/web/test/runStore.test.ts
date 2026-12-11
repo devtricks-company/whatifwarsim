@@ -5,7 +5,7 @@ import { mergePaths, rememberUnits, tallyLosses } from "../src/state/runStore";
 
 const p = (lon: number) => ({ lon, lat: 0 });
 const unit = (orders: { id: string; next?: number }[]) => ({
-  orders: orders.map((o) => ({ id: o.id, kind: "move" as const, target: null, engaged: false, onStation: false, to: p(9), blocked: false, next: o.next ?? 0 })),
+  orders: orders.map((o) => ({ id: o.id, kind: "move" as const, target: null, engaged: false, onStation: false, laying: false, landing: false, ship: null, troops: null, boarding: false, to: p(9), blocked: false, next: o.next ?? 0 })),
 });
 
 describe("route bookkeeping in the UI", () => {
@@ -75,11 +75,76 @@ describe("event log wording", () => {
     expect(describeEvent(ev("losses", { unit: "d", lost: { tank: 2, ifv: 1 }, by: ["a"] }), name, { platformName: (id) => id.toUpperCase() })).toBe("Unit d lost 2 × TANK, 1 × IFV");
     expect(describeEvent(ev("unitBroken", { unit: "d" }), name)).toBe("Unit d is no longer combat effective");
     expect(describeEvent(ev("unitDestroyed", { unit: "d" }), name)).toBe("Unit d destroyed");
+    const about = { missile: "m1", unit: "a", target: "d" };
+    const weaponName = (id: string) => (id === "asm" ? "Anti-ship missile" : id);
+    expect(describeEvent(ev("missilesLaunched", { ...about, weapon: "asm", count: 8 }), name, { weaponName })).toBe("Unit a fired 8 × Anti-ship missile at Unit d");
+    expect(describeEvent(ev("missilesSpotted", { ...about, side: "defender", count: 8 }), name)).toBe("Defender spotted 8 missiles flying at Unit d");
+    expect(describeEvent(ev("missilesShotDown", { ...about, count: 3, left: 5, by: ["d", "s"] }), name)).toBe(
+      "Unit d, Unit s shot down 3 missiles flying at Unit d (5 still flying)",
+    );
+    expect(describeEvent(ev("missilesShotDown", { ...about, count: 1, left: 0, by: ["d"] }), name)).toBe("Unit d shot down 1 missile flying at Unit d");
+    expect(describeEvent(ev("missilesArrived", { ...about, count: 2, hits: 1 }), name)).toBe("2 missiles reached Unit d: 1 hit");
+    expect(describeEvent(ev("missilesArrived", { ...about, count: 1, hits: 0 }), name)).toBe("1 missile reached Unit d: it missed");
+    expect(describeEvent(ev("missilesLost", { ...about, count: 4, reason: "target" }), name)).toBe("4 missiles fired by Unit a lost their target");
+    expect(describeEvent(ev("missilesLost", { ...about, count: 1, reason: "range" }), name)).toBe(
+      "1 missile fired by Unit a ran out of fuel before reaching Unit d",
+    );
     expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "a", orders: [{ kind: "attack", target: "d" }] } }), name)).toBe(
       "Unit a ordered to attack Unit d",
     );
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, outcome: "destroyed" }), name)).toBe("Unit a: its target was destroyed");
     expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 0, outcome: "lost" }), name)).toBe("Unit a lost track of its target");
+  });
+
+  it("describes mines", () => {
+    expect(describeEvent(ev("command", { command: { kind: "setOrders", unit: "a", orders: [{ kind: "layMines", to: p(1) }] } }), name)).toBe(
+      "Unit a ordered to lay mines",
+    );
+    expect(describeEvent(ev("orderCompleted", { unit: "a", remaining: 1, outcome: "laid", field: "f1", count: 24 }), name)).toBe("Unit a laid 24 mines");
+    expect(describeEvent(ev("mineStrike", { unit: "s", field: "f1", hits: 1, lost: 1 }), name)).toBe("Unit s set off 1 mine: 1 ship lost");
+    expect(describeEvent(ev("mineStrike", { unit: "s", field: "f1", hits: 2, lost: 0 }), name)).toBe("Unit s set off 2 mines: no ship lost");
+    expect(describeEvent(ev("minefieldFound", { field: "f1", side: "attacker", by: "s", how: "strike" }), name)).toBe(
+      "Attacker now knows of the minefield Unit s ran into",
+    );
+    expect(describeEvent(ev("minefieldFound", { field: "f1", side: "attacker", by: "m", how: "sensor" }), name)).toBe("Unit m found an enemy minefield");
+    expect(describeEvent(ev("minefieldFound", { field: "f1", side: "attacker", by: "m", how: "sweeper" }), name)).toBe(
+      "Unit m sailed into an enemy minefield",
+    );
+    expect(describeEvent(ev("rerouted", { unit: "s", order: "o1", field: "f1" }), name)).toBe("Unit s changes course to keep clear of a minefield");
+    expect(describeEvent(ev("minesSwept", { field: "f1", units: ["m"], count: 1, left: 23 }), name)).toBe("Unit m cleared 1 mine (23 left)");
+    expect(describeEvent(ev("minefieldCleared", { field: "f1", side: "defender", discovered: true }), name)).toBe("Defender minefield cleared");
+  });
+
+  it("describes landings and boardings", () => {
+    const setOrders = (orders: unknown[]) => ev("command", { command: { kind: "setOrders", unit: "s", orders } });
+    expect(describeEvent(setOrders([{ kind: "land", to: p(1) }]), name)).toBe("Unit s ordered to land its troops");
+    expect(describeEvent(setOrders([{ kind: "embark", ship: "l" }]), name)).toBe("Unit s ordered to embark on Unit l");
+    const done = (outcome: string, extra: Record<string, unknown> = {}) => describeEvent(ev("orderCompleted", { unit: "s", remaining: 0, blocked: true, outcome, ...extra }), name);
+    expect(done("landed", { count: 2 })).toBe("Unit s has put all its troops ashore");
+    expect(done("nothingAboard")).toBe("Unit s reached the beach with no troops left aboard");
+    expect(done("noBeach")).toBe("Unit s found no shore in reach to land on: its troops stay aboard");
+    expect(done("embarked", { ship: "l" })).toBe("Unit s is aboard Unit l");
+    expect(done("shipGone", { ship: "l" })).toBe("Unit s cannot embark: Unit l is gone");
+    expect(done("noRoom", { ship: "l" })).toBe("Unit s cannot embark: no room left aboard Unit l");
+    expect(done("outOfReach", { ship: "l" })).toBe("Unit s cannot get close enough to Unit l to embark");
+    expect(describeEvent(ev("unitLanded", { unit: "m", ship: "l", at: p(1) }), name)).toBe("Unit m came ashore from Unit l");
+    expect(describeEvent(ev("losses", { unit: "m", lost: { tank: 4 }, by: ["c"], aboard: "l" }), name)).toBe("Unit m lost 4 × tank aboard Unit l");
+    expect(describeEvent(ev("unitDestroyed", { unit: "m", aboard: "l" }), name)).toBe("Unit m went down with Unit l");
+    // Helicopters set troops down.
+    const helos = { isFlight: (id: unknown) => id === "h" };
+    expect(describeEvent(ev("unitLanded", { unit: "m", ship: "h", at: p(1) }), name, helos)).toBe("Unit m was set down by Unit h");
+    expect(describeEvent(ev("orderCompleted", { unit: "h", remaining: 0, outcome: "landed", count: 1 }), name, helos)).toBe("Unit h has set all its troops down");
+    expect(describeEvent(ev("orderCompleted", { unit: "h", remaining: 0, outcome: "nothingAboard", count: 0 }), name, helos)).toBe(
+      "Unit h reached the landing zone with no troops left aboard",
+    );
+    expect(describeEvent(ev("orderCompleted", { unit: "h", remaining: 1, outcome: "pickedUp", troops: "m" }), name)).toBe("Unit h picked up Unit m");
+    expect(describeEvent(ev("orderCompleted", { unit: "h", remaining: 0, outcome: "troopsGone", troops: "m" }), name)).toBe(
+      "Unit h cannot pick up Unit m: it is gone",
+    );
+    expect(describeEvent(ev("orderCompleted", { unit: "h", remaining: 0, outcome: "noRoom", troops: "m" }), name)).toBe("Unit h has no room left for Unit m");
+    expect(
+      describeEvent(ev("command", { command: { kind: "setOrders", unit: "h", orders: [{ kind: "pickup", troops: "m" }, { kind: "land", to: p(2) }] } }), name),
+    ).toBe("Unit h ordered to pick up Unit m");
   });
 
   it("describes flights coming and going", () => {
@@ -110,6 +175,8 @@ describe("event log wording", () => {
     expect(ai("engage", "a")).toBe("Unit d moves out to engage Unit a");
     expect(ai("resupply", "x")).toBe("Unit d sent to resupply Unit x");
     expect(ai("reload", "dep")).toBe("Unit d heads to Unit dep to reload");
+    expect(ai("rearm", "base")).toBe("Unit d heads to Unit base to rearm");
+    expect(ai("sweep")).toBe("Unit d sent to clear an enemy minefield");
     expect(ai("return")).toBe("Unit d returns to its position");
     expect(ai("patrol")).toBe("Unit d sent on patrol");
   });

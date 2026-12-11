@@ -30,3 +30,24 @@ export function interpolateGreatCircle(a: GeoPoint, b: GeoPoint, f: number): Geo
   const z = wa * Math.sin(lat1) + wb * Math.sin(lat2);
   return { lon: toDeg(Math.atan2(y, x)), lat: toDeg(Math.atan2(z, Math.sqrt(x * x + y * y))) };
 }
+
+/**
+ * Shortest distance from `p` to the segment from `a` to `b`, metres, on a
+ * flat projection centred on `p`: close enough over the few tens of
+ * kilometres of a theater.
+ */
+export function distanceToSegmentM(p: GeoPoint, a: GeoPoint, b: GeoPoint): number {
+  const k = Math.cos(toRad(p.lat));
+  const mPerDeg = (EARTH_RADIUS_M * Math.PI) / 180;
+  const ax = (a.lon - p.lon) * k * mPerDeg;
+  const ay = (a.lat - p.lat) * mPerDeg;
+  const bx = (b.lon - p.lon) * k * mPerDeg;
+  const by = (b.lat - p.lat) * mPerDeg;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 > 0 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / len2)) : 0;
+  const x = ax + t * dx;
+  const y = ay + t * dy;
+  return Math.sqrt(x * x + y * y);
+}

@@ -1,5 +1,20 @@
 import { cellCenter, cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo/grid";
-import type { AiModel, AirModel, SupplyModel, CombatModel, DetectionModel, ElementState, GeoPoint, MovementTable, SensorSpec, SimContext, UnitSpec, UnitState, WeaponTable } from "../src";
+import type {
+  AiModel,
+  AirModel,
+  SupplyModel,
+  CombatModel,
+  DetectionModel,
+  ElementState,
+  GeoPoint,
+  MovementTable,
+  NavalModel,
+  SensorSpec,
+  SimContext,
+  UnitSpec,
+  UnitState,
+  WeaponTable,
+} from "../src";
 
 /** Round numbers: 36 km/h = 10 m/s, 18 = 5 m/s, 7.2 = 2 m/s, 3.6 = 1 m/s. */
 export const TEST_TABLE: MovementTable = {
@@ -29,7 +44,44 @@ export const TEST_WEAPONS: WeaponTable = {
   aam: { name: "AAM", minRangeM: 1000, maxRangeM: 40000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false, roundKg: 10 },
   bomb: { name: "Bomb", minRangeM: 0, maxRangeM: 10000, ratePerMin: 4, pk: { "heavy-armor": 0.5, "light-armor": 0.5 }, indirect: false, roundKg: 10 },
   sam: { name: "SAM", minRangeM: 2000, maxRangeM: 30000, ratePerMin: 4, pk: { "fixed-wing": 0.5 }, indirect: false, roundKg: 10 },
+  naval: { name: "Naval gun", minRangeM: 0, maxRangeM: 15000, ratePerMin: 4, pk: { "surface-ship": 0.1, "heavy-armor": 0.1 }, indirect: false, roundKg: 10 },
+  // 250 m/s: 1250 m per 5 s tick. Two missiles per ship in a salvo.
+  asm: {
+    name: "Anti-ship missile",
+    minRangeM: 2000,
+    maxRangeM: 100000,
+    ratePerMin: 1,
+    pk: { "surface-ship": 0.5 },
+    indirect: false,
+    roundKg: 100,
+    missile: { speedMps: 250, heightM: 5, signature: "low", salvo: 2 },
+  },
+  // One shot a second, every one of them a kill: a salvo in its band is shot down at once.
+  interceptor: { name: "Interceptor", minRangeM: 2000, maxRangeM: 20000, ratePerMin: 60, pk: { missile: 1 }, indirect: false, roundKg: 10 },
+  // Six a minute per mount: half a mine per 5 s tick. Every mine set off sinks the ship.
+  mine: {
+    name: "Mine",
+    minRangeM: 0,
+    maxRangeM: 1,
+    ratePerMin: 6,
+    pk: { "surface-ship": 1, "small-boat": 1 },
+    indirect: false,
+    roundKg: 500,
+    mine: { dangerWidthM: 100 },
+  },
 };
+
+/** Round numbers: half of a ship's rate of fire is aimed, and under way it hits half as often. */
+export const TEST_NAVAL: NavalModel = { fireShare: 0.5, movingFireFactor: 0.5, minefieldRadiusM: 1000, shoreRangeM: 1000 };
+
+/** 2 km mine-hunting sonar: finds minefields, sees nothing else. */
+export const MINE_SONAR: SensorSpec = { name: "mine sonar", rangeM: 2000, detects: ["mine"], lineOfSight: false };
+
+/** 60 km air search radar that sees aircraft and missiles (36 km against a low-signature missile). */
+export const MISSILE_RADAR: SensorSpec = { name: "air radar", rangeM: 60000, detects: ["fixed-wing", "missile"], lineOfSight: true };
+
+/** 60 km surface search radar that sees ships. */
+export const SURFACE_RADAR: SensorSpec = { name: "surface radar", rangeM: 60000, detects: ["surface-ship"], lineOfSight: true };
 
 /** Round numbers: 1 km supply range, a minute per handover, full in an hour, low at 25 %. */
 export const TEST_SUPPLY: SupplyModel = {
@@ -106,6 +158,54 @@ export function strikers(count: number): ElementState {
   return { platform: "striker", name: "Striker", targetClass: "fixed-wing", count, initial: count, weapons: [{ weapon: "bomb", count: 1, load: 2 }] };
 }
 
+/** `count` frigates with one naval gun each. */
+export function frigates(count: number): ElementState {
+  return { platform: "frigate", name: "Frigate", targetClass: "surface-ship", count, initial: count, weapons: [{ weapon: "naval", count: 1 }] };
+}
+
+/** `count` missile ships: each with four anti-ship missiles (one in each launcher) and nothing else. */
+export function missileShips(count: number): ElementState {
+  return { platform: "missile-ship", name: "Missile ship", targetClass: "surface-ship", count, initial: count, weapons: [{ weapon: "asm", count: 4, load: 1 }] };
+}
+
+/** `count` minelayers, each with two mine rails of `load` mines (one mine per tick each, both rails together). */
+export function minelayers(count: number, load = 12): ElementState {
+  return { platform: "minelayer", name: "Minelayer", targetClass: "surface-ship", count, initial: count, weapons: [{ weapon: "mine", count: 2, load }] };
+}
+
+/** `count` mine countermeasures vessels, each clearing 72 mines an hour (one every 10 ticks). */
+export function sweepers(count: number): ElementState {
+  return { platform: "sweeper", name: "Minesweeper", targetClass: "small-boat", count, initial: count, weapons: [], sweepPerHour: 72 };
+}
+
+/** `count` landing ships, each lifting 300 t of troops and landing (or taking aboard) 720 t an hour: a tonne a tick. */
+export function landingShips(count: number): ElementState {
+  return { platform: "lst", name: "Landing ship", targetClass: "surface-ship", count, initial: count, weapons: [], liftT: 300, landingTPerHour: 720 };
+}
+
+/** `count` tanks of 50 t each (one gun each). */
+export function heavyTanks(count: number): ElementState {
+  return { ...tanks(count), weightT: 50 };
+}
+
+/** A ship unit: 36 km/h (10 m/s), a 25 m mast. */
+export function shipUnit(id: string, position: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {
+  return {
+    id,
+    side: "attacker",
+    name: id,
+    position,
+    mobility: "sea",
+    maxSpeedKph: 36,
+    heightM: 25,
+    targetClass: "surface-ship",
+    signature: "high",
+    sensors: [],
+    elements: [],
+    ...extra,
+  };
+}
+
 /** `count` SAM launchers (ammunition not counted, as for every land weapon). */
 export function sams(count: number): ElementState {
   return { platform: "launcher", name: "Launcher", targetClass: "light-armor", count, initial: count, weapons: [{ weapon: "sam", count: 1 }] };
@@ -127,6 +227,28 @@ export function airUnit(id: string, base: GeoPoint, extra: Partial<UnitSpec> = {
     flight: { base, cruiseKph: 720, enduranceSeconds: 3600 },
     ...extra,
   };
+}
+
+/** `count` transport helicopters, each lifting 4 t and setting down (or taking aboard) 240 t an hour: three of them a tonne a tick. */
+export function helicopters(count: number): ElementState {
+  return { platform: "helo", name: "Transport helicopter", targetClass: "rotary-wing", count, initial: count, weapons: [], liftT: 4, landingTPerHour: 240 };
+}
+
+/** `count` infantry squads of 2 t each (one MG each): light enough for a helicopter. */
+export function riflemen(count: number): ElementState {
+  return { ...squads(count), weightT: 2 };
+}
+
+/** A flight of three transport helicopters at `base`: 180 km/h (250 m a tick), 50 m above the ground, two hours on full tanks. */
+export function heloUnit(id: string, base: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {
+  return airUnit(id, base, {
+    maxSpeedKph: 300,
+    targetClass: "rotary-wing",
+    signature: "medium",
+    elements: [helicopters(3)],
+    flight: { base, cruiseKph: 180, enduranceSeconds: 7200, altitudeM: 50 },
+    ...extra,
+  });
 }
 
 /** A point `xKm` east and `yKm` north of 0°, 0° (on the equator, so both are true kilometres). */
@@ -167,8 +289,9 @@ export function ctxWith(
   air: AirModel = TEST_AIR,
   supply: SupplyModel = TEST_SUPPLY,
   ai: AiModel = TEST_AI,
+  naval: NavalModel = TEST_NAVAL,
 ): SimContext {
-  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat, air, supply, ai };
+  return { grid, movement: TEST_TABLE, detection, weapons: TEST_WEAPONS, combat, air, naval, supply, ai };
 }
 
 export function at(grid: TheaterGrid, col: number, row: number): GeoPoint {
@@ -198,7 +321,21 @@ export function samplePath(path: readonly GeoPoint[], stepsPerSegment = 200): Ge
 
 /** A land unit as it is inside a world: no orders, unsuppressed. */
 export function live(spec: UnitSpec): UnitState {
-  return { ...spec, orders: [], suppression: 0, broken: false, firing: [], flight: null, fuelRangeKm: null, fuel: null, cargo: null, resupplying: null, shortages: {} };
+  return {
+    ...spec,
+    heightM: spec.heightM ?? null,
+    orders: [],
+    suppression: 0,
+    broken: false,
+    firing: [],
+    flight: null,
+    fuelRangeKm: null,
+    fuel: null,
+    cargo: null,
+    resupplying: null,
+    shortages: {},
+    embarked: [],
+  };
 }
 
 export function landUnit(id: string, position: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {

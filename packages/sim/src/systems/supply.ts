@@ -1,11 +1,12 @@
 import { distanceM } from "../core/geo";
 import type { SimContext, System, UnitState, WorldState } from "../core/types";
 import { emit } from "../core/world";
+import { isShip } from "../naval/status";
 import { cargoCapacityT, fuelCapacityT, fullRounds, inCombat, isFixed, isShort, reportShortages } from "../supply/levels";
 import { isMoving } from "./combat";
 
 /**
- * Resupply of land units, every `intervalSeconds`.
+ * Resupply of land units and ships, every `intervalSeconds`.
  *
  * Supply sources are a side's units that carry cargo (supply units and depots)
  * with some left, that are not broken and not on the move. A land unit at a
@@ -15,7 +16,9 @@ import { isMoving } from "./combat";
  * `refillPerHour` × the interval of each weapon's full load and of the fuel
  * tanks, paid for by weight out of the source's stock: fuel first, then each
  * weapon in turn while the stock lasts. A supply unit at a halt near a depot
- * also reloads its cargo, at the same rate. Flights rearm at their base instead.
+ * also reloads its cargo, at the same rate. A ship at a halt draws only on a
+ * depot (a naval base): supply units cannot reach it. Flights rearm at their
+ * base instead.
  *
  * A unit's `resupplying` names the source it is drawing on; a fight pauses that
  * without clearing it, so a unit fighting on and off is reported once.
@@ -38,7 +41,7 @@ export const supply: System = (world, ctx) => {
 
     let by: UnitState | null = null;
     if (isShort(unit)) {
-      const source = nearestSource(world, ctx, unit, false);
+      const source = nearestSource(world, ctx, unit, isShip(unit));
       if (source && handOver(world, ctx, unit, source, share)) by = source;
     }
     if (needsCargo(unit)) {

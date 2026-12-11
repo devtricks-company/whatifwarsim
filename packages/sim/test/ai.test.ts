@@ -15,7 +15,27 @@ import {
   type UnitState,
   type WorldState,
 } from "../src";
-import { airUnit, ctxWith, fighters, guns, km, landUnit, OPTICS, RADAR, squads, tanks, TEST_AI } from "./helpers";
+import { TerrainClass } from "@whatifsim/geo/grid";
+import {
+  airUnit,
+  at,
+  ctxWith,
+  fighters,
+  guns,
+  heloUnit,
+  km,
+  landUnit,
+  makeGrid,
+  missileShips,
+  OPTICS,
+  RADAR,
+  shipUnit,
+  squads,
+  SURFACE_RADAR,
+  sweepers,
+  tanks,
+  TEST_AI,
+} from "./helpers";
 
 const ctx = ctxWith(null);
 /** Ticks between two reviews (60 s reviews, 5 s ticks). */
@@ -101,6 +121,23 @@ describe("basic defence", () => {
     expect(unitOf(w, "g").position).toEqual(km(0));
   });
 
+  it("keeps a coastal missile battery where it is, firing", () => {
+    const launchers: ElementState = { platform: "launcher", name: "Launcher", targetClass: "soft-vehicle", count: 2, initial: 2, weapons: [{ weapon: "asm", count: 2, load: 1 }] };
+    const w = createWorld({
+      seed: 3,
+      units: [
+        defender("c", km(0), { elements: [launchers, mgTanks(1)], sensors: [SURFACE_RADAR] }),
+        shipUnit("a", km(2.5), { elements: [{ platform: "hulk", name: "Hulk", targetClass: "surface-ship", count: 2, initial: 2, weapons: [] }] }),
+      ],
+    });
+    handOver(w);
+    runTicks(w, SYSTEMS, ctx, 5 * REVIEW);
+    // An enemy ship in its zone that its missiles can hurt: it fires, but is never sent after it.
+    expect(w.events.some((e) => e.type === "missilesLaunched" && e.payload?.unit === "c")).toBe(true);
+    expect(aiOrders(w)).toEqual([]);
+    expect(unitOf(w, "c").position).toEqual(km(0));
+  });
+
   it("breaks off an attack on an enemy that has gone too far from its post, and goes back", () => {
     const w = createWorld({ seed: 1, units: [defender("d", km(0)), landUnit("a", km(5.5), { elements: [targets(4)], targetClass: "infantry" })] });
     handOver(w);
@@ -173,6 +210,18 @@ describe("basic defence", () => {
     expect(aiOrders(w)).toEqual(["resupply s1 d1"]);
   });
 
+  it("leaves transport helicopters at their base: it plans no air assaults", () => {
+    const base = km(-60);
+    const w = createWorld({
+      seed: 1,
+      units: [heloUnit("h", base, { side: "defender" }), airUnit("f", base, { side: "defender", elements: [fighters(2)] }), defender("d", km(0))],
+    });
+    handOver(w);
+    runTicks(w, SYSTEMS, ctx, 3 * REVIEW);
+    expect(aiOrders(w)).toEqual(["patrol f"]);
+    expect(unitOf(w, "h").orders).toEqual([]);
+  });
+
   it("sends idle flights back on patrol over their post", () => {
     const base = km(-60);
     const w = createWorld({ seed: 1, units: [airUnit("f", base, { side: "defender", elements: [fighters(2)], sensors: [RADAR] }), defender("d", km(0))] });
@@ -222,3 +271,72 @@ describe("basic defence", () => {
     expect(hashState(resumed)).toBe(hashState(a));
   });
 });
+
+describe("basic defence at sea", () => {
+  /** A defender ship with four anti-ship missiles, all fired. */
+  const emptyShip = (id: string, position: ReturnType<typeof km>, extra: Partial<UnitSpec> = {}): UnitSpec =>
+    shipUnit(id, position, { side: "defender", elements: [missileShips(1)], ...extra });
+  const fire = (w: WorldState, id: string) => {
+    for (const m of unitOf(w, id).elements[0]!.weapons) m.rounds = 0;
+  };
+
+  it("sends a ship short of ammunition to the nearest harbour, keeps it there until it is full, then sends it back to its post", () => {
+    const w = createWorld({ seed: 1, units: [emptyShip("s", km(0)), depotAt("base", km(8))] });
+    fire(w, "s");
+    handOver(w);
+    runUntil(w, () => aiOrders(w).length === 2);
+    expect(aiOrders(w)).toEqual(["rearm s base", "return s"]);
+    // Full when it is sent back, and not before.
+    expect(unitOf(w, "s").elements[0]!.weapons[0]!.rounds).toBe(4);
+    expect(eventsBefore(w, "resupplied", "command").map((p) => p.unit)).toEqual(["s"]);
+    runUntil(w, () => distanceM(unitOf(w, "s").position, km(0)) < 1);
+  });
+
+  it("sails to a naval base on the coast, not to a nearer depot inland, and pulls broken ships back to it", () => {
+    // Sea in the five westernmost columns; 500 m cells, so the inland depot is 2.5 km from the water and out of the supply range.
+    const grid = makeGrid(20, 20, { terrain: (c) => (c < 5 ? TerrainClass.Water : TerrainClass.Open) });
+    const sea = ctxWith(grid);
+    const w = createWorld({
+      seed: 1,
+      units: [
+        emptyShip("s", at(grid, 3, 2)),
+        emptyShip("b", at(grid, 2, 3)),
+        depotAt("inland", at(grid, 9, 2)),
+        depotAt("naval", at(grid, 5, 15)),
+      ],
+    });
+    fire(w, "s");
+    unitOf(w, "b").broken = true;
+    applyCommand(w, sea, { kind: "setAi", side: "defender", enabled: true });
+    runTicks(w, SYSTEMS, sea, 1);
+    expect(aiOrders(w)).toEqual(["rearm s naval", "withdraw b naval"]);
+    // Both to the water by the base.
+    expect(unitOf(w, "s").orders[0]).toMatchObject({ to: at(grid, 4, 15), blocked: false });
+    expect(unitOf(w, "b").orders[0]).toMatchObject({ to: at(grid, 4, 15), blocked: false });
+    expect(w.ai.defender!.posts.b).toEqual(at(grid, 4, 15));
+  });
+
+  it("sends a minesweeper into an enemy minefield its side has found near its post, and keeps it there until the field is clear", () => {
+    const w = createWorld({
+      seed: 1,
+      units: [shipUnit("m", km(0), { side: "defender", elements: [sweepers(1)] }), shipUnit("far", km(0, 20), { side: "defender", elements: [sweepers(1)] })],
+      minefields: [{ side: "attacker", weapon: "mine", position: km(2.5), radiusM: 1000, mines: 6 }],
+    });
+    handOver(w);
+    runTicks(w, SYSTEMS, ctx, REVIEW);
+    // Not yet found: nothing to do.
+    expect(aiOrders(w)).toEqual([]);
+    w.minefields[0]!.discovered = true;
+    runUntil(w, () => w.minefields.length === 0);
+    // Only the sweeper whose post the field is near; once in the field it stays there, sweeping.
+    expect(aiOrders(w)).toEqual(["sweep m"]);
+    runUntil(w, () => aiOrders(w).length === 2);
+    expect(aiOrders(w)).toEqual(["sweep m", "return m"]);
+  });
+});
+
+/** Payloads of the events of `type` logged before the last event of type `before`. */
+function eventsBefore(w: WorldState, type: string, before: string): Record<string, unknown>[] {
+  const last = w.events.map((e) => e.type).lastIndexOf(before);
+  return w.events.slice(0, last).filter((e) => e.type === type).map((e) => e.payload!);
+}
