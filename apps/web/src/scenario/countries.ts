@@ -218,7 +218,17 @@ const RAW: readonly (readonly [string, string])[] = [
 export const COUNTRIES: readonly Country[] = RAW.map(([code, name]) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name, "en"));
 
 /** Made-up countries with sample inventories (packages/data/countries), to try out forces with; their codes are in ISO's user-assigned range. */
-export const SAMPLE_COUNTRIES: readonly Country[] = INVENTORIES.map((i) => ({ code: i.country, name: i.name }));
+export const SAMPLE_COUNTRIES: readonly Country[] = INVENTORIES.filter((i) => i.generic === true).map((i) => ({ code: i.country, name: i.name }));
+
+/** Real countries with an inventory from public sources (packages/data/countries), by name. */
+export const COUNTRIES_WITH_DATA: readonly Country[] = INVENTORIES.filter((i) => i.generic !== true)
+  .map((i) => ({ code: i.country, name: i.name }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+const WITH_DATA = new Set(COUNTRIES_WITH_DATA.map((c) => c.code));
+
+/** Real countries with no inventory data yet, by name. */
+export const COUNTRIES_WITHOUT_DATA: readonly Country[] = COUNTRIES.filter((c) => !WITH_DATA.has(c.code));
 
 const BY_CODE = new Map([...COUNTRIES, ...SAMPLE_COUNTRIES].map((c) => [c.code, c]));
 

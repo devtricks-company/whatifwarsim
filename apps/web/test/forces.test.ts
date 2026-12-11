@@ -26,8 +26,8 @@ import { cell, coastalGrid } from "./fixtures";
 const unit = (units: readonly ScenarioUnit[], id: string) => units.find((u) => u.id === id)!;
 
 describe("inventories", () => {
-  it("bundles two made-up sample countries", () => {
-    expect(INVENTORIES.map((i) => [i.country, i.name])).toEqual([
+  it("bundles two made-up sample countries first (real ones: realForces.test.ts)", () => {
+    expect(INVENTORIES.slice(0, 2).map((i) => [i.country, i.name])).toEqual([
       ["XSA", "Sample Country A"],
       ["XSB", "Sample Country B"],
     ]);

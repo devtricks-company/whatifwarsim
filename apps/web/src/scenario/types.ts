@@ -1,5 +1,6 @@
 import type { BBox } from "@whatifsim/geo";
 import type { GeoPoint, OrderSpec, PhaseStart, PhaseTask, SideId } from "@whatifsim/sim";
+import type { Assumption } from "../assumptions/overrides";
 
 /** Version of the scenario format: raised whenever a scenario saved earlier would no longer load as it is. */
 export const SCENARIO_FORMAT = 1;
@@ -132,4 +133,6 @@ export interface Scenario {
   zones: Record<SideId, BBox>;
   /** Seed of the run's random numbers. */
   seed: number;
+  /** Numbers from the data this scenario runs with instead of the data's own (see src/assumptions). */
+  assumptions: Assumption[];
 }

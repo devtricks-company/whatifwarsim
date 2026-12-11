@@ -31,7 +31,7 @@ export function isCarrierTemplate(template: string): boolean {
   return (kind === "ship" || kind === "flight") && liftCapacityT(profileOf(template)) > 0;
 }
 
-/** The template's name without the "Generic " the placeholder records start with. */
+/** The template's name without the "Generic " the placeholder records start with ("armoured company", "SAM battery"); a real unit's name as it is ("M1A2 SEPv3 tank company (US Army)"). */
 export function templateLabel(template: string): string {
   const name = unitTemplate(template)?.name ?? template;
   return name.replace(/^Generic /, "");
@@ -183,8 +183,7 @@ export function nextUnitId(units: readonly ScenarioUnit[], side: SideId): string
 
 /** A name for a new unit that no unit has yet: "Attacker armoured company 2". */
 export function newUnitName(units: readonly ScenarioUnit[], side: SideId, template: string): string {
-  const label = templateLabel(template);
-  const base = `${SIDE_ROLE[side]} ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+  const base = `${SIDE_ROLE[side]} ${templateLabel(template)}`;
   const taken = new Set(allUnits(units).map((x) => x.unit.name));
   let n = 1;
   while (taken.has(`${base} ${n}`)) n++;

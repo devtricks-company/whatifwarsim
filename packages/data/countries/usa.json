@@ -1,0 +1,221 @@
+[
+  {
+    "country": "USA",
+    "name": "United States",
+    "asOf": 2026,
+    "entries": [
+      {
+        "platformId": "us-m1a2-sepv3",
+        "count": {
+          "value": 800,
+          "confidence": "low",
+          "source": {
+            "citation": "Army budget, Abrams Upgrade Program procurement quantities (via HigherGov)",
+            "url": "https://www.highergov.com/budget/abrams-upgrade-program-ccdaaba/",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-m2a3-bradley",
+        "count": {
+          "value": 1000,
+          "confidence": "low",
+          "source": {
+            "citation": "Congressional Research Service, IF12094 The Army's XM-30 Mechanized Infantry Combat Vehicle (2025)",
+            "url": "https://www.everycrsreport.com/files/2025-06-16_IF12094_0767235aeb07e1219f83eefbd23ee97033",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-m3a3-bradley",
+        "count": {
+          "value": 450,
+          "confidence": "low",
+          "source": {
+            "citation": "Congressional Research Service, IF12094 The Army's XM-30 Mechanized Infantry Combat Vehicle (2025)",
+            "url": "https://www.everycrsreport.com/files/2025-06-16_IF12094_0767235aeb07e1219f83eefbd23ee97033",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-army-rifle-squad",
+        "count": {
+          "value": 2061,
+          "confidence": "medium",
+          "source": {
+            "citation": "Congressional Research Service, R48606 Army Transformation Initiative (2026)",
+            "url": "https://www.everycrsreport.com/files/2026-05-21_R48606_ff2c97f653f54af9300b11854c9b6865283",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-javelin-team",
+        "count": {
+          "value": 1374,
+          "confidence": "low",
+          "source": {
+            "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+          }
+        }
+      },
+      {
+        "platformId": "us-m109a7",
+        "count": {
+          "value": 400,
+          "confidence": "low",
+          "source": {
+            "citation": "Army budget, Paladin Integrated Management procurement quantities (via HigherGov)",
+            "url": "https://www.highergov.com/budget/paladin-integrated-management-pim-4e8f33a",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-patriot-radar",
+        "count": {
+          "value": 60,
+          "confidence": "medium",
+          "source": {
+            "citation": "Congressional Research Service, IF13299 U.S. Army's Patriot Air and Missile Defense System (2026)",
+            "url": "https://www.everycrsreport.com/files/2026-11-23_IF13299_5eb77b8056a0178761518ece054b6a06e5",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-patriot-launcher",
+        "count": {
+          "value": 360,
+          "confidence": "low",
+          "source": {
+            "citation": "CSIS Missile Threat, Patriot",
+            "url": "https://missilethreat.csis.org/system/patriot/",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-f22a",
+        "count": {
+          "value": 184,
+          "confidence": "medium",
+          "source": {
+            "citation": "Air & Space Forces Magazine, 2026 USAF & USSF Almanac: Equipment",
+            "url": "https://www.airandspaceforces.com/article/2026-usaf-ussf-almanac-equipment/",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-f35a",
+        "count": {
+          "value": 500,
+          "confidence": "medium",
+          "source": {
+            "citation": "Air & Space Forces Magazine, 2026 USAF & USSF Almanac: Equipment",
+            "url": "https://www.airandspaceforces.com/article/2026-usaf-ussf-almanac-equipment/",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-f15e",
+        "count": {
+          "value": 213,
+          "confidence": "medium",
+          "source": {
+            "citation": "Congressional Research Service, IN12692 (2026)",
+            "url": "https://www.everycrsreport.com/files/2026-10-05_IN12692_1360c12b12b8b96672510baff51878dd75",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-ah64e",
+        "count": {
+          "value": 384,
+          "confidence": "high",
+          "source": {
+            "citation": "Congressional Research Service, R49523 U.S. Army Aviation: Background and Issues for Congress (2026)",
+            "url": "https://www.everycrsreport.com/files/2026-11-23_R49523_ada864c6347d73e00656080ddccc930d540",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "us-uh60m",
+        "count": {
+          "value": 786,
+          "confidence": "high",
+          "source": {
+            "citation": "Congressional Research Service, R49523 U.S. Army Aviation: Background and Issues for Congress (2026)",
+            "url": "https://www.everycrsreport.com/files/2026-11-23_R49523_ada864c6347d73e00656080ddccc930d540",
+            "accessed": "2026-12-11"
+          }
+        }
+      }
+    ],
+    "unlimited": [
+      "generic-supply-truck",
+      "generic-supply-depot",
+      "generic-naval-base"
+    ],
+    "sources": [
+      {
+        "citation": "Air & Space Forces Magazine, 2026 USAF & USSF Almanac: Equipment",
+        "url": "https://www.airandspaceforces.com/article/2026-usaf-ussf-almanac-equipment/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Congressional Research Service, R49523 U.S. Army Aviation: Background and Issues for Congress (2026)",
+        "url": "https://www.everycrsreport.com/files/2026-11-23_R49523_ada864c6347d73e00656080ddccc930d540",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Congressional Research Service, IF13299 U.S. Army's Patriot Air and Missile Defense System (2026)",
+        "url": "https://www.everycrsreport.com/files/2026-11-23_IF13299_5eb77b8056a0178761518ece054b6a06e5",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Congressional Research Service, R48606 Army Transformation Initiative (2026)",
+        "url": "https://www.everycrsreport.com/files/2026-05-21_R48606_ff2c97f653f54af9300b11854c9b6865283",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Congressional Research Service, IF12094 The Army's XM-30 Mechanized Infantry Combat Vehicle (2025)",
+        "url": "https://www.everycrsreport.com/files/2025-06-16_IF12094_0767235aeb07e1219f83eefbd23ee97033",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Army budget, Abrams Upgrade Program procurement quantities (via HigherGov)",
+        "url": "https://www.highergov.com/budget/abrams-upgrade-program-ccdaaba/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Army budget, Paladin Integrated Management procurement quantities (via HigherGov)",
+        "url": "https://www.highergov.com/budget/paladin-integrated-management-pim-4e8f33a",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "CSIS Missile Threat, Patriot",
+        "url": "https://missilethreat.csis.org/system/patriot/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Congressional Research Service, IN12692 (2026)",
+        "url": "https://www.everycrsreport.com/files/2026-10-05_IN12692_1360c12b12b8b96672510baff51878dd75",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The Army publishes no count of its tanks, Bradleys or howitzers in service: those are estimates from budget quantities (about 850 SEPv3 tanks and 450 Paladin sets funded through 2024) and from about 150 Bradleys per armored brigade (CRS). Rifle squads are worked out from the active brigades' structure (CRS), Javelin teams as two per rifle platoon. Patriot: 15 active battalions (CRS), taken as four batteries of six launchers. Aircraft are total inventories at 30 September 2025 (Air & Space Forces Magazine); the F-15E count is less the four lost in 2026 (CRS). Helicopters are the Army's fiscal 2026 figures (CRS)."
+  }
+]

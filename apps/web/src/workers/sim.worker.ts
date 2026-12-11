@@ -22,6 +22,7 @@ import {
   type UnitState,
   type WorldState,
 } from "@whatifsim/sim";
+import { startRecording, type Recorder } from "../report/record";
 import { MAX_SPEED, type MissileView, type SimToUi, type UiToSim, type UnitView } from "./protocol";
 
 /** Wall-clock milliseconds between simulation frames. */
@@ -40,6 +41,8 @@ const scope = self as unknown as {
 
 let runId = 0;
 let world: WorldState | null = null;
+/** Records the run for its after-action report, tick by tick. */
+let recorder: Recorder | null = null;
 /** Static inputs for the run: baked terrain, march rates, detection. */
 let ctx: SimContext | null = null;
 let prevPositions = new Map<string, GeoPoint>();
@@ -63,6 +66,7 @@ scope.onmessage = (event) => {
         stop();
         runId = msg.runId;
         world = msg.world;
+        recorder = startRecording(world);
         ctx = { grid: msg.theater, ...msg.rules };
         speed = clampSpeed(msg.speed);
         carrySeconds = 0;
@@ -75,7 +79,14 @@ scope.onmessage = (event) => {
         // Messages are handled between frames, so the command lands before the next tick.
         if (world && ctx) {
           applyCommand(world, ctx, msg.command);
+          recorder?.observe(world);
           post();
+        }
+        break;
+      case "report":
+        if (world && recorder) {
+          recorder.observe(world);
+          scope.postMessage({ type: "report", runId, record: recorder.record });
         }
         break;
       case "play":
@@ -138,6 +149,7 @@ function advance(ticks: number): void {
     const undecided = world.victory !== null && world.victory.outcome === null;
     if (i === ticks - 1) rememberPositions();
     step(world, SYSTEMS, ctx);
+    recorder?.observe(world);
     if (running && undecided && world.victory?.outcome) {
       stop();
       rememberPositions();

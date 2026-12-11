@@ -1,0 +1,977 @@
+[
+  {
+    "id": "irn-t72s",
+    "name": "T-72S",
+    "domain": "land",
+    "category": "tank",
+    "targetClass": "heavy-armor",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 60,
+      "confidence": "high",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 500,
+      "confidence": "high",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 1200,
+      "confidence": "low",
+      "source": {
+        "citation": "Wikipedia, T-72",
+        "url": "https://en.wikipedia.org/wiki/T-72",
+        "accessed": "2026-12-11"
+      }
+    },
+    "mobility": "tracked",
+    "weightT": {
+      "value": 44.5,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 3,
+    "weapons": [
+      {
+        "weaponId": "irn-2a46m",
+        "count": 1,
+        "load": 45
+      },
+      {
+        "weaponId": "irn-nsvt",
+        "count": 1,
+        "load": 30
+      },
+      {
+        "weaponId": "irn-pkt",
+        "count": 1,
+        "load": 200
+      }
+    ],
+    "sensors": [
+      "irn-t72-sights"
+    ],
+    "sources": [
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, T-72",
+        "url": "https://en.wikipedia.org/wiki/T-72",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+        "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, Karrar (tank)",
+        "url": "https://en.wikipedia.org/wiki/Karrar_(tank)",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Iran's main tank, an export T-72A upgraded close to the Russian T-72B, built partly in Iran from kits (DIA lists it as Iran's most capable tank). Speed, road range, weight and armament from the Worldwide Equipment Guide's T-72B entry: 45 main-gun rounds (22 in the autoloader), 300 rounds of 12.7 mm (30 bursts) and 2,000 of 7.62 mm (200 bursts). The fuel figure is Wikipedia's, uncited. Iran's own Karrar is a further-upgraded T-72 (Wikipedia), not modelled separately."
+  },
+  {
+    "id": "irn-bmp2",
+    "name": "BMP-2",
+    "domain": "land",
+    "category": "ifv",
+    "targetClass": "light-armor",
+    "signature": "medium",
+    "maxSpeedKph": {
+      "value": 65,
+      "confidence": "high",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 600,
+      "confidence": "high",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 460,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "mobility": "tracked",
+    "weightT": {
+      "value": 14.3,
+      "confidence": "high",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 3,
+    "weapons": [
+      {
+        "weaponId": "irn-2a42",
+        "count": 1,
+        "load": 100
+      },
+      {
+        "weaponId": "irn-towsan1",
+        "count": 1,
+        "load": 5
+      },
+      {
+        "weaponId": "irn-pkt",
+        "count": 1,
+        "load": 200
+      }
+    ],
+    "sensors": [
+      "irn-bpk42"
+    ],
+    "sources": [
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+        "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Iran's most capable infantry fighting vehicle (DIA), most of them assembled in Iran: a crew of three and seven infantry, a 30 mm cannon with 500 rounds (100 bursts), five Konkurs-type missiles and a coaxial machine gun (Worldwide Equipment Guide). No fuel capacity was found: about 460 L is an estimate. Its thin armour stops machine-gun fire, not cannon fire."
+  },
+  {
+    "id": "irn-infantry-squad",
+    "name": "Iranian infantry squad (10 soldiers)",
+    "domain": "land",
+    "category": "infantry",
+    "targetClass": "infantry",
+    "signature": "low",
+    "maxSpeedKph": {
+      "value": 4,
+      "confidence": "low",
+      "source": {
+        "citation": "HQDA, FM 21-18 Foot Marches (1990)",
+        "url": "https://elon.edu/assets/docs/rotc/FM%2021-18%20Foot%20Marches.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "mobility": "foot",
+    "weightT": {
+      "value": 1.0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 10,
+    "weapons": [
+      {
+        "weaponId": "irn-squad-weapons",
+        "count": 1,
+        "load": 90
+      },
+      {
+        "weaponId": "irn-rpg7",
+        "count": 1,
+        "load": 5
+      }
+    ],
+    "sensors": [
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "HQDA, FM 21-18 Foot Marches (1990)",
+        "url": "https://elon.edu/assets/docs/rotc/FM%2021-18%20Foot%20Marches.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "No open source gives the Iranian Army's or the IRGC's squad: ten soldiers with eight rifles, a PKM and an RPG-7 with five grenades is an estimate. Its march rate is the US Army's 4 km/h by day on roads (FM 21-18), as a stand-in. About 1 t with its kit (an estimate)."
+  },
+  {
+    "id": "irn-m109a1",
+    "name": "M109A1 (and Hoveyzeh)",
+    "domain": "land",
+    "category": "artillery",
+    "targetClass": "light-armor",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 56,
+      "confidence": "medium",
+      "source": {
+        "citation": "Federation of American Scientists, M109 155mm self-propelled howitzer",
+        "url": "https://man.fas.org/dod-101/sys/land/m109.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 349,
+      "confidence": "medium",
+      "source": {
+        "citation": "Federation of American Scientists, M109 155mm self-propelled howitzer",
+        "url": "https://man.fas.org/dod-101/sys/land/m109.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 511,
+      "confidence": "medium",
+      "source": {
+        "citation": "HistoryNet, M109 self-propelled howitzer",
+        "url": "https://www.historynet.com/m109-self-propelled-howitzer.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "mobility": "tracked",
+    "weightT": {
+      "value": 24.07,
+      "confidence": "medium",
+      "source": {
+        "citation": "Army Recognition, Iran presents Hoveyzeh self-propelled howitzer (2014)",
+        "url": "https://www.armyrecognition.com/archives/archives-land-defense/land-defense-2014/iran-21-april-2014-news-004-uk",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 6,
+    "weapons": [
+      {
+        "weaponId": "irn-m185",
+        "count": 1,
+        "load": 28
+      },
+      {
+        "weaponId": "us-m2hb",
+        "count": 1,
+        "load": 50
+      }
+    ],
+    "sensors": [
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "Federation of American Scientists, M109 155mm self-propelled howitzer",
+        "url": "https://man.fas.org/dod-101/sys/land/m109.htm",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "HistoryNet, M109 self-propelled howitzer",
+        "url": "https://www.historynet.com/m109-self-propelled-howitzer.htm",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Army Recognition, Iran presents Hoveyzeh self-propelled howitzer (2014)",
+        "url": "https://www.armyrecognition.com/archives/archives-land-defense/land-defense-2014/iran-21-april-2014-news-004-uk",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+        "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, M109 howitzer",
+        "url": "https://en.wikipedia.org/wiki/M109_howitzer",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "US-built 155 mm self-propelled howitzer bought before 1979, still Iran's most capable (DIA); the Iranian Hoveyzeh is a rebuilt M109A1 with the same gun (Army Recognition). Speed, range and fuel are given for the M109A2, which shares its hull and engine (FAS, HistoryNet); a crew of six and 28 rounds aboard (Wikipedia), and a .50 cal with 500 rounds (50 bursts)."
+  },
+  {
+    "id": "irn-s300-launcher",
+    "name": "S-300PMU2 launcher (5P85SE2)",
+    "domain": "land",
+    "category": "air-defense",
+    "targetClass": "soft-vehicle",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 60,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 650,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 750,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "mobility": "wheeled",
+    "weightT": {
+      "value": 20,
+      "confidence": "low",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 4,
+    "weapons": [
+      {
+        "weaponId": "irn-48n6e2",
+        "count": 1,
+        "load": 4
+      }
+    ],
+    "sensors": [
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "NPO Almaz (Raspletin), Favorit S-300PMU2 surface-to-air missile system (archived)",
+        "url": "https://web.archive.org/web/20060127051724/http://www.raspletin.ru/eng/lists/favorit.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+        "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Critical Threats Project, The consequences of the IDF strikes into Iran (2024)",
+        "url": "https://www.criticalthreats.org/analysis/the-consequences-of-the-idf-strikes-into-iran",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Arms Control Wonk (S. Lair), Whither the Iranian S-300? (2026)",
+        "url": "https://www.armscontrolwonk.com/archive/1221458/whither-the-iranian-s-300/",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "A launcher truck with four missiles in containers, no reloads (NPO Almaz). Speed, range, weight and crew are the earlier S-300PMU launcher's on the same MAZ truck (Worldwide Equipment Guide); fuel is an estimate. It has no radar: the fire unit's 30N6E2 guides its missiles. Russia delivered the system in 2016 (DIA); strikes in 2024 reportedly left all four of Iran's S-300 systems inoperable (Critical Threats), and in 2026 its launchers were seen without their Russian radars (Arms Control Wonk)."
+  },
+  {
+    "id": "irn-s300-radar",
+    "name": "S-300PMU2 engagement radar vehicle (30N6E2)",
+    "domain": "land",
+    "category": "radar",
+    "targetClass": "soft-vehicle",
+    "signature": "very-high",
+    "maxSpeedKph": {
+      "value": 60,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "rangeKm": {
+      "value": 650,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 750,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "mobility": "wheeled",
+    "weightT": {
+      "value": 30,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 4,
+    "weapons": [],
+    "sensors": [
+      "irn-30n6e2"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "NPO Almaz (Raspletin), Favorit S-300PMU2 surface-to-air missile system (archived)",
+        "url": "https://web.archive.org/web/20060127051724/http://www.raspletin.ru/eng/lists/favorit.html",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The S-300PMU2 fire unit's engagement radar on its truck: it finds, tracks and guides missiles for up to twelve launchers (NPO Almaz). A radar that transmits is easy to find, hence its very high signature. Speed, range, fuel, weight and crew are estimates, like the launcher's truck."
+  },
+  {
+    "id": "irn-khordad3-telar",
+    "name": "3rd Khordad launcher with radar (TELAR)",
+    "domain": "land",
+    "category": "air-defense",
+    "targetClass": "soft-vehicle",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 65,
+      "confidence": "low",
+      "source": {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 500,
+      "confidence": "low",
+      "source": {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 400,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "mobility": "wheeled",
+    "weightT": {
+      "value": 25,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 3,
+    "weapons": [
+      {
+        "weaponId": "irn-taer2b",
+        "count": 1,
+        "load": 3
+      }
+    ],
+    "sensors": [
+      "irn-khordad3-radar"
+    ],
+    "sources": [
+      {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+        "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Iranian medium-range air defence system: a 6x6 truck with its own engagement radar and three Taer-2 missiles, leading two launchers without radar (Military-Today, from Iranian claims). Speed and range are approximate there; fuel, weight and crew are estimates."
+  },
+  {
+    "id": "irn-khordad3-tel",
+    "name": "3rd Khordad launcher (TEL)",
+    "domain": "land",
+    "category": "air-defense",
+    "targetClass": "soft-vehicle",
+    "signature": "medium",
+    "maxSpeedKph": {
+      "value": 65,
+      "confidence": "low",
+      "source": {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 500,
+      "confidence": "low",
+      "source": {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 400,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "mobility": "wheeled",
+    "weightT": {
+      "value": 25,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 3,
+    "weapons": [
+      {
+        "weaponId": "irn-taer2b",
+        "count": 1,
+        "load": 3
+      }
+    ],
+    "sensors": [
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "One of the two launchers without radar in a 3rd Khordad battery, each with three Taer-2 missiles, guided by the battery's radar launcher (Military-Today, from Iranian claims). Fuel, weight and crew are estimates."
+  },
+  {
+    "id": "irn-f14a",
+    "name": "F-14A Tomcat (Iran)",
+    "domain": "air",
+    "category": "fighter",
+    "targetClass": "fixed-wing",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 1997,
+      "confidence": "medium",
+      "source": {
+        "citation": "Federation of American Scientists, F-14 Tomcat",
+        "url": "https://man.fas.org/dod-101/sys/ac/f-14.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 765,
+      "confidence": "medium",
+      "source": {
+        "citation": "Federation of American Scientists, F-14 Tomcat",
+        "url": "https://man.fas.org/dod-101/sys/ac/f-14.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 1852,
+      "confidence": "low",
+      "source": {
+        "citation": "Federation of American Scientists, F-14 Tomcat",
+        "url": "https://man.fas.org/dod-101/sys/ac/f-14.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 2,
+    "weapons": [
+      {
+        "weaponId": "irn-aim54a",
+        "count": 1,
+        "load": 4
+      },
+      {
+        "weaponId": "irn-aim7e",
+        "count": 1,
+        "load": 2
+      },
+      {
+        "weaponId": "irn-aim9j",
+        "count": 1,
+        "load": 2
+      }
+    ],
+    "sensors": [
+      "irn-awg9"
+    ],
+    "sources": [
+      {
+        "citation": "Federation of American Scientists, F-14 Tomcat",
+        "url": "https://man.fas.org/dod-101/sys/ac/f-14.htm",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "The War Zone, Iranian F-14 Tomcats meet their doom in Israeli airstrikes (2026)",
+        "url": "https://www.twz.com/air/iranian-f-14-tomcats-meet-their-doom-in-israeli-airstrikes",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Two-seat fighter delivered before 1979 and kept flying without US support. Mach 1.88 top and Mach 0.72 cruise, taken at altitude; the range is twice its 500 nautical mile mission radius (FAS). Four Phoenix, two Sparrow and two Sidewinder missiles is an assumed mixed load. Few remain: at least five were struck in June 2025 and two or three more destroyed in March 2026 (The War Zone)."
+  },
+  {
+    "id": "irn-mig29a",
+    "name": "MiG-29A (Iran)",
+    "domain": "air",
+    "category": "fighter",
+    "targetClass": "fixed-wing",
+    "signature": "medium",
+    "maxSpeedKph": {
+      "value": 2400,
+      "confidence": "high",
+      "source": {
+        "citation": "RAC MiG, MiG-29 product page, MiG-29 version B (archived)",
+        "url": "https://web.archive.org/web/20160518025228/http://migavia.ru/index.php/en/production/the-mig-29-fighters-family/mig-29-mig-29ub-mig-29se?limit=1&start=1",
+        "accessed": "2026-12-11"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 850,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "rangeKm": {
+      "value": 1500,
+      "confidence": "high",
+      "source": {
+        "citation": "RAC MiG, MiG-29 product page, MiG-29 version B (archived)",
+        "url": "https://web.archive.org/web/20160518025228/http://migavia.ru/index.php/en/production/the-mig-29-fighters-family/mig-29-mig-29ub-mig-29se?limit=1&start=1",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 1,
+    "weapons": [
+      {
+        "weaponId": "irn-r27r",
+        "count": 1,
+        "load": 2
+      },
+      {
+        "weaponId": "irn-r73",
+        "count": 1,
+        "load": 4
+      }
+    ],
+    "sensors": [
+      "irn-n019"
+    ],
+    "sources": [
+      {
+        "citation": "RAC MiG, MiG-29 product page, MiG-29 version B (archived)",
+        "url": "https://web.archive.org/web/20160518025228/http://migavia.ru/index.php/en/production/the-mig-29-fighters-family/mig-29-mig-29ub-mig-29se?limit=1&start=1",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+        "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, Mikoyan MiG-29",
+        "url": "https://en.wikipedia.org/wiki/Mikoyan_MiG-29",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Single-seat fighter received from the Soviet Union around 1990 and from Iraqi aircraft flown to Iran in 1991 (DIA). Mach 2.25 at altitude and 1,500 km on internal fuel, with two R-27R and up to six R-73 missiles (RAC MiG); two R-27Rs and four R-73s are modelled. Cruise speed is an estimate."
+  },
+  {
+    "id": "irn-f4e",
+    "name": "F-4E Phantom II (Iran)",
+    "domain": "air",
+    "category": "attack-aircraft",
+    "targetClass": "fixed-wing",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 2306,
+      "confidence": "medium",
+      "source": {
+        "citation": "U.S. Air Force, 163d Attack Wing fact sheet: F-4E Phantom II (archived)",
+        "url": "https://web.archive.org/web/20240413061628/https://www.163atkw.ang.af.mil/About-Us/Fact-Sheets/Display/Article/452913/mcdonnell-douglas-f-4e-phantom-ii/",
+        "accessed": "2026-12-11"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 933,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Air Force, 163d Attack Wing fact sheet: F-4E Phantom II (archived)",
+        "url": "https://web.archive.org/web/20240413061628/https://www.163atkw.ang.af.mil/About-Us/Fact-Sheets/Display/Article/452913/mcdonnell-douglas-f-4e-phantom-ii/",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 1360,
+      "confidence": "low",
+      "source": {
+        "citation": "Wikipedia, McDonnell Douglas F-4 Phantom II",
+        "url": "https://en.wikipedia.org/wiki/McDonnell_Douglas_F-4_Phantom_II",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 2,
+    "weapons": [
+      {
+        "weaponId": "irn-mk82",
+        "count": 1,
+        "load": 6
+      },
+      {
+        "weaponId": "irn-aim7e",
+        "count": 1,
+        "load": 2
+      },
+      {
+        "weaponId": "irn-aim9j",
+        "count": 1,
+        "load": 2
+      }
+    ],
+    "sensors": [
+      "irn-apq120",
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "U.S. Air Force, 163d Attack Wing fact sheet: F-4E Phantom II (archived)",
+        "url": "https://web.archive.org/web/20240413061628/https://www.163atkw.ang.af.mil/About-Us/Fact-Sheets/Display/Article/452913/mcdonnell-douglas-f-4e-phantom-ii/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, McDonnell Douglas F-4 Phantom II",
+        "url": "https://en.wikipedia.org/wiki/McDonnell_Douglas_F-4_Phantom_II",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, McDonnell Douglas F-4 Phantom II",
+        "url": "https://en.wikipedia.org/wiki/McDonnell_Douglas_F-4_Phantom_II",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Two-seat fighter-bomber delivered before 1979, the largest part of Iran's strike force. Top and cruise speed from the U.S. Air Force; the range is twice the 680 km combat range in Wikipedia's specification, read as a radius. Six Mk 82 bombs with two Sparrows and two Sidewinders for self-defence is an assumed load. It has no targeting pod: its crew finds ground targets by eye. Several were destroyed on the ground in March 2026, and some flew after the ceasefire."
+  },
+  {
+    "id": "irn-ah1j",
+    "name": "AH-1J Cobra (Iran)",
+    "domain": "air",
+    "category": "attack-helicopter",
+    "targetClass": "rotary-wing",
+    "signature": "medium",
+    "maxSpeedKph": {
+      "value": 333,
+      "confidence": "medium",
+      "source": {
+        "citation": "U.S. Navy NHHC, National Naval Aviation Museum: AH-1J SeaCobra (archived)",
+        "url": "https://web.archive.org/web/20250202000327/https://www.history.navy.mil/content/history/museums/nnam/explore/collections/aircraft/a/ah-1j-seacobra.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 227,
+      "confidence": "low",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 578,
+      "confidence": "medium",
+      "source": {
+        "citation": "U.S. Navy NHHC, National Naval Aviation Museum: AH-1J SeaCobra (archived)",
+        "url": "https://web.archive.org/web/20250202000327/https://www.history.navy.mil/content/history/museums/nnam/explore/collections/aircraft/a/ah-1j-seacobra.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "flightAltitudeM": {
+      "value": 50,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 2,
+    "weapons": [
+      {
+        "weaponId": "irn-toophan",
+        "count": 1,
+        "load": 8
+      },
+      {
+        "weaponId": "irn-m197",
+        "count": 1,
+        "load": 75
+      }
+    ],
+    "sensors": [
+      "irn-cobra-sight"
+    ],
+    "sources": [
+      {
+        "citation": "U.S. Navy NHHC, National Naval Aviation Museum: AH-1J SeaCobra (archived)",
+        "url": "https://web.archive.org/web/20250202000327/https://www.history.navy.mil/content/history/museums/nnam/explore/collections/aircraft/a/ah-1j-seacobra.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Wikipedia, Bell AH-1 SuperCobra",
+        "url": "https://en.wikipedia.org/wiki/Bell_AH-1_SuperCobra",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, Panha 2091",
+        "url": "https://en.wikipedia.org/wiki/Panha_2091",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Two-seat attack helicopter of Iran's army aviation, bought before 1979 and upgraded in Iran as the Panha 2091 (Wikipedia). Top speed and range are the US Marine Corps AH-1J's (U.S. Navy); its cruise speed is the AH-1F's (Worldwide Equipment Guide). Up to eight Toophan missiles (Wikipedia) and 750 rounds for its 20 mm gun (75 bursts). It flies low, about 50 m above the ground (an estimate)."
+  },
+  {
+    "id": "irn-bell214a",
+    "name": "Bell 214A Isfahan (Iran)",
+    "domain": "air",
+    "category": "transport-helicopter",
+    "targetClass": "rotary-wing",
+    "signature": "medium",
+    "maxSpeedKph": {
+      "value": 280,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 259,
+      "confidence": "medium",
+      "source": {
+        "citation": "Wikipedia, Bell 214",
+        "url": "https://en.wikipedia.org/wiki/Bell_214",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 411,
+      "confidence": "medium",
+      "source": {
+        "citation": "Wikipedia, Bell 214",
+        "url": "https://en.wikipedia.org/wiki/Bell_214",
+        "accessed": "2026-12-11"
+      }
+    },
+    "flightAltitudeM": {
+      "value": 50,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "liftCapacityT": {
+      "value": 1.76,
+      "confidence": "medium",
+      "source": {
+        "citation": "Wikipedia, Bell 214",
+        "url": "https://en.wikipedia.org/wiki/Bell_214",
+        "accessed": "2026-12-11"
+      }
+    },
+    "landingRateTPerHour": {
+      "value": 50,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 2,
+    "weapons": [],
+    "sensors": [
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Wikipedia, Bell 214",
+        "url": "https://en.wikipedia.org/wiki/Bell_214",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Medium transport helicopter built for Iran in the 1970s: 14 troops and 1.76 t of payload, 140 knots cruise and 411 km range (Wikipedia). Its top speed is an estimate, and so is the rate at which troops jump out (about 50 t an hour). No door guns are documented, so none are modelled."
+  }
+]

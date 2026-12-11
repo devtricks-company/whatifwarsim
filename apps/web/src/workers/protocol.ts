@@ -16,6 +16,7 @@ import type {
   VictoryState,
   WorldState,
 } from "@whatifsim/sim";
+import type { RunRecord } from "../report/record";
 
 /** Speed multipliers offered in the UI (simulated seconds per wall-clock second). */
 export const SPEEDS = [1, 10, 60, 300, 900, 3600] as const;
@@ -34,7 +35,9 @@ export type UiToSim =
   | { type: "setSpeed"; speed: number }
   | { type: "stepOnce" }
   /** Applied before the next tick, whether the run is playing or paused. */
-  | { type: "command"; command: Command };
+  | { type: "command"; command: Command }
+  /** Send the run's record so far (for the after-action report). */
+  | { type: "report" };
 
 /** What the UI needs to show one order. Its route arrives separately (`SimSnapshot.paths`). */
 export interface OrderView {
@@ -211,4 +214,8 @@ export interface SimSnapshot {
 }
 
 /** Messages from the simulation worker to the UI. */
-export type SimToUi = { type: "snapshot"; snapshot: SimSnapshot } | { type: "error"; message: string };
+export type SimToUi =
+  | { type: "snapshot"; snapshot: SimSnapshot }
+  /** The run's record as of `record.time`. */
+  | { type: "report"; runId: number; record: RunRecord }
+  | { type: "error"; message: string };

@@ -26,7 +26,7 @@ describe("detection model from the data package", () => {
   it("turns the standard record into plain numbers", () => {
     expect(DETECTION_MODEL.scanSeconds).toBe(30);
     expect(DETECTION_MODEL.memorySeconds).toBe(1800);
-    expect(DETECTION_MODEL.signatureFactor).toEqual({ "very-low": 0.4, low: 0.6, medium: 0.8, high: 1, "very-high": 1.2 });
+    expect(DETECTION_MODEL.signatureFactor).toEqual({ "very-low": 0.15, low: 0.6, medium: 0.8, high: 1, "very-high": 1.2 });
     expect(DETECTION_MODEL.concealment.forest).toBe(0.4);
     expect(DETECTION_MODEL.clutterHeightM).toEqual({ open: 0, rough: 0, forest: 15, urban: 10, wetland: 0 });
   });

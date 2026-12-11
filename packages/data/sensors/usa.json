@@ -1,0 +1,371 @@
+[
+  {
+    "id": "us-abrams-sights",
+    "name": "Abrams gunner's and commander's thermal sights",
+    "kind": "eo-ir",
+    "rangeKm": {
+      "value": 4,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "infantry",
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "rotary-wing",
+      "surface-ship",
+      "small-boat"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The gunner's primary sight and the commander's independent thermal viewer, with which the crew finds its next target while firing at this one (Weapon Systems Handbook). No detection range is published: 4 km is an estimate, past the main gun's 3 km."
+  },
+  {
+    "id": "us-ibas",
+    "name": "Improved Bradley Acquisition Subsystem (IBAS)",
+    "kind": "eo-ir",
+    "rangeKm": {
+      "value": 4,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "infantry",
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "rotary-wing",
+      "surface-ship",
+      "small-boat"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Wikipedia, M2 Bradley",
+        "url": "https://en.wikipedia.org/wiki/M2_Bradley",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The Bradley A3's day and thermal sight with a laser rangefinder, which aims the 25 mm gun and the TOW. No detection range is published: 4 km is an estimate, past the TOW's 3.75 km."
+  },
+  {
+    "id": "us-javelin-clu",
+    "name": "Javelin command launch unit sight",
+    "kind": "eo-ir",
+    "rangeKm": {
+      "value": 3,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "infantry",
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "rotary-wing",
+      "surface-ship",
+      "small-boat"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The Javelin's reusable launch unit doubles as a day and thermal sight for the team. No detection range is published: 3 km is an estimate, past the missile's qualified 2.5 km."
+  },
+  {
+    "id": "us-mpq65",
+    "name": "AN/MPQ-65 Patriot radar",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 100,
+      "confidence": "medium",
+      "source": {
+        "citation": "Congressional Research Service, IF13299 U.S. Army's Patriot Air and Missile Defense System",
+        "url": "https://www.everycrsreport.com/reports/IF13299.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "detects": [
+      "fixed-wing",
+      "rotary-wing",
+      "uav",
+      "missile"
+    ],
+    "sources": [
+      {
+        "citation": "Congressional Research Service, IF13299 U.S. Army's Patriot Air and Missile Defense System",
+        "url": "https://www.everycrsreport.com/reports/IF13299.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The single phased-array radar of a Patriot battery, which searches, tracks and guides the interceptors (Weapon Systems Handbook). CRS gives 'over 100 kilometers', a lower bound; it tracks over 100 targets at once. The Army is replacing it with the LTAMDS radar."
+  },
+  {
+    "id": "us-apg77",
+    "name": "AN/APG-77 radar (F-22)",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 150,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "fixed-wing",
+      "rotary-wing",
+      "uav",
+      "missile"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Air & Space Forces Magazine, F-22 Raptor",
+        "url": "https://www.airandspaceforces.com/weapons/f-22/",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The F-22's active electronically scanned radar, with low-probability-of-intercept modes. No detection range is published: 150 km against a fighter is an estimate."
+  },
+  {
+    "id": "us-apg81",
+    "name": "AN/APG-81 radar (F-35)",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 120,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "fixed-wing",
+      "rotary-wing",
+      "uav",
+      "missile"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Northrop Grumman, AN/APG-81 AESA fire control radar",
+        "url": "https://www.northropgrumman.com/what-we-do/mission-solutions/radars/an-apg-81-active-electronically-scanned-array-aesa-fire-control",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The F-35's active electronically scanned radar, for air and surface search, tracking and mapping (Northrop Grumman). No detection range is published: 120 km against a fighter is an estimate."
+  },
+  {
+    "id": "us-aaq40-eots",
+    "name": "AN/AAQ-40 electro-optical targeting system (F-35)",
+    "kind": "eo-ir",
+    "rangeKm": {
+      "value": 30,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "fortification",
+      "surface-ship",
+      "small-boat"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "U.S. Air Force, F-35A Lightning II fact sheet (on DVIDS, 2017)",
+        "url": "https://www.dvidshub.net/news/printable/229011",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The F-35's internal targeting sensor, which finds, tracks and laser-designates ground targets at long range (U.S. Air Force fact sheet). No range is published: 30 km is an estimate."
+  },
+  {
+    "id": "us-apg82",
+    "name": "AN/APG-82(V)1 radar (F-15E)",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 120,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "fixed-wing",
+      "rotary-wing",
+      "uav",
+      "missile"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Air & Space Forces Magazine, F-15E Strike Eagle",
+        "url": "https://www.airandspaceforces.com/weapons/f-15e/",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The F-15E's active electronically scanned radar, which searches the air and maps the ground at the same time. No detection range is published: 120 km against a fighter is an estimate."
+  },
+  {
+    "id": "us-sniper-pod",
+    "name": "AN/AAQ-33 Sniper targeting pod",
+    "kind": "eo-ir",
+    "rangeKm": {
+      "value": 30,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "fortification",
+      "surface-ship",
+      "small-boat"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Air & Space Forces Magazine, F-15E Strike Eagle",
+        "url": "https://www.airandspaceforces.com/weapons/f-15e/",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "A podded thermal and TV sensor with a laser designator, which finds targets and guides bombs onto them (Air & Space Forces Magazine). No range is published: 30 km is an estimate."
+  },
+  {
+    "id": "us-apg78",
+    "name": "AN/APG-78 Longbow fire control radar",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 16,
+      "confidence": "high",
+      "source": {
+        "citation": "Northrop Grumman, AN/APG-78 Longbow fire control radar",
+        "url": "https://www.northropgrumman.com/what-we-do/mission-solutions/radars/an-apg-78-longbow-fire-control",
+        "accessed": "2026-12-11"
+      }
+    },
+    "detects": [
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "rotary-wing",
+      "fixed-wing",
+      "uav"
+    ],
+    "sources": [
+      {
+        "citation": "Northrop Grumman, AN/APG-78 Longbow fire control radar",
+        "url": "https://www.northropgrumman.com/what-we-do/mission-solutions/radars/an-apg-78-longbow-fire-control",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The radar on the Apache's mast, which finds and classifies vehicles and aircraft while the helicopter stays behind cover. Its latest upgrade doubled its range against ground targets from 8 to 16 km (Northrop Grumman)."
+  },
+  {
+    "id": "us-mtads",
+    "name": "MTADS/PNVS targeting and night vision sight (AH-64E)",
+    "kind": "eo-ir",
+    "rangeKm": {
+      "value": 8,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "infantry",
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "rotary-wing",
+      "surface-ship",
+      "small-boat"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The Apache's nose turret: thermal and TV sights with a laser designator (Weapon Systems Handbook). No range is published: 8 km is an estimate, the Hellfire's reach."
+  }
+]

@@ -17,7 +17,7 @@ supply/           how land units are resupplied                  (SupplyModel)
 ai/               how the computer plays a side                  (AiDoctrine)
 ```
 
-`countries/sample.json` holds two made-up countries (codes `XSA` and `XSB`, from ISO's user-assigned range) for trying out force allocation; they describe no real country. Real, cited inventories come later.
+`countries/sample.json` holds two made-up countries (codes `XSA` and `XSB`, from ISO's user-assigned range) for trying out force allocation; they describe no real country. `usa.json` and `irn.json` in each folder hold the United States' and Iran's land and air forces as of 2026: real equipment, its units and the counts each country owns, each value cited from public sources with its confidence. An inventory's `unlimited` lists support platforms it fields in any number (supply trucks, depots), which public counts leave out.
 
 Each folder holds any number of `*.json` files; each file is a JSON array of records. Ids are lower-case kebab-case and unique within their collection. Country codes are ISO 3166-1 alpha-3 (`USA`, `IRN`, …).
 

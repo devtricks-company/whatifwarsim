@@ -3,6 +3,9 @@ import type { GeoPoint, SideId, SimEvent, TargetClass } from "@whatifsim/sim";
 import { create } from "zustand";
 import { demoSides } from "../scenario/demo";
 import type { ScenarioAirbase, SideSetup } from "../scenario/types";
+import type { RunRecord } from "../report/record";
+import type { Assumption } from "../assumptions/overrides";
+import { BASE_RULES, type RuleSet } from "../run/simRules";
 import { DEFAULT_SPEED, type SimSnapshot, type UnitView } from "../workers/protocol";
 
 /**
@@ -26,6 +29,18 @@ export type LossTally = Record<SideId, Record<string, number>>;
 /** Most events kept for the on-screen log. */
 const LOG_LIMIT = 200;
 
+/** What a run starts with, besides the world: labels for its report and panels, and the rules it was built with. */
+export interface RunStart {
+  sides: Record<SideId, SideSetup>;
+  airbases?: ScenarioAirbase[];
+  /** The scenario's name. */
+  title?: string;
+  /** The numbers the scenario changed from the data. */
+  assumptions?: Assumption[];
+  /** The rules the world was built with (the data's, with those changes). */
+  rules?: RuleSet;
+}
+
 interface RunState {
   /** Id of the current run; snapshots from older runs are ignored. */
   runId: number | null;
@@ -42,6 +57,14 @@ interface RunState {
   sides: Record<SideId, SideSetup>;
   /** The scenario's airbases when the run started, for their names. */
   airbases: ScenarioAirbase[];
+  /** The scenario's name when the run started. */
+  title: string;
+  /** The numbers the scenario changed from the data when the run started. */
+  assumptions: Assumption[];
+  /** The rules the run was built with: the data's, with the scenario's assumptions changed. Handing a side over mid-run uses its doctrines. */
+  rules: RuleSet;
+  /** The run's record as last sent by the worker (see `simClient.requestReport`); null until asked for. */
+  report: RunRecord | null;
   /** Unit whose orders are being shown and edited. */
   selectedUnitId: string | null;
   /** Feedback on the last attempt to give an order (e.g. a point outside the theater, or a rejected attack). */
@@ -55,8 +78,11 @@ interface RunState {
   /** Kept across runs. */
   view: ViewMode;
   error: string | null;
-  beginRun: (runId: number, theater: TheaterGrid | null, sides: Record<SideId, SideSetup>, airbases?: ScenarioAirbase[]) => void;
+  /** A new run: its id, the baked grid, and what it was started with (missing parts: none, and the data's rules). */
+  beginRun: (runId: number, theater: TheaterGrid | null, start: RunStart) => void;
   receiveSnapshot: (snapshot: SimSnapshot) => void;
+  /** The record of run `runId` (ignored if another run has started since). */
+  receiveReport: (runId: number, record: RunRecord) => void;
   selectUnit: (id: string | null) => void;
   setNotice: (notice: string | null) => void;
   setSpeed: (speed: number) => void;
@@ -73,6 +99,10 @@ export const useRunStore = create<RunState>()((set, get) => ({
   theater: null,
   sides: demoSides(),
   airbases: [],
+  title: "",
+  assumptions: [],
+  rules: BASE_RULES,
+  report: null,
   selectedUnitId: null,
   notice: null,
   knownUnits: {},
@@ -80,12 +110,16 @@ export const useRunStore = create<RunState>()((set, get) => ({
   speed: DEFAULT_SPEED,
   view: "all",
   error: null,
-  beginRun: (runId, theater, sides, airbases = []) =>
+  beginRun: (runId, theater, { sides, airbases = [], title = "", assumptions = [], rules = BASE_RULES }) =>
     set({
       runId,
       theater,
       sides,
       airbases,
+      title,
+      assumptions,
+      rules,
+      report: null,
       snapshot: null,
       log: [],
       paths: {},
@@ -116,6 +150,9 @@ export const useRunStore = create<RunState>()((set, get) => ({
       selectedUnitId,
       ...(rejected ? { notice: `Order not given: ${String(rejected.payload?.reason)}.` } : {}),
     });
+  },
+  receiveReport: (runId, report) => {
+    if (runId === get().runId) set({ report });
   },
   selectUnit: (selectedUnitId) => set({ selectedUnitId, notice: null }),
   setNotice: (notice) => set({ notice }),

@@ -1,0 +1,1140 @@
+[
+  {
+    "id": "us-m256",
+    "name": "M256 120 mm smoothbore tank gun",
+    "kind": "tank-gun",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 3,
+      "confidence": "medium",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 4,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 25,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "heavy-armor": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.8,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.85,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.45,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The Abrams' gun, loaded by hand. Its effective range is the 3,000 m FM 3-21.8 gives for the tank's sabot and HEAT rounds; current rounds reach further. A shot is one round: four aimed rounds a minute in a sustained fight (an estimate, about what an autoloader keeps up; a trained loader can load faster). A round weighs about 25 kg with its packing (an estimate for a 120 mm cartridge)."
+  },
+  {
+    "id": "us-m242",
+    "name": "M242 Bushmaster 25 mm chain gun",
+    "kind": "autocannon",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 3,
+      "confidence": "medium",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 6,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 2.7,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "light-armor": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "infantry": {
+        "value": 0.2,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      },
+      {
+        "citation": "Northrop Grumman, M242 25mm Bushmaster chain gun datasheet",
+        "url": "https://cdn.northropgrumman.com/-/media/wp-content/uploads/M242-25mm-Bushmaster-Chain-Gun.pdf?v=1.0.0",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The Bradley's cannon, with dual feed for high-explosive and armour-piercing rounds: 3,000 m effective with HE (2,500 m with sabot) per FM 3-21.8, up to 200 rounds a minute (Northrop Grumman). A shot here is a burst of five rounds, six bursts a minute in a sustained fight (an estimate), about 2.7 kg a burst with links and boxes (an estimate)."
+  },
+  {
+    "id": "us-m240",
+    "name": "M240 7.62 mm machine gun",
+    "kind": "machine-gun",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 1.1,
+      "confidence": "high",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 10,
+      "confidence": "medium",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "roundWeightKg": {
+      "value": 0.3,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The coaxial gun of the Abrams and Bradley (M240C) and the Black Hawk's door gun (M240H). FM 3-21.8 gives 1,100 m against an area from a tripod and a sustained rate of 100 rounds a minute; a shot here is a burst of ten rounds, so ten a minute. A burst weighs about 0.3 kg with links (an estimate)."
+  },
+  {
+    "id": "us-m2hb",
+    "name": "M2 .50 cal heavy machine gun",
+    "kind": "machine-gun",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 1.83,
+      "confidence": "high",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 4,
+      "confidence": "medium",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "roundWeightKg": {
+      "value": 1.4,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.12,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.2,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.02,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.05,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The commander's heavy machine gun on the Abrams, also mounted on other vehicles. FM 3-21.8 gives 1,830 m against an area and a sustained rate of 40 rounds a minute; a shot here is a burst of ten rounds, so four a minute. A burst weighs about 1.4 kg with links (an estimate)."
+  },
+  {
+    "id": "us-tow2b",
+    "name": "BGM-71 TOW 2B anti-tank missile",
+    "kind": "atgm",
+    "minRangeKm": {
+      "value": 0.2,
+      "confidence": "high",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "maxRangeKm": {
+      "value": 3.75,
+      "confidence": "high",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 29.5,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "pk": {
+      "heavy-armor": {
+        "value": 0.7,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.8,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The Bradley's heavy anti-tank missile, fired from its twin launcher. The 2B flies over its target and fires two penetrators down into the roof. 200 m to 3,750 m (FM 3-21.8); 29.5 kg in its case (Weapon Systems Handbook). Two shots a minute (an estimate): the gunner tracks each missile to its target, up to about 20 s, before firing the next."
+  },
+  {
+    "id": "us-javelin",
+    "name": "FGM-148 Javelin anti-tank missile",
+    "kind": "atgm",
+    "minRangeKm": {
+      "value": 0.065,
+      "confidence": "high",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "maxRangeKm": {
+      "value": 2.5,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 1,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 15.1,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "pk": {
+      "heavy-armor": {
+        "value": 0.75,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.8,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Man-portable fire-and-forget anti-tank missile with a top-attack tandem warhead, fired from a reusable command launch unit. Qualified to 2,500 m, demonstrated to 4,000 m (Weapon Systems Handbook); 65 m minimum in direct attack (FM 3-21.8). The 15.1 kg is the missile in its launch tube. One shot a minute (an estimate): the gunner reloads and finds the next target."
+  },
+  {
+    "id": "us-squad-weapons",
+    "name": "US Army rifle squad weapons (M4A1, M249, M320)",
+    "kind": "small-arms",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 0.5,
+      "confidence": "medium",
+      "source": {
+        "citation": "HQDA, TC 3-22.9 Rifle and Carbine (2019)",
+        "url": "https://www.armywriter.com/board/references/TC3-22x9.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 10,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 0.45,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.06,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.03,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "HQDA, TC 3-22.9 Rifle and Carbine (2019)",
+        "url": "https://www.armywriter.com/board/references/TC3-22x9.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      },
+      {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "A rifle squad's weapons fired together: seven M4A1 carbines, two M249 automatic rifles and two M320 grenade launchers (FM 3-21.8's squad). Counted as volleys, on the scale of the generic squad, so that a squad's fire weighs the same in the model whatever its number of rifles: ten volleys a minute, out to the M4A1's 500 m (TC 3-22.9), the reach of most of the squad's fire; its M249s reach 600 m against a point target (FM 3-21.8). The squad carries about 40 kg of ammunition (seven magazines per rifle, belts for the automatic rifles and grenades), so a volley is about 0.45 kg. The M7 and M250 that replace the M4A1 and M249 in close-combat units have no published ranges yet."
+  },
+  {
+    "id": "us-m284",
+    "name": "M284 155 mm howitzer (M109A7)",
+    "kind": "howitzer",
+    "minRangeKm": {
+      "value": 3,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 22,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 1,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "roundWeightKg": {
+      "value": 55,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.06,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.03,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "heavy-armor": {
+        "value": 0.01,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.05,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The 39-calibre cannon of the M109A7. 22 km with standard high explosive such as the M795, 30 km with rocket-assisted rounds (Weapon Systems Handbook); one round a minute sustained, four a minute for the first three minutes. A round with its propelling charge and packing weighs about 55 kg (an estimate: the projectile alone is over 40 kg). The kill chance is per round against one platform of the target unit; most of artillery's effect is suppression."
+  },
+  {
+    "id": "us-pac3-mse",
+    "name": "PAC-3 MSE interceptor (Patriot)",
+    "kind": "sam",
+    "minRangeKm": {
+      "value": 3,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 40,
+      "confidence": "low",
+      "source": {
+        "citation": "Andreas Parsch, Directory of U.S. Military Rockets and Missiles: PAC-3",
+        "url": "https://designation-systems.net/dusrm/app4/pac-3.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 400,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.7,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.7,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "missile": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Andreas Parsch, Directory of U.S. Military Rockets and Missiles: PAC-3",
+        "url": "https://designation-systems.net/dusrm/app4/pac-3.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      },
+      {
+        "citation": "Lockheed Martin, PAC-3 MSE product card (2021)",
+        "url": "https://f35.com/content/dam/lockheed-martin/mfc/pc/pac3-mse/mfc-pac-3-mse-pc.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Congressional Research Service, IF13299 U.S. Army's Patriot Air and Missile Defense System",
+        "url": "https://www.everycrsreport.com/reports/IF13299.html",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Hit-to-kill Patriot interceptor with a two-pulse motor, for ballistic and cruise missiles and aircraft; twelve fit on an M903 launcher (Lockheed Martin). Official Patriot ranges are not released (CRS): 40 km is an outside estimate, and the minimum range, rate and weight (about 400 kg with its canister) are estimates too. Batteries also fire the PAC-2 GEM-T, not modelled here. The missile kill chance is per shot at a missile in flight."
+  },
+  {
+    "id": "us-aim120",
+    "name": "AIM-120 AMRAAM air-to-air missile",
+    "kind": "aam",
+    "minRangeKm": {
+      "value": 1,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 80,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      },
+      {
+        "citation": "Air & Space Forces Magazine, AIM-120 AMRAAM",
+        "url": "https://www.airandspaceforces.com/weapons/aim-120/",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Active-radar medium-range air-to-air missile, the main beyond-visual-range weapon of US fighters. The only range published is a lower bound, '20+ miles' for the AIM-120C (Air & Space Forces Magazine); the AIM-120D flies further. 80 km is an estimate of the range at which a fighter is engaged, not the missile's furthest reach."
+  },
+  {
+    "id": "us-aim9x",
+    "name": "AIM-9X Sidewinder air-to-air missile",
+    "kind": "aam",
+    "minRangeKm": {
+      "value": 0.5,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 16,
+      "confidence": "medium",
+      "source": {
+        "citation": "Air & Space Forces Magazine, AIM-9 Sidewinder",
+        "url": "https://www.airandspaceforces.com/weapons/aim-9",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Air & Space Forces Magazine, AIM-9 Sidewinder",
+        "url": "https://www.airandspaceforces.com/weapons/aim-9",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Infrared-guided short-range air-to-air missile that can be aimed well off the nose, carried for dogfights and self-defence. Range '10+ miles' (Air & Space Forces Magazine), a lower bound."
+  },
+  {
+    "id": "us-gbu31",
+    "name": "GBU-31 JDAM (2,000 lb)",
+    "kind": "bomb",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 24,
+      "confidence": "medium",
+      "source": {
+        "citation": "Air & Space Forces Magazine, GBU-31/32/38 JDAM",
+        "url": "https://www.airandspaceforces.com/weapons/gbu-31-32-38-jdam",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 8,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.25,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.8,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "heavy-armor": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.8,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "fortification": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "surface-ship": {
+        "value": 0.3,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "small-boat": {
+        "value": 0.3,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Air & Space Forces Magazine, GBU-31/32/38 JDAM",
+        "url": "https://www.airandspaceforces.com/weapons/gbu-31-32-38-jdam",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "A GPS/INS guidance kit on a 2,000 lb bomb, for all-weather strikes on fixed targets; released up to about 15 miles (24 km) from the target, depending on height and speed (Air & Space Forces Magazine). Satellite guidance makes it weaker against moving targets than a laser-guided bomb. The rate is how fast one aircraft releases its bombs, so a flight drops its load in a pass or two."
+  },
+  {
+    "id": "us-agm114",
+    "name": "AGM-114R Hellfire II",
+    "kind": "atgm",
+    "minRangeKm": {
+      "value": 0.5,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "maxRangeKm": {
+      "value": 8,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 48.5,
+      "confidence": "medium",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "pk": {
+      "heavy-armor": {
+        "value": 0.7,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.8,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.8,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "small-boat": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "surface-ship": {
+        "value": 0.05,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Laser-guided air-to-ground missile with a multipurpose warhead, the Apache's main anti-armour weapon: 0.5 to 8 km (Weapon Systems Handbook). The AGM-179 JAGM, with a radar seeker as well, is replacing it. Two shots a minute (an estimate): the crew lases each target until its missile hits."
+  },
+  {
+    "id": "us-m230",
+    "name": "M230 30 mm chain gun",
+    "kind": "autocannon",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 4,
+      "confidence": "high",
+      "source": {
+        "citation": "Northrop Grumman, M230 30mm Bushmaster chain gun datasheet",
+        "url": "https://cdn.northropgrumman.com/-/media/wp-content/uploads/M230-30mm-Bushmaster-Chain-Gun.pdf?v=1.0.0",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 6,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "light-armor": {
+        "value": 0.2,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "infantry": {
+        "value": 0.2,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Northrop Grumman, M230 30mm Bushmaster chain gun datasheet",
+        "url": "https://cdn.northropgrumman.com/-/media/wp-content/uploads/M230-30mm-Bushmaster-Chain-Gun.pdf?v=1.0.0",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The Apache's nose gun, slaved to the crew's sights, firing dual-purpose rounds at troops and light vehicles out to 4,000 m (Northrop Grumman). A shot here is a burst of ten rounds, six a minute (an estimate)."
+  }
+]

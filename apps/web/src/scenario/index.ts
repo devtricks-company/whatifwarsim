@@ -7,6 +7,7 @@ export * from "./types";
 export * from "./countries";
 export * from "./placement";
 export * from "./demo";
+export * from "./blank";
 export * from "./buildWorld";
 export * from "./inventory";
 export * from "./zones";
