@@ -203,6 +203,11 @@ export interface NavalModel {
   movingFireFactor: number;
   /** Mines laid at one point are spread evenly over a circle of this radius, metres. */
   minefieldRadiusM: number;
+  /**
+   * Landing ships put troops ashore on, and take them aboard from, land within
+   * this distance (their landing craft and boats ferry them), metres.
+   */
+  shoreRangeM: number;
 }
 
 /** How land units are kept supplied, as plain numbers (from the data package's SupplyModel). */
@@ -364,13 +369,55 @@ export interface LayMinesOrder {
 }
 
 /**
- * Orders. Land units take move and attack orders and follow routes over the
- * terrain; ships take the same orders, and lay mines, and follow routes over
- * the water. Aircraft take attack orders (a strike on a ground unit or a
- * ship, or an intercept of an enemy flight) and patrol orders, and fly
- * straight lines.
+ * Landing ships only: sail to the water nearest a point and put the units
+ * aboard ashore there, one after another at the ship's landing rate; each
+ * then moves on to the point. Ends once none are left aboard.
  */
-export type Order = MoveOrder | AttackOrder | PatrolOrder | LayMinesOrder;
+export interface LandOrder {
+  kind: "land";
+  id: string;
+  /** Where the troops are to go: normally a point on land; the ship's route ends on the water nearest it. */
+  to: GeoPoint;
+  path: GeoPoint[];
+  blocked: boolean;
+  next: number;
+  /** Where the troops come ashore: the land within the naval model's `shoreRangeM` of the ship nearest `to`. Null until it arrives. */
+  beach: GeoPoint | null;
+  /** Tonnes landed toward the next unit (units go ashore whole). */
+  carry: number;
+  /** Units it has put ashore. */
+  landed: number;
+}
+
+/**
+ * Land units only: go to a friendly landing ship and board it. Its route
+ * leads to where the ship will be once its orders are done (on the water: to
+ * the closest point on land); it boards once within the naval model's
+ * `shoreRangeM` of the ship while the ship is at a halt, at the ship's
+ * landing rate. Always a unit's last order.
+ */
+export interface EmbarkOrder {
+  kind: "embark";
+  id: string;
+  /** The landing ship's id. */
+  ship: string;
+  /** Where the route leads: where the ship was to be when the route was last planned. */
+  to: GeoPoint;
+  path: GeoPoint[];
+  blocked: boolean;
+  next: number;
+  /** Tonnes of it taken aboard so far. */
+  carry: number;
+}
+
+/**
+ * Orders. Land units take move and attack orders and follow routes over the
+ * terrain, and embark on landing ships; ships take the same orders, lay
+ * mines and land troops, and follow routes over the water. Aircraft take
+ * attack orders (a strike on a ground unit or a ship, or an intercept of an
+ * enemy flight) and patrol orders, and fly straight lines.
+ */
+export type Order = MoveOrder | AttackOrder | PatrolOrder | LayMinesOrder | LandOrder | EmbarkOrder;
 
 /** One kind of weapon on a platform. */
 export interface WeaponMount {
@@ -404,6 +451,12 @@ export interface ElementState {
   cargoT?: number;
   /** Mine countermeasures vessels: mines each platform clears per hour in a minefield it is in. Omitted: none. */
   sweepPerHour?: number;
+  /** Land platforms: weight of each, tonnes: what a landing ship has to lift. Omitted: it cannot embark. */
+  weightT?: number;
+  /** Landing ships: tonnes of land units (troops and vehicles) each platform carries. Omitted: none. */
+  liftT?: number;
+  /** Landing ships: tonnes of land units each platform puts ashore, or takes aboard, per hour. */
+  landingTPerHour?: number;
 }
 
 /** A target a unit is engaging: one of its weapons had it in reach in the latest combat round (whether or not a shot came off). */
@@ -509,20 +562,28 @@ export interface UnitState {
    * mark, so a unit kept going on a trickle of supplies reports it only once.
    */
   shortages: Record<string, "low" | "out">;
+  /**
+   * Landing ships: the land units aboard, in the order they boarded (and will
+   * land). They are out of the world's unit list while aboard, so they neither
+   * see, are seen, fight nor take supplies, and share the ship's fate.
+   */
+  embarked: UnitState[];
 }
 
 /**
  * A unit as given to `createWorld`: orders are added afterwards with commands,
  * it starts unsuppressed, a flight starts ready at its base, and weapons with
- * a load, fuel tanks and cargo start full.
+ * a load, fuel tanks and cargo start full. A landing ship may start with
+ * land units aboard (`embarked`).
  */
 export type UnitSpec = Omit<
   UnitState,
-  "orders" | "suppression" | "broken" | "firing" | "flight" | "fuelRangeKm" | "fuel" | "cargo" | "resupplying" | "shortages" | "heightM"
+  "orders" | "suppression" | "broken" | "firing" | "flight" | "fuelRangeKm" | "fuel" | "cargo" | "resupplying" | "shortages" | "heightM" | "embarked"
 > & {
   flight?: FlightSpec | null;
   fuelRangeKm?: number | null;
   heightM?: number | null;
+  embarked?: UnitSpec[];
 };
 
 /**

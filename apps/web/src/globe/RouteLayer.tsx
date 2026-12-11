@@ -17,7 +17,7 @@ import { useEffect } from "react";
 import { useRunStore } from "../state/runStore";
 import { atBase } from "../run/flights";
 import { remainingLonLats } from "../run/routes";
-import type { SimSnapshot } from "../workers/protocol";
+import type { OrderView, SimSnapshot } from "../workers/protocol";
 import { getMapMode } from "./createViewer";
 import { displayLonLat, SIDE_COLORS, unitIndex } from "./UnitLayer";
 
@@ -92,16 +92,7 @@ export function RouteLayer({ viewer }: { viewer: Viewer }) {
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
         label: {
-          text:
-            o.kind === "attack"
-              ? `${k + 1} attack`
-              : o.kind === "patrol"
-                ? `${k + 1} patrol`
-                : o.kind === "layMines"
-                  ? `${k + 1} lay mines`
-                  : o.blocked
-                    ? `${k + 1} (closest reachable point)`
-                    : `${k + 1}`,
+          text: routeLabel(o, k),
           font: "11px system-ui, sans-serif",
           fillColor: Color.WHITE,
           outlineColor: Color.BLACK,
@@ -162,4 +153,19 @@ export function lifted(p: GeoPoint, theater: TheaterGrid | null): Cartesian3 {
     if (i >= 0) ground = Math.max(0, theater.elevation[i]!);
   }
   return Cartesian3.fromDegrees(p.lon, p.lat, ground + LIFT_M);
+}
+
+/** What an order's end point is labelled with: its place in the queue, and what happens there. */
+const KIND_LABELS: Partial<Record<OrderView["kind"], string>> = {
+  attack: "attack",
+  patrol: "patrol",
+  layMines: "lay mines",
+  land: "land troops",
+  embark: "embark",
+};
+
+function routeLabel(o: Pick<OrderView, "kind" | "blocked">, k: number): string {
+  const what = KIND_LABELS[o.kind];
+  if (what) return `${k + 1} ${what}`;
+  return o.blocked ? `${k + 1} (closest reachable point)` : `${k + 1}`;
 }

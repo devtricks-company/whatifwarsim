@@ -104,6 +104,7 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
     }
     case "routeBlocked":
     case "orderCompleted":
+    case "unitLanded":
     case "losses":
     case "unitBroken":
     case "tookOff":
@@ -144,8 +145,9 @@ export function eventInView(e: SimEvent, view: ViewMode, sideOf: (unitId: unknow
       // The defender shot or was hit; the side that fired watches its salvo.
       return sideOf(p.unit) === view || sideOf(p.target) === view;
     case "unitDestroyed":
-      // Only units a side was firing at (or that crossed its mines) can be destroyed by it, so it always knows.
-      return true;
+      // Only units a side was firing at (or that crossed its mines) can be destroyed by it, so it always knows; but not
+      // which troops went down with a ship it sank.
+      return p.aboard ? sideOf(p.unit) === view : true;
     default:
       return true;
   }

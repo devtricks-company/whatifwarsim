@@ -37,8 +37,8 @@ export type UiToSim =
 /** What the UI needs to show one order. Its route arrives separately (`SimSnapshot.paths`). */
 export interface OrderView {
   id: string;
-  /** move and attack for land units and ships, layMines for ships; attack and patrol for flights. */
-  kind: "move" | "attack" | "patrol" | "layMines";
+  /** move and attack for land units and ships, embark for land units, layMines and land for ships; attack and patrol for flights. */
+  kind: "move" | "attack" | "patrol" | "layMines" | "land" | "embark";
   /** Attack orders: the enemy unit's id; null for other orders. */
   target: string | null;
   /** Attack orders: in range of the target, halted and firing. */
@@ -47,6 +47,12 @@ export interface OrderView {
   onStation: boolean;
   /** Lay-mines orders: arrived, and laying. */
   laying: boolean;
+  /** Land orders: arrived, and putting troops ashore. */
+  landing: boolean;
+  /** Embark orders: the landing ship's id; null for other orders. */
+  ship: string | null;
+  /** Embark orders: going aboard. */
+  boarding: boolean;
   /** Where the unit was sent (attack orders: where the target was last seen; patrols: the station). */
   to: GeoPoint;
   /** The destination cannot be reached; the route ends at the closest reachable point. */
@@ -82,6 +88,12 @@ export interface UnitView {
   signature: Signature;
   /** Mine countermeasures vessels: mines it clears per hour, all its platforms together; 0 for anything else. */
   sweepPerHour: number;
+  /** Land units: weight, tonnes (what a landing ship has to lift); null if not known, and for anything else. */
+  weightT: number | null;
+  /** Landing ships: tonnes of land units they carry, tonnes aboard, and tonnes they land or take aboard per hour; null for anything else. */
+  lift: { capacityT: number; usedT: number; ratePerHour: number } | null;
+  /** Landing ships: the land units aboard, in the order they will land (at the ship's position). */
+  embarked: UnitView[];
   /** Its sensors, with their range against a large target in the open, metres. */
   sensors: { name: string; rangeM: number }[];
   /** Its platforms by type: still fighting, and at the start. */

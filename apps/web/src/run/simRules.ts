@@ -101,7 +101,12 @@ export function airModelFromRecords(input: unknown, id = STANDARD_RECORD): AirMo
 export function navalModelFromRecords(input: unknown, id = STANDARD_RECORD): NavalModel {
   const r = NavalRecord.array().parse(input).find((d) => d.id === id);
   if (!r) throw new Error(`The data has no naval model "${id}".`);
-  return { fireShare: r.fireShare.value, movingFireFactor: r.movingFireFactor.value, minefieldRadiusM: r.minefieldRadiusKm.value * 1000 };
+  return {
+    fireShare: r.fireShare.value,
+    movingFireFactor: r.movingFireFactor.value,
+    minefieldRadiusM: r.minefieldRadiusKm.value * 1000,
+    shoreRangeM: r.shoreRangeKm.value * 1000,
+  };
 }
 
 /** Weapon kinds that fire over hills at targets other units see. */
@@ -199,6 +204,10 @@ export type PlatformProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targe
   heightM: number | null;
   /** Mine countermeasures vessels: mines it clears per hour; 0 for anything else. */
   sweepPerHour: number;
+  /** Land platforms that move: weight, tonnes; null for anything else. */
+  weightT: number | null;
+  /** Landing ships: tonnes of land units it carries, and tonnes it lands or takes aboard per hour; null for anything else. */
+  lift: { capacityT: number; ratePerHour: number } | null;
 };
 
 export interface PlatformData {
@@ -244,6 +253,8 @@ export function platformProfilesFromRecords(input: PlatformData): Map<string, Pl
       cargoT: p.cargoCapacityT?.value ?? 0,
       heightM: ship ? p.heightM!.value : null,
       sweepPerHour: p.sweepRatePerHour?.value ?? 0,
+      weightT: p.weightT?.value ?? null,
+      lift: p.liftCapacityT && p.landingRateTPerHour ? { capacityT: p.liftCapacityT.value, ratePerHour: p.landingRateTPerHour.value } : null,
     });
   }
   return profiles;
@@ -344,6 +355,11 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
       if (x.p.fuel) e.fuelT = x.p.fuel.tonnes;
       if (x.p.cargoT > 0) e.cargoT = x.p.cargoT;
       if (x.p.sweepPerHour > 0) e.sweepPerHour = x.p.sweepPerHour;
+      if (x.p.weightT !== null) e.weightT = x.p.weightT;
+      if (x.p.lift) {
+        e.liftT = x.p.lift.capacityT;
+        e.landingTPerHour = x.p.lift.ratePerHour;
+      }
       return e;
     }),
   };

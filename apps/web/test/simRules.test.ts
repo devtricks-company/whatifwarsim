@@ -2,6 +2,7 @@ import detectionRecords from "@whatifsim/data/detection/generic.json";
 import navalRecords from "@whatifsim/data/naval/generic.json";
 import platformRecords from "@whatifsim/data/platforms/generic.json";
 import sensorRecords from "@whatifsim/data/sensors/generic.json";
+import { liftCapacityT, unitWeightT } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
 import {
   AI_MODEL,
@@ -86,7 +87,7 @@ describe("weapons and combat model from the data package", () => {
   });
 
   it("turns the standard naval record into plain numbers", () => {
-    expect(NAVAL_MODEL).toEqual({ fireShare: 0.1, movingFireFactor: 0.8, minefieldRadiusM: 1500 });
+    expect(NAVAL_MODEL).toEqual({ fireShare: 0.1, movingFireFactor: 0.8, minefieldRadiusM: 1500, shoreRangeM: 2000 });
     expect(SIM_RULES.naval).toBe(NAVAL_MODEL);
     expect(() => navalModelFromRecords(navalRecords, "other")).toThrow(/other/);
     expect(WEAPONS["generic-naval-gun"]).toMatchObject({ maxRangeM: 16000, indirect: false, roundKg: 12 });
@@ -214,6 +215,19 @@ describe("units from templates", () => {
     expect(mcm.sensors.find((s) => s.detects.includes("mine"))).toMatchObject({ rangeM: 1000, lineOfSight: false });
   });
 
+  it("weighs land units and makes amphibious groups that carry and land them", () => {
+    const group = templateUnit("generic-amphibious-group");
+    expect(group).toMatchObject({ mobility: "sea", maxSpeedKph: 28, targetClass: "surface-ship" });
+    expect(group.elements[0]).toMatchObject({ count: 2, liftT: 600, landingTPerHour: 250 });
+    expect(liftCapacityT(group)).toBe(1200);
+    // A mechanised infantry company (14 IFVs, 9 squads) and a tank platoon fit aboard together.
+    expect(unitWeightT(templateUnit("generic-mech-infantry-company"))).toBeCloseTo(14 * 28 + 9 * 1.2);
+    expect(unitWeightT(templateUnit("generic-tank-platoon"))).toBe(240);
+    // Installations and aircraft have no weight: they never embark.
+    expect(unitWeightT(templateUnit("generic-supply-depot"))).toBeNull();
+    expect(templateUnit("generic-frigate").elements[0]!.liftT).toBeUndefined();
+  });
+
   it("gives each unit its own copy of its weapons, so one unit firing does not empty another", () => {
     const a = templateUnit("generic-armor-company");
     const b = templateUnit("generic-armor-company");
@@ -239,6 +253,8 @@ describe("platform profiles", () => {
       cargoT: 0,
       heightM: null,
       sweepPerHour: 0,
+      weightT: 60,
+      lift: null,
     });
     expect(() => platformProfile("no-such-platform")).toThrow(/no-such-platform/);
   });

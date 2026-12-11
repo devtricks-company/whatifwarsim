@@ -3,6 +3,7 @@ import { attackRangeM } from "../combat/strength";
 import type { AttackOrder, GeoPoint, Order, SimContext, System, UnitState, WorldState } from "../core/types";
 import { emit } from "../core/world";
 import { isFixed, reportShortages } from "../supply/levels";
+import { shipCarrying } from "../naval/amphibious";
 import { minefieldsToAvoid, routeCrosses } from "../naval/mines";
 import { planRoute } from "../terrain/route";
 import { unitCrawlKph, unitSpeedKphAt } from "../terrain/speed";
@@ -17,7 +18,13 @@ import { unitCrawlKph, unitSpeedKphAt } from "../terrain/speed";
  * next order in the queue.
  *
  * A lay-mines order follows its route like a move order, then waits at its
- * end: the `mines` system lays the mines there and ends the order.
+ * end: the `mines` system lays the mines there and ends the order. So do a
+ * landing ship's land order and a land unit's embark order: the
+ * `amphibious` system puts the troops ashore or takes the unit aboard, and
+ * ends them. An embark order's route is always planned afresh when it
+ * (re)starts, as the ship may have moved on. Their routes end short of
+ * where they lead (the ship at the water's edge, the unit on the shore),
+ * which is expected: no `routeBlocked` for them.
  *
  * An attack order follows a route toward where the side last saw the target
  * until within `standoff` × the unit's weapon range against it, then halts
@@ -33,7 +40,8 @@ import { unitCrawlKph, unitSpeedKphAt } from "../terrain/speed";
  * Events: `routeBlocked` (an order starts whose destination cannot be reached),
  * `orderCompleted` (with `remaining`: orders still queued; `blocked`: it ended
  * at the closest reachable point rather than the destination; and for an attack
- * order `outcome`: "destroyed", "lost" or "noWeapons"), `fuelLow` and `fuelOut`
+ * order `outcome`: "destroyed", "lost" (also when the target went aboard a
+ * ship) or "noWeapons"), `fuelLow` and `fuelOut`
  * (its fuel fell below the supply model's low level, or ran out).
  */
 export const movement: System = (world, ctx) => {
@@ -68,10 +76,10 @@ function moveUnit(world: WorldState, ctx: SimContext, unit: UnitState, reach: { 
       // Attack orders never end by arriving: the unit waits at the end of its route for the target to come into range.
       break;
     }
-    if (order.kind === "layMines") {
+    if (order.kind === "layMines" || order.kind === "land" || order.kind === "embark") {
       if (order.next === 0) startOrder(world, ctx, unit, order);
       advance(ctx, unit, order, budget, reach);
-      // Ends once its mines are laid (in the `mines` system).
+      // Ends once its mines are laid (in the `mines` system), or its troops are ashore or it is aboard (`amphibious`).
       break;
     }
     if (order.next === 0) startOrder(world, ctx, unit, order);
@@ -90,7 +98,7 @@ function moveUnit(world: WorldState, ctx: SimContext, unit: UnitState, reach: { 
  */
 function attackOutcome(world: WorldState, ctx: SimContext, unit: UnitState, order: AttackOrder): "destroyed" | "lost" | "noWeapons" | null {
   const target = world.units.find((u) => u.id === order.target);
-  if (!target) return "destroyed";
+  if (!target) return shipCarrying(world, order.target) ? "lost" : "destroyed";
   const contact = world.contacts[unit.side].find((c) => c.unit === order.target);
   if (!contact) return "lost";
   const rangeM = attackRangeM(ctx, unit, target);
@@ -110,11 +118,12 @@ function attackOutcome(world: WorldState, ctx: SimContext, unit: UnitState, orde
 function startOrder(world: WorldState, ctx: SimContext, unit: UnitState, order: Order): void {
   // A move order's route was planned from where the order was expected to start: replan if the unit is
   // somewhere else, or if it crosses a minefield found since. An attack order (re)starts toward where the
-  // target was last seen: always replan.
+  // target was last seen, an embark order toward where the ship will be: always replan.
   const start = order.path[0]!;
   const avoid = minefieldsToAvoid(world, unit);
   if (
     order.kind === "attack" ||
+    order.kind === "embark" ||
     start.lon !== unit.position.lon ||
     start.lat !== unit.position.lat ||
     avoid.some((a) => routeCrosses(unit, order, a))
@@ -124,7 +133,7 @@ function startOrder(world: WorldState, ctx: SimContext, unit: UnitState, order: 
     order.blocked = plan.blocked;
   }
   order.next = 1;
-  if (order.blocked) emit(world, "routeBlocked", { unit: unit.id, order: order.id });
+  if (order.blocked && order.kind !== "land" && order.kind !== "embark") emit(world, "routeBlocked", { unit: unit.id, order: order.id });
 }
 
 /**

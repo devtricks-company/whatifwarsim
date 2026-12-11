@@ -40,5 +40,12 @@
  * lays a field across the attacker's approach at H-hour; the attacker's mine
  * countermeasures group waits at its base to be sent in to clear it. Ships
  * steer round minefields their side has found.
+ * Slice 5: amphibious landings. Select a landing ship with troops aboard and
+ * right-click a point ashore: it sails to the nearest water and lands them,
+ * one unit after another, and each moves on to the point. Select a land unit
+ * and right-click a friendly landing ship to put it aboard. The panel lists
+ * a ship's troops aboard and a land unit's weight; units aboard are out of
+ * the fight, and go down with the ship. The demo's attacker amphibious group
+ * lands a marine company and a tank platoon at H-hour.
  */
 export {};

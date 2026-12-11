@@ -1,5 +1,5 @@
 import { cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
-import { commandsFromEvents, distanceM, runTicks, SYSTEMS } from "@whatifsim/sim";
+import { commandsFromEvents, distanceM, embarkedWeightT, liftCapacityT, runTicks, SYSTEMS } from "@whatifsim/sim";
 import { describe, expect, it } from "vitest";
 import { createDemoWorld, DEFAULT_DEMO_AREA, highGround, largestSea, nearestLand, nearestOpenWater } from "../src/run/demoScenario";
 import { SIM_RULES } from "../src/run/simRules";
@@ -31,7 +31,8 @@ describe("demo scenario", () => {
   it("places every land unit and every destination on land, and ships on the water, when there is a grid", () => {
     const grid = coastalGrid();
     const world = createDemoWorld({ grid, ...SIM_RULES });
-    expect(world.units).toHaveLength(22);
+    // The landing force's marines and tanks are aboard its ships, not among the units.
+    expect(world.units).toHaveLength(23);
     const bases = world.units.filter((u) => u.id.endsWith("naval-base")).map((u) => u.position);
     const alongside = (p: { lon: number; lat: number }) => bases.some((b) => b.lon === p.lon && b.lat === p.lat);
     for (const u of world.units) {
@@ -41,8 +42,10 @@ describe("demo scenario", () => {
       // A ship may start alongside its naval base, on the quay.
       if (!(ship && alongside(u.position))) expect(onLand(grid, u.position)).toBe(!ship);
       for (const o of u.orders) {
-        expect(onLand(grid, o.to)).toBe(!ship);
-        expect(o.blocked).toBe(false);
+        // A landing ship's troops go ashore; it stops at the water's edge.
+        const ashore = o.kind === "land";
+        expect(onLand(grid, o.to)).toBe(!ship || ashore);
+        expect(o.blocked).toBe(ashore);
       }
     }
   });
@@ -91,6 +94,32 @@ describe("demo scenario", () => {
     expect(laid.payload).toMatchObject({ unit: "d-minelayer", field: "f1", count: 24 });
     expect(laid.time).toBeLessThan(world.events.find((e) => e.type === "missilesLaunched")!.time);
     expect(world.minefields[0]).toMatchObject({ side: "defender", radiusM: 1500, position: at });
+  });
+
+  it("sends the attacker's amphibious group at H-hour to land a marine company and a tank platoon in the middle of the line", () => {
+    const ctx = { grid: coastalGrid(), ...SIM_RULES };
+    const world = createDemoWorld(ctx);
+    const unit = (id: string) => world.units.find((u) => u.id === id)!;
+    const group = unit("a-amphib");
+    expect(group).toMatchObject({ side: "attacker", mobility: "sea", targetClass: "surface-ship" });
+    expect(group.embarked.map((u) => [u.id, u.side, u.position])).toEqual([
+      ["a-marines", "attacker", group.position],
+      ["a-marine-tanks", "attacker", group.position],
+    ]);
+    expect(embarkedWeightT(group)).toBeLessThanOrEqual(liftCapacityT(group));
+    // Beside the attacker's frigates.
+    expect(distanceM(group.position, unit("a-ships").position)).toBeLessThan(5 * ctx.grid.cellSizeM);
+    const order = group.orders[0]!;
+    expect(group.orders.map((o) => o.kind)).toEqual(["land"]);
+    // In front of the gap between the defender's infantry and armour: no further from either than they are from each other.
+    const [infantry, armour] = [unit("d-infantry").position, unit("d-armour").position];
+    expect(Math.max(distanceM(order.to, infantry), distanceM(order.to, armour))).toBeLessThan(distanceM(infantry, armour));
+
+    runTicks(world, SYSTEMS, ctx, (4 * 3600) / world.tickSeconds);
+    const landed = world.events.filter((e) => e.type === "unitLanded").map((e) => e.payload!.unit);
+    expect(landed).toEqual(["a-marines", "a-marine-tanks"]);
+    expect(world.events.find((e) => e.type === "orderCompleted" && e.payload?.unit === "a-amphib")!.payload).toMatchObject({ outcome: "landed", count: 2 });
+    expect(distanceM(unit("a-marines").position, order.to)).toBeLessThan(ctx.grid.cellSizeM);
   });
 
   it("adds fast attack craft ahead of the attacker's frigates and a coastal missile battery by the defender's base", () => {

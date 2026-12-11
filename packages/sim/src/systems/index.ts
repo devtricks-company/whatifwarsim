@@ -1,5 +1,6 @@
 import type { System } from "../core/types";
 import { ai } from "./ai";
+import { amphibious } from "./amphibious";
 import { flight } from "./flight";
 import { movement } from "./movement";
 import { combat } from "./combat";
@@ -34,12 +35,15 @@ import { supply } from "./supply";
  * Slice 4: naval mines (`mines`, right after `movement`): laid by ships, set
  * off by enemy ships under way, found by mine-hunting sonar or a strike,
  * avoided by routes once found, and cleared by mine countermeasures vessels.
+ * Slice 5: amphibious landings (`amphibious`, right after `mines`): land units
+ * embark on landing ships, which carry them out of play and put them ashore
+ * at a beach, one unit after another; they share their ship's losses.
  * The rest arrive in later slices.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [ai, movement, mines, flight, sensors, missiles, combat, supply];
+export const SYSTEMS: readonly System[] = [ai, movement, mines, amphibious, flight, sensors, missiles, combat, supply];
 
-export { ai, combat, flight, mines, missiles, movement, sensors, supply };
+export { ai, amphibious, combat, flight, mines, missiles, movement, sensors, supply };
 export { secondsInBand, seesMissile } from "./missiles";
 export { isMoving } from "./combat";
 export { sightChance } from "./sensors";

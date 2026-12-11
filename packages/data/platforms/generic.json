@@ -10,6 +10,7 @@
     "rangeKm": { "value": 450, "confidence": "unverified" },
     "fuelCapacityL": { "value": 1200, "confidence": "unverified" },
     "mobility": "tracked",
+    "weightT": { "value": 60, "confidence": "unverified" },
     "crew": 4,
     "weapons": [
       { "weaponId": "generic-tank-gun", "count": 1, "load": 40 },
@@ -32,6 +33,7 @@
     "rangeKm": { "value": 500, "confidence": "unverified" },
     "fuelCapacityL": { "value": 600, "confidence": "unverified" },
     "mobility": "tracked",
+    "weightT": { "value": 28, "confidence": "unverified" },
     "crew": 3,
     "weapons": [
       { "weaponId": "generic-autocannon", "count": 1, "load": 130 },
@@ -52,6 +54,7 @@
     "signature": "low",
     "maxSpeedKph": { "value": 5, "confidence": "unverified" },
     "mobility": "foot",
+    "weightT": { "value": 1.2, "confidence": "unverified" },
     "crew": 9,
     "weapons": [{ "weaponId": "generic-small-arms", "count": 1, "load": 90 }],
     "sensors": ["generic-visual"],
@@ -71,6 +74,7 @@
     "rangeKm": { "value": 700, "confidence": "unverified" },
     "fuelCapacityL": { "value": 300, "confidence": "unverified" },
     "mobility": "wheeled",
+    "weightT": { "value": 15, "confidence": "unverified" },
     "crew": 4,
     "weapons": [{ "weaponId": "generic-machine-gun", "count": 1, "load": 500 }],
     "sensors": ["generic-recon-optics"],
@@ -90,6 +94,7 @@
     "rangeKm": { "value": 400, "confidence": "unverified" },
     "fuelCapacityL": { "value": 900, "confidence": "unverified" },
     "mobility": "tracked",
+    "weightT": { "value": 35, "confidence": "unverified" },
     "crew": 5,
     "weapons": [
       { "weaponId": "generic-howitzer", "count": 1, "load": 40 },
@@ -112,6 +117,7 @@
     "rangeKm": { "value": 600, "confidence": "unverified" },
     "fuelCapacityL": { "value": 400, "confidence": "unverified" },
     "mobility": "wheeled",
+    "weightT": { "value": 25, "confidence": "unverified" },
     "crew": 3,
     "weapons": [{ "weaponId": "generic-sam", "count": 1, "load": 4 }],
     "sensors": ["generic-air-search-radar"],
@@ -168,6 +174,7 @@
     "fuelCapacityL": { "value": 300, "confidence": "unverified" },
     "cargoCapacityT": { "value": 10, "confidence": "unverified" },
     "mobility": "wheeled",
+    "weightT": { "value": 20, "confidence": "unverified" },
     "crew": 2,
     "weapons": [],
     "sensors": ["generic-visual"],
@@ -246,6 +253,7 @@
     "rangeKm": { "value": 800, "confidence": "unverified" },
     "fuelCapacityL": { "value": 500, "confidence": "unverified" },
     "mobility": "wheeled",
+    "weightT": { "value": 30, "confidence": "unverified" },
     "crew": 3,
     "weapons": [{ "weaponId": "generic-coastal-anti-ship-missile", "count": 4, "load": 1 }],
     "sensors": ["generic-visual"],
@@ -266,6 +274,7 @@
     "rangeKm": { "value": 800, "confidence": "unverified" },
     "fuelCapacityL": { "value": 400, "confidence": "unverified" },
     "mobility": "wheeled",
+    "weightT": { "value": 20, "confidence": "unverified" },
     "crew": 4,
     "weapons": [],
     "sensors": ["generic-surface-search-radar"],
@@ -335,5 +344,29 @@
     "confidence": "unverified",
     "review": "draft",
     "notes": "A minehunter of about 600 t with a non-magnetic hull: its sonar finds a field, and its remotely operated vehicles destroy the mines one by one. Four an hour is a working rate once a field has been found; it does not set mines off while it works."
+  },
+  {
+    "id": "generic-landing-ship",
+    "name": "Generic landing ship",
+    "domain": "sea",
+    "category": "amphibious-ship",
+    "targetClass": "surface-ship",
+    "signature": "very-high",
+    "maxSpeedKph": { "value": 33, "confidence": "unverified" },
+    "cruiseSpeedKph": { "value": 28, "confidence": "unverified" },
+    "heightM": { "value": 25, "confidence": "unverified" },
+    "liftCapacityT": { "value": 600, "confidence": "unverified" },
+    "landingRateTPerHour": { "value": 250, "confidence": "unverified" },
+    "crew": 100,
+    "weapons": [
+      { "weaponId": "generic-naval-gun", "count": 1, "load": 200 },
+      { "weaponId": "generic-ciws", "count": 1, "load": 40 }
+    ],
+    "sensors": ["generic-surface-search-radar", "generic-air-search-radar"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A landing ship of about 6,000 t that carries a reinforced company: about 600 t of vehicles and troops (ten tanks and a few hundred soldiers, or twenty light armoured vehicles). It puts them ashore with its own landing craft and boats, about 250 t an hour, so a company comes ashore over one to two hours. Top speed about 18 kn. A gun and a close-in weapon for self-defence, with an air-search radar that cues the close-in weapon onto incoming missiles; it relies on escorts for the rest."
   }
 ]

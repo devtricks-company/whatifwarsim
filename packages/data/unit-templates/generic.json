@@ -191,5 +191,16 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-amphibious-group",
+    "name": "Generic amphibious group",
+    "echelon": "task-group",
+    "domain": "sea",
+    "composition": [{ "platformId": "generic-landing-ship", "count": 2 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

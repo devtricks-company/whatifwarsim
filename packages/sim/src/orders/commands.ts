@@ -1,4 +1,5 @@
 import { isFixed } from "../supply/levels";
+import { isLandingShip, liftCapacityT, roomAboardT, shipCarrying, unitWeightT } from "../naval/amphibious";
 import { minefieldsToAvoid, minesAboard } from "../naval/mines";
 import { isShip } from "../naval/status";
 import { attackRangeM } from "../combat/strength";
@@ -26,7 +27,17 @@ export interface LayMinesOrderSpec {
   kind: "layMines";
   to: GeoPoint;
 }
-export type OrderSpec = MoveOrderSpec | AttackOrderSpec | PatrolOrderSpec | LayMinesOrderSpec;
+/** Landing ships with troops aboard only: sail to the water nearest a point, put the troops ashore and send them on to it. */
+export interface LandOrderSpec {
+  kind: "land";
+  to: GeoPoint;
+}
+/** Land units only: go to a friendly landing ship with room for it and board it. Always its last order. */
+export interface EmbarkOrderSpec {
+  kind: "embark";
+  ship: string;
+}
+export type OrderSpec = MoveOrderSpec | AttackOrderSpec | PatrolOrderSpec | LayMinesOrderSpec | LandOrderSpec | EmbarkOrderSpec;
 
 /** Orders for one unit. */
 export type UnitCommand =
@@ -65,9 +76,11 @@ export interface TimedCommand {
  * Apply a command now, i.e. before the next tick. Routes are planned straight
  * away so they can be shown at once, even while the run is paused.
  * Returns false (and logs `commandRejected` with a reason) when the unit is
- * unknown, a position is invalid, the order does not suit the unit (move
- * orders are for land units and ships, patrols for aircraft, laying mines
- * for ships with mines aboard), or an attack cannot be
+ * unknown or aboard a ship, a position is invalid, the order does not suit
+ * the unit (move orders are for land units and ships, patrols for aircraft,
+ * laying mines for ships with mines aboard, landing for landing ships with
+ * troops aboard, embarking for land units, as their last order, on a friendly
+ * landing ship with room for them), or an attack cannot be
  * carried out: the target is unknown, on the same side, not spotted by the
  * unit's side, beyond the unit's weapons (or rounds left), an aircraft that a
  * land unit cannot chase, or the unit is broken. Fixed installations take no orders.
@@ -93,7 +106,7 @@ export function applyCommand(world: WorldState, ctx: SimContext, command: Comman
     return true;
   }
   const unit = world.units.find((u) => u.id === command.unit);
-  const problem = !unit ? `unknown unit "${command.unit}"` : orderProblem(world, ctx, unit, command.orders);
+  const problem = !unit ? unknownUnit(world, command.unit) : (orderAfterEmbark(unit, command) ?? orderProblem(world, ctx, unit, command.orders));
   if (problem || !unit) {
     emit(world, "commandRejected", { command: cloneData(command), reason: problem ?? "unknown unit", ...origin });
     return false;
@@ -104,16 +117,42 @@ export function applyCommand(world: WorldState, ctx: SimContext, command: Comman
   return true;
 }
 
-function planOrder(world: WorldState, ctx: SimContext, unit: UnitState, spec: OrderSpec): Order {
+function unknownUnit(world: WorldState, id: string): string {
+  const ship = shipCarrying(world, id);
+  if (!ship) return `unknown unit "${id}"`;
+  const unit = ship.embarked.find((u) => u.id === id)!;
+  return `${unit.name} is aboard ${ship.name}: order the ship to land it first`;
+}
+
+/** Orders added after an embark order could never be carried out. */
+function orderAfterEmbark(unit: UnitState, command: UnitCommand): string | null {
+  if (command.kind !== "addOrders" || command.orders.length === 0) return null;
+  return unit.orders[unit.orders.length - 1]?.kind === "embark" ? `${unit.name} is to embark: no orders can follow that` : null;
+}
+
+/**
+ * The order the engine makes of a spec (with its id, and its route planned
+ * from where the unit's current orders end); the spec must have passed
+ * `orderProblem`. The engine's own orders (troops sent on from the beach)
+ * are made with it too.
+ */
+export function planOrder(world: WorldState, ctx: SimContext, unit: UnitState, spec: OrderSpec): Order {
   const id = `o${world.nextOrderId++}`;
   const route = (to: GeoPoint) =>
     unit.flight ? { path: [plannedEnd(unit), copy(to)], blocked: false } : planRoute(ctx, unit, plannedEnd(unit), to, minefieldsToAvoid(world, unit));
-  if (spec.kind === "move" || spec.kind === "patrol" || spec.kind === "layMines") {
+  if (spec.kind === "move" || spec.kind === "patrol" || spec.kind === "layMines" || spec.kind === "land") {
     const to = copy(spec.to);
     const plan = route(to);
     if (spec.kind === "patrol") return { kind: "patrol", id, to, path: plan.path, blocked: false, next: 0, onStation: false };
     if (spec.kind === "layMines") return { kind: "layMines", id, to, path: plan.path, blocked: plan.blocked, next: 0, field: null, carry: 0 };
+    if (spec.kind === "land") return { kind: "land", id, to, path: plan.path, blocked: plan.blocked, next: 0, beach: null, carry: 0, landed: 0 };
     return { kind: "move", id, to, path: plan.path, blocked: plan.blocked, next: 0 };
+  }
+  if (spec.kind === "embark") {
+    const ship = world.units.find((u) => u.id === spec.ship)!;
+    const to = plannedEnd(ship);
+    const plan = route(to);
+    return { kind: "embark", id, ship: ship.id, to, path: plan.path, blocked: plan.blocked, next: 0, carry: 0 };
   }
   const to = copy(world.contacts[unit.side].find((c) => c.unit === spec.target)!.position);
   const plan = route(to);
@@ -123,7 +162,27 @@ function planOrder(world: WorldState, ctx: SimContext, unit: UnitState, spec: Or
 /** Why the orders cannot be given to the unit, or null if they can. */
 export function orderProblem(world: WorldState, ctx: SimContext, unit: UnitState, specs: readonly OrderSpec[]): string | null {
   if (specs.length > 0 && isFixed(unit)) return `${unit.name} is a fixed installation and cannot move or attack`;
-  for (const spec of specs) {
+  for (const [i, spec] of specs.entries()) {
+    if (spec?.kind === "land") {
+      if (!isShip(unit) || liftCapacityT(unit) <= 0) return `only landing ships land troops`;
+      if (unit.broken) return `${unit.name} is no longer combat effective`;
+      if (unit.embarked.length === 0) return `${unit.name} has no troops aboard`;
+      if (!isValidPoint(spec.to)) return "an order has an invalid position";
+      continue;
+    }
+    if (spec?.kind === "embark") {
+      if (unit.flight || isShip(unit) || isFixed(unit)) return `only land units embark`;
+      const ship = world.units.find((u) => u.id === spec.ship);
+      if (!ship) return `unknown ship "${spec.ship}"`;
+      if (ship.side !== unit.side) return `${unit.name} can only embark on its own side's ships`;
+      if (!isLandingShip(ship)) return `${ship.name} cannot carry troops`;
+      if (i !== specs.length - 1) return `embarking has to be ${unit.name}'s last order`;
+      const weight = unitWeightT(unit);
+      if (weight === null) return `${unit.name}'s weight is not known, so no ship can lift it`;
+      const room = roomAboardT(ship);
+      if (weight > room) return `${unit.name} (${Math.round(weight)} t) does not fit: ${ship.name} has room for ${Math.round(room)} t`;
+      continue;
+    }
     if (spec?.kind === "layMines") {
       if (!isShip(unit)) return `only ships lay mines`;
       if (unit.broken) return `${unit.name} is no longer combat effective`;

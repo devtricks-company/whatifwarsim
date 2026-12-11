@@ -196,6 +196,7 @@ function SelectedUnit() {
   const missiles = formatMissiles(unit, SIM_RULES.weapons);
   const layer = unit.stores.some((s) => SIM_RULES.weapons[s.weapon]?.mine && s.rounds > 0);
   const minefieldKm = (2 * SIM_RULES.naval.minefieldRadiusM) / 1000;
+  const shoreKm = SIM_RULES.naval.shoreRangeM / 1000;
   const resupply = resupplyText(unit, (id) => (known[id] ? nameInView(view, known[id]) : id));
   const supplyKm = SIM_RULES.supply.rangeM / 1000;
   const targetName = (id: string | null) => {
@@ -241,6 +242,25 @@ function SelectedUnit() {
                 <dd>
                   About {unit.sweepPerHour.toLocaleString("en-US")} mines an hour in an enemy minefield it is in; it never sets one off itself
                 </dd>
+              </>
+            )}
+            {unit.lift && (
+              <>
+                <dt>Troops aboard</dt>
+                <dd>
+                  {tonnes(unit.lift.usedT)} of {tonnes(unit.lift.capacityT)}; it lands them, or takes them aboard, at about {tonnes(unit.lift.ratePerHour)} an hour
+                  {unit.embarked.map((u) => (
+                    <div key={u.id} className="element">
+                      {u.name}: {Math.round(u.strength * 100)}%, {tonnes(u.weightT ?? 0)}
+                    </div>
+                  ))}
+                </dd>
+              </>
+            )}
+            {unit.weightT !== null && (
+              <>
+                <dt>Weight</dt>
+                <dd>{tonnes(unit.weightT)}: what a landing ship has to lift</dd>
               </>
             )}
             {fuel && (
@@ -335,6 +355,16 @@ function SelectedUnit() {
                   Lay mines at <span className="mono">{formatLatLon(o.to)}</span>
                   {k === 0 && o.next > 0 && <span className="order-state"> {o.laying ? "laying" : "under way"}</span>}
                 </>
+              ) : o.kind === "land" ? (
+                <>
+                  Land troops at <span className="mono">{formatLatLon(o.to)}</span>
+                  {k === 0 && o.next > 0 && <span className="order-state"> {o.landing ? "landing" : "under way"}</span>}
+                </>
+              ) : o.kind === "embark" ? (
+                <>
+                  Embark on {o.ship && known[o.ship] ? known[o.ship]!.name : "a landing ship"}
+                  {k === 0 && o.next > 0 && <span className="order-state"> {o.boarding ? "going aboard" : "under way"}</span>}
+                </>
               ) : o.kind === "patrol" ? (
                 <>
                   Patrol over <span className="mono">{formatLatLon(o.to)}</span>
@@ -346,7 +376,10 @@ function SelectedUnit() {
                   {k === 0 && o.next > 0 && <span className="order-state"> under way</span>}
                 </>
               )}
-              {o.blocked && <div className="warning">Cannot be reached: the unit goes to the closest point it can reach.</div>}
+              {/* A landing ship stops at the water's edge, and a unit going aboard on the shore, as they should. */}
+              {o.blocked && o.kind !== "land" && o.kind !== "embark" && (
+                <div className="warning">Cannot be reached: the unit goes to the closest point it can reach.</div>
+              )}
             </li>
           ))}
         </ol>
@@ -393,6 +426,8 @@ function SelectedUnit() {
           {unit.sweepPerHour > 0
             ? " Send it into an enemy minefield to clear it: it finds one with its sonar as it comes near."
             : " Its routes keep clear of enemy minefields your side has found."}
+          {unit.lift &&
+            ` With troops aboard, right-click a point ashore to land them: it sails to the water nearest the point and puts them ashore within ${shoreKm} km, one unit after another, and each moves on to the point. To take troops aboard, select a land unit and right-click this ship; it boards once the ship is at a halt within ${shoreKm} km of it.`}
         </p>
       ) : (
         <p className="hint">
@@ -402,10 +437,16 @@ function SelectedUnit() {
             " It fires its missiles on its own, only while halted, at any enemy ship its side sees in reach; the computer, playing it, keeps it where it is."}
           {unit.cargo &&
             ` Friendly units within ${supplyKm} km (the wide shaded ring) that are at a halt and not fighting draw fuel and ammunition from its cargo; send it to a depot to reload.`}
+          {unit.weightT !== null && " Right-click a friendly landing ship: go aboard it, once it is at a halt by the shore."}
         </p>
       )}
     </section>
   );
+}
+
+/** "1,200 t". */
+function tonnes(t: number): string {
+  return `${Math.round(t).toLocaleString("en-US")} t`;
 }
 
 /** What a flight not yet flying its first order is doing about it; null once it is. */

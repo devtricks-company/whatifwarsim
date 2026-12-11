@@ -5,10 +5,11 @@
     "fireShare": { "value": 0.1, "confidence": "unverified" },
     "movingFireFactor": { "value": 0.8, "confidence": "unverified" },
     "minefieldRadiusKm": { "value": 1.5, "confidence": "unverified" },
+    "shoreRangeKm": { "value": 2, "confidence": "unverified" },
     "generic": true,
     "sources": [{ "citation": "Development placeholder written for WhatIfSim; not yet checked against a published source." }],
     "confidence": "unverified",
     "review": "draft",
-    "notes": "A deliberately simple model: a ship fires like any other unit, with its own share of aimed shots and a small penalty for firing under way. Ships are not suppressed. The fire share is a calibration factor like those of the combat model, set so that a gun duel between frigates takes ten minutes or more rather than seconds. A minefield is a circle 3 km across: a few dozen mines laid to close a channel or the approach to a harbour."
+    "notes": "A deliberately simple model: a ship fires like any other unit, with its own share of aimed shots and a small penalty for firing under way. Ships are not suppressed. The fire share is a calibration factor like those of the combat model, set so that a gun duel between frigates takes ten minutes or more rather than seconds. A minefield is a circle 3 km across: a few dozen mines laid to close a channel or the approach to a harbour. Landing ships stand off a beach and ferry troops the last 2 km or less by landing craft and boats; they take troops aboard the same way, from a beach or a quay within that distance."
   }
 ]

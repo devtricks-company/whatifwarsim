@@ -275,9 +275,9 @@ function bestElement(w: WeaponSpec, elements: readonly ElementState[], kills: re
   return best;
 }
 
-/** A land unit or ship on the move: carrying out a move, or closing on an attack target. */
+/** A land unit or ship on the move: following the route of a move, lay-mines, land or embark order, or closing on an attack target. */
 export function isMoving(unit: UnitState): boolean {
   const o = unit.orders[0];
   if (!o || o.next === 0 || o.next >= o.path.length) return false;
-  return o.kind === "move" || o.kind === "layMines" || (o.kind === "attack" && !o.engaged);
+  return o.kind === "move" || o.kind === "layMines" || o.kind === "land" || o.kind === "embark" || (o.kind === "attack" && !o.engaged);
 }

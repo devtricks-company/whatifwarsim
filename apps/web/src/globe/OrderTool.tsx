@@ -1,3 +1,4 @@
+import { cellIndexAt, TerrainClass, type TheaterGrid } from "@whatifsim/geo";
 import { Entity, KeyboardEventModifier, ScreenSpaceEventHandler, ScreenSpaceEventType, type Cartesian2, type Viewer } from "cesium";
 import { useEffect } from "react";
 import { simClient } from "../run/simClient";
@@ -14,7 +15,8 @@ import { sightOf } from "./UnitLayer";
  *   left-click empty ground or press Esc to deselect
  * - right-click: send the selected unit there (replaces its orders); a flight
  *   patrols over the point instead; on an enemy unit the side has spotted:
- *   attack it
+ *   attack it; a land unit on a friendly landing ship: embark on it; a
+ *   landing ship with troops aboard on a point ashore: land them there
  * - Shift + right-click: add the order after its current orders
  * - Alt + right-click: a ship with mines aboard sails there and lays them
  * Fixed installations (depots) and units of a side the computer plays take no orders here.
@@ -68,11 +70,17 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
         setNotice(`Alt + right-click lays mines: only for a ship with mines aboard.`);
         return;
       }
-      const enemy = layMines ? undefined : unitAt(e.position);
-      if (selected && enemy && enemy.side !== selected.side && sightOf(enemy.id).kind !== "hidden") {
+      const clicked = layMines ? undefined : unitAt(e.position);
+      if (selected && clicked && clicked.side !== selected.side && sightOf(clicked.id).kind !== "hidden") {
         // The engine checks the rest (spotted by the side, weapons that can hurt it) and says why if not.
         setNotice(null);
-        simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "attack", target: enemy.id }] });
+        simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "attack", target: clicked.id }] });
+        return;
+      }
+      if (selected && clicked && clicked.side === selected.side && clicked.lift && clicked.id !== selected.id && isLandUnit(selected)) {
+        // The engine checks there is room aboard, and says why not.
+        setNotice(null);
+        simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "embark", ship: clicked.id }] });
         return;
       }
       const to = pickLonLat(viewer, e.position);
@@ -88,7 +96,9 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
         return;
       }
       setNotice(null);
-      simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: layMines ? "layMines" : "move", to }] });
+      // A landing ship sent to a point ashore with troops aboard lands them there.
+      const land = !layMines && selected?.mobility === "sea" && selected.embarked.length > 0 && onLand(theater, to);
+      simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: layMines ? "layMines" : land ? "land" : "move", to }] });
     };
     handler.setInputAction(sendTo(false), ScreenSpaceEventType.RIGHT_CLICK);
     handler.setInputAction(sendTo(true), ScreenSpaceEventType.RIGHT_CLICK, KeyboardEventModifier.SHIFT);
@@ -110,6 +120,18 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
   }, [viewer, active]);
 
   return null;
+}
+
+/** Moves over the ground: not a ship, an aircraft or a fixed installation. */
+function isLandUnit(u: { mobility: string | null; flight: unknown }): boolean {
+  return u.mobility !== null && u.mobility !== "sea" && !u.flight;
+}
+
+/** On a land cell of the baked grid (false without one). */
+function onLand(theater: TheaterGrid | null, p: { lon: number; lat: number }): boolean {
+  if (!theater) return false;
+  const i = cellIndexAt(theater, p);
+  return i >= 0 && theater.terrain[i] !== TerrainClass.Water;
 }
 
 function inside(b: { west: number; south: number; east: number; north: number }, p: { lon: number; lat: number }): boolean {

@@ -1,4 +1,4 @@
-export const ENGINE_VERSION = "0.11.0";
+export const ENGINE_VERSION = "0.12.0";
 
 export * from "./core/types";
 export * from "./core/rng";
@@ -14,6 +14,7 @@ export * from "./combat/losses";
 export * from "./air/status";
 export * from "./supply/levels";
 export * from "./naval/status";
+export * from "./naval/amphibious";
 export * from "./naval/mines";
 export * from "./orders/commands";
 export * from "./ai";

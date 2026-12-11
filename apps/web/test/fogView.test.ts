@@ -97,6 +97,24 @@ describe("fog of war view", () => {
     expect(missileVisible("defender", { side: "attacker", spotted: true })).toBe(true);
   });
 
+  it("keeps landings, and the troops lost with a ship, to the side they belong to", () => {
+    const sides: Record<string, string> = { a1: "attacker", a2: "attacker", d1: "defender" };
+    const sideOf = (id: unknown) => sides[String(id)];
+    const ev = (type: string, payload: Record<string, unknown>): SimEvent => ({ tick: 0, time: 0, type, payload });
+    const events = [
+      ev("unitLanded", { unit: "a1", ship: "a2", at: p(1) }),
+      ev("orderCompleted", { unit: "a2", order: "o1", remaining: 0, blocked: true, outcome: "landed", count: 1 }),
+      ev("losses", { unit: "a1", lost: { tank: 4 }, by: ["d1"], aboard: "a2" }),
+      ev("unitDestroyed", { unit: "a1", aboard: "a2" }),
+      ev("unitDestroyed", { unit: "a2" }),
+    ];
+    const kept = (view: "all" | "attacker" | "defender") => events.filter((e) => eventInView(e, view, sideOf)).map((e) => events.indexOf(e));
+    expect(kept("all")).toEqual([0, 1, 2, 3, 4]);
+    expect(kept("attacker")).toEqual([0, 1, 2, 3, 4]);
+    // The defender sees the ship it sank go down, not who was aboard.
+    expect(kept("defender")).toEqual([4]);
+  });
+
   it("shows a side its own minefields, and the enemy's once found, without how many mines are left", () => {
     expect(minefieldVisible("all", { side: "defender", discovered: false })).toBe(true);
     expect(minefieldVisible("defender", { side: "defender", discovered: false })).toBe(true);

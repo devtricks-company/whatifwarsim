@@ -72,7 +72,7 @@ export const TEST_WEAPONS: WeaponTable = {
 };
 
 /** Round numbers: half of a ship's rate of fire is aimed, and under way it hits half as often. */
-export const TEST_NAVAL: NavalModel = { fireShare: 0.5, movingFireFactor: 0.5, minefieldRadiusM: 1000 };
+export const TEST_NAVAL: NavalModel = { fireShare: 0.5, movingFireFactor: 0.5, minefieldRadiusM: 1000, shoreRangeM: 1000 };
 
 /** 2 km mine-hunting sonar: finds minefields, sees nothing else. */
 export const MINE_SONAR: SensorSpec = { name: "mine sonar", rangeM: 2000, detects: ["mine"], lineOfSight: false };
@@ -176,6 +176,16 @@ export function minelayers(count: number, load = 12): ElementState {
 /** `count` mine countermeasures vessels, each clearing 72 mines an hour (one every 10 ticks). */
 export function sweepers(count: number): ElementState {
   return { platform: "sweeper", name: "Minesweeper", targetClass: "small-boat", count, initial: count, weapons: [], sweepPerHour: 72 };
+}
+
+/** `count` landing ships, each lifting 300 t of troops and landing (or taking aboard) 720 t an hour: a tonne a tick. */
+export function landingShips(count: number): ElementState {
+  return { platform: "lst", name: "Landing ship", targetClass: "surface-ship", count, initial: count, weapons: [], liftT: 300, landingTPerHour: 720 };
+}
+
+/** `count` tanks of 50 t each (one gun each). */
+export function heavyTanks(count: number): ElementState {
+  return { ...tanks(count), weightT: 50 };
 }
 
 /** A ship unit: 36 km/h (10 m/s), a 25 m mast. */
@@ -302,6 +312,7 @@ export function live(spec: UnitSpec): UnitState {
     cargo: null,
     resupplying: null,
     shortages: {},
+    embarked: [],
   };
 }
 

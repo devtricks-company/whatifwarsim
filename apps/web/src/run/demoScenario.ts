@@ -28,6 +28,10 @@ interface DemoUnit {
   layMinesAt?: GeoPoint;
   /** Flights: where it patrols from H-hour. */
   patrol?: GeoPoint;
+  /** Landing ships: the land units aboard at the start, in the order they land. */
+  aboard?: { id: string; name: string; template: string }[];
+  /** Landing ships: where its troops are to go, landed from H-hour on the shore nearest it. */
+  landAt?: GeoPoint;
 }
 
 /**
@@ -61,7 +65,10 @@ interface DemoUnit {
  * from the defender's ships to the attacker's), then comes back to the water
  * off the base. The
  * attacker's mine countermeasures group waits alongside its own base for the
- * player to send it.
+ * player to send it. Its amphibious group, two landing ships with a marine
+ * company and a tank platoon aboard, sets out with the frigates at H-hour
+ * and lands them on the coast nearest the middle of the theater, between the
+ * defender's infantry and armour; they then move on to that point.
  *
  * The computer plays the defender (a basic defence: it holds its positions,
  * engages attackers that come near, falls back when broken and keeps its
@@ -92,14 +99,18 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
     { id: "a-fighters", side: "attacker", name: "Attacker fighters", template: "generic-fighter-flight", position: base(-0.3), patrol: point(0.15, 0.5) },
     { id: "a-strike", side: "attacker", name: "Attacker strike aircraft", template: "generic-strike-flight", position: base(-0.3) },
     { id: "d-fighters", side: "defender", name: "Defender fighters", template: "generic-fighter-flight", position: base(1.3), patrol: point(0.8, 0.5) },
-    ...navalUnits(ctx.grid, at(0, 0.5), at(1, 0.5)),
+    ...navalUnits(ctx.grid, at(0, 0.5), at(1, 0.5), point(0.5, 0.5)),
   ];
 
   const world = createWorld({
     seed,
     units: units.map((u) => {
       const { flight, ...profile } = templateUnit(u.template);
-      return { id: u.id, side: u.side, name: u.name, position: u.position, ...profile, flight: flight ? { ...flight, base: u.position } : null };
+      const embarked = (u.aboard ?? []).map((a) => {
+        const { flight: _none, ...land } = templateUnit(a.template);
+        return { id: a.id, side: u.side, name: a.name, position: u.position, ...land };
+      });
+      return { id: u.id, side: u.side, name: u.name, position: u.position, ...profile, flight: flight ? { ...flight, base: u.position } : null, embarked };
     }),
   });
   applyCommand(world, ctx, { kind: "setAi", side: "defender", enabled: true });
@@ -110,6 +121,7 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
       const lay = { kind: "layMines", to: u.layMinesAt } as const;
       applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: u.to ? [lay, { kind: "move", to: u.to }] : [lay] });
     }
+    if (u.landAt) applyCommand(world, ctx, { kind: "setOrders", unit: u.id, orders: [{ kind: "land", to: u.landAt }] });
   }
   return world;
 }
@@ -118,6 +130,8 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
 export const MIN_SEA_KM2 = 50;
 /** The two sides' ships start at least this far apart, metres. */
 const MIN_SEA_SEPARATION_M = 20_000;
+/** How far along from the attacker's ships toward the defender's its amphibious group starts. */
+const AMPHIBIOUS_AT = 0.05;
 /** How far along from the defender's ships toward the attacker's the defender lays its minefield: near enough to be laid before the attacker comes in sight. */
 const MINEFIELD_AT = 0.12;
 /** The defender's coastal missile battery stands on the highest ground within this distance of its naval base, metres. */
@@ -126,10 +140,11 @@ const COASTAL_BATTERY_RADIUS_M = 5000;
 /**
  * The demo's ships and naval bases, on the largest sea in the grid: each
  * side's base on the coast nearest its side's point, its ships on the open
- * water nearest the base. None without a grid, without a large enough sea, or
+ * water nearest the base; the attacker's landing force is sent to land its
+ * troops by `objective`. None without a grid, without a large enough sea, or
  * when the two sides' ships would start too close together.
  */
-function navalUnits(grid: TheaterGrid | null, attackerSide: GeoPoint, defenderSide: GeoPoint): DemoUnit[] {
+function navalUnits(grid: TheaterGrid | null, attackerSide: GeoPoint, defenderSide: GeoPoint, objective: GeoPoint): DemoUnit[] {
   const sea = grid ? largestSea(grid) : null;
   if (!grid || !sea) return [];
   const aBase = nearestCoast(grid, sea, attackerSide);
@@ -157,6 +172,19 @@ function navalUnits(grid: TheaterGrid | null, attackerSide: GeoPoint, defenderSi
       position: aBase,
     },
     { id: "a-naval-base", side: "attacker", name: "Attacker naval base", template: "generic-naval-base", position: aBase },
+    {
+      id: "a-amphib",
+      side: "attacker",
+      name: "Attacker amphibious group",
+      template: "generic-amphibious-group",
+      // Beside the frigates, a little toward the enemy.
+      position: nearestOpenWater(grid, sea, interpolateGreatCircle(a, d, AMPHIBIOUS_AT)),
+      aboard: [
+        { id: "a-marines", name: "Attacker marines", template: "generic-mech-infantry-company" },
+        { id: "a-marine-tanks", name: "Attacker marine tanks", template: "generic-tank-platoon" },
+      ],
+      landAt: objective,
+    },
     { id: "d-frigate", side: "defender", name: "Defender frigate", template: "generic-frigate", position: d },
     { id: "d-naval-base", side: "defender", name: "Defender naval base", template: "generic-naval-base", position: dBase },
     {

@@ -71,6 +71,16 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - Events: `orderCompleted` with `outcome` "laid" when a lay-mines order is done (with the `field` and the `count` it got), `minefieldFound` (`field`, the `side` that found it, `by` which unit, `how`: "sensor", "sweeper" or "strike"), `rerouted` (`unit`, `order`, `field`), `mineStrike` (`unit`, `field`, `hits`, `lost`), `minesSwept` (`field`, `units`, `count`, `left`), `minefieldCleared` (`field`, the `side` that laid it, and whether the other side had `discovered` it).
 - Known limits: no land mines yet; fields are circles of even density, laid at one point rather than along a line; a mine strike sinks or spares a ship (no damage short of a loss); there are no moored, drifting or controlled mines, no mine-hunting by helicopter, and a side never forgets a field it has found.
 
+## Amphibious landings
+
+- **Lift.** Elements can have `liftT` (landing ships: tonnes of land units each platform carries) and `landingTPerHour` (tonnes each puts ashore, or takes aboard, per hour); land platforms have a `weightT`. A unit's weight is the sum over its platforms; a unit with a platform of unknown weight cannot embark.
+- **Units aboard.** A ship's land units are in its `embarked` list, in the order they boarded, and out of `WorldState.units` while aboard: they neither see, are seen, fight, move nor take supplies, and take no orders ("aboard … : order the ship to land it first"). A scenario can start with units aboard (`UnitSpec.embarked`).
+- **Landing.** A landing ship with troops aboard takes a **land order** (`{ kind: "land", to }`, normally a point ashore): it sails to the water nearest `to` (the route ends there, which is expected: no `routeBlocked`) and the `amphibious` system (right after `mines`) picks the beach, the land within the naval model's `shoreRangeM` of the ship (always counting the eight cells round it) nearest `to`, in whole cells with fixed tie-breaks. It puts the units ashore one after another at the ship's landing rate, each whole once its tonnage has gone ashore, and sends each unit landed more than a cell from `to` on to it with a move order. The order ends once none are left aboard; with no land in reach, at once, with the troops still aboard.
+- **Embarking.** A land unit takes an **embark order** (`{ kind: "embark", ship }`) for a friendly landing ship with room for it, always as its last order. Its route leads to where the ship will be once the ship's orders are done (to the closest point ashore when the ship is on the water), and is planned again if the ship is sent elsewhere. Once within `shoreRangeM` of the ship while the ship is at a halt and not landing troops, it boards at the ship's landing rate (shared by the units boarding it together); it then leaves the unit list, its orders cleared. It gives up when the ship is gone or full, or when its route ends out of the ship's reach.
+- **Losses aboard.** When a landing ship unit loses platforms, each platform aboard is lost with the chance that its ship went (the share of the unit's lift lost; one RNG draw per platform), so a sunk ship takes about its share of the troops with it, and the last one all of them (`applyLosses`).
+- Events: `unitLanded` (`unit`, `ship`, the beach `at`), `orderCompleted` with an `outcome`: for a land order "landed" (with the `count` of units landed), "nothingAboard" or "noBeach"; for an embark order "embarked", "shipGone", "noRoom" or "outOfReach" (with the `ship`). `losses` and `unitDestroyed` of units aboard carry `aboard` (the ship). An attack on a unit that goes aboard ends as "lost".
+- Known limits: units land whole, one at a time, rather than in waves that fight as they come ashore; landing craft are not units (they cannot be shot at on the run in); the beach is not prepared or defended in any special way (troops on it fight in the open like anywhere else); ships do not need a port to take troops aboard, only land within reach; no helicopters yet (air assault comes next).
+
 ## Supply model
 
 - Weapons with a counted **load** (shots as `ratePerMin` counts them) fire only what they have left, on land as in the air. Weapons without one never run dry.
@@ -100,14 +110,15 @@ src/core/      world state, fixed-step loop, seeded RNG, events, state hash,
                wall-clock tick scheduling for live play (clock.ts), great-circle helpers
 src/air/       flight status helpers: in play, altitude, slant range, rounds left, rearming, time home
 src/supply/    supply levels: fixed installations, full loads, cargo and fuel capacity, shortage reports
-src/naval/     ship status (isShip), mine helpers (sweepers, mines aboard, fields to avoid, route crossings)
+src/naval/     ship status (isShip), mine helpers (sweepers, mines aboard, fields to avoid, route crossings),
+               landing ship helpers (weights, lift and room aboard, landing rate, the beach)
 src/combat/    unit strength and weapon reach, applying losses
 src/terrain/   march rate per grid cell (land cover, roads, slope; water for ships), A* route planning,
                line of sight (terrain, forest and buildings, Earth curvature), the horizon
-src/orders/    orders (move, attack, patrol, lay mines) and commands (setOrders / addOrders / setAi), replay from the event log
+src/orders/    orders (move, attack, patrol, lay mines, land, embark) and commands (setOrders / addOrders / setAi), replay from the event log
 src/systems/   ai (the computer's orders for the sides it plays), movement (land units and ships along
                planned routes, closing on attack targets), mines (laying, strikes, finding fields,
-               rerouting, sweeping), flight (take-off, patrols, strikes, fuel,
+               rerouting, sweeping), amphibious (landing troops, embarking them), flight (take-off, patrols, strikes, fuel,
                landing and turnaround), sensors and fog of war (each side's contacts), combat (direct
                and indirect fire, air-to-air, air-to-ground and air defence, suppression, breaking,
                missile launches), missiles (salvos in flight, shot at by defences on the way),

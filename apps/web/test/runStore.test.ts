@@ -5,7 +5,7 @@ import { mergePaths, rememberUnits, tallyLosses } from "../src/state/runStore";
 
 const p = (lon: number) => ({ lon, lat: 0 });
 const unit = (orders: { id: string; next?: number }[]) => ({
-  orders: orders.map((o) => ({ id: o.id, kind: "move" as const, target: null, engaged: false, onStation: false, laying: false, to: p(9), blocked: false, next: o.next ?? 0 })),
+  orders: orders.map((o) => ({ id: o.id, kind: "move" as const, target: null, engaged: false, onStation: false, laying: false, landing: false, ship: null, boarding: false, to: p(9), blocked: false, next: o.next ?? 0 })),
 });
 
 describe("route bookkeeping in the UI", () => {
@@ -113,6 +113,23 @@ describe("event log wording", () => {
     expect(describeEvent(ev("rerouted", { unit: "s", order: "o1", field: "f1" }), name)).toBe("Unit s changes course to keep clear of a minefield");
     expect(describeEvent(ev("minesSwept", { field: "f1", units: ["m"], count: 1, left: 23 }), name)).toBe("Unit m cleared 1 mine (23 left)");
     expect(describeEvent(ev("minefieldCleared", { field: "f1", side: "defender", discovered: true }), name)).toBe("Defender minefield cleared");
+  });
+
+  it("describes landings and boardings", () => {
+    const setOrders = (orders: unknown[]) => ev("command", { command: { kind: "setOrders", unit: "s", orders } });
+    expect(describeEvent(setOrders([{ kind: "land", to: p(1) }]), name)).toBe("Unit s ordered to land its troops");
+    expect(describeEvent(setOrders([{ kind: "embark", ship: "l" }]), name)).toBe("Unit s ordered to embark on Unit l");
+    const done = (outcome: string, extra: Record<string, unknown> = {}) => describeEvent(ev("orderCompleted", { unit: "s", remaining: 0, blocked: true, outcome, ...extra }), name);
+    expect(done("landed", { count: 2 })).toBe("Unit s has put all its troops ashore");
+    expect(done("nothingAboard")).toBe("Unit s reached the beach with no troops left aboard");
+    expect(done("noBeach")).toBe("Unit s found no shore in reach to land on: its troops stay aboard");
+    expect(done("embarked", { ship: "l" })).toBe("Unit s is aboard Unit l");
+    expect(done("shipGone", { ship: "l" })).toBe("Unit s cannot embark: Unit l is gone");
+    expect(done("noRoom", { ship: "l" })).toBe("Unit s cannot embark: no room left aboard Unit l");
+    expect(done("outOfReach", { ship: "l" })).toBe("Unit s cannot get close enough to Unit l to embark");
+    expect(describeEvent(ev("unitLanded", { unit: "m", ship: "l", at: p(1) }), name)).toBe("Unit m came ashore from Unit l");
+    expect(describeEvent(ev("losses", { unit: "m", lost: { tank: 4 }, by: ["c"], aboard: "l" }), name)).toBe("Unit m lost 4 × tank aboard Unit l");
+    expect(describeEvent(ev("unitDestroyed", { unit: "m", aboard: "l" }), name)).toBe("Unit m went down with Unit l");
   });
 
   it("describes flights coming and going", () => {

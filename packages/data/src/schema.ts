@@ -192,6 +192,12 @@ export const Platform = z
      * that its side knows of.
      */
     sweepRatePerHour: sourced(z.number().positive()).optional(),
+    /** Land platforms that move: combat weight, tonnes (soldiers with their kit for a squad): what a landing ship has to lift. */
+    weightT: sourced(z.number().positive()).optional(),
+    /** Landing ships: tonnes of land units (troops and vehicles with their kit) one of them carries. */
+    liftCapacityT: sourced(z.number().positive()).optional(),
+    /** Landing ships: tonnes of land units one of them puts ashore, or takes aboard, per hour (by landing craft or over a bow ramp). */
+    landingRateTPerHour: sourced(z.number().positive()).optional(),
     crew: z.number().int().nonnegative().optional(),
     weapons: z
       .array(
@@ -241,6 +247,18 @@ export const Platform = z
   .refine((p) => p.domain === "sea" || p.sweepRatePerHour === undefined, {
     message: "only ships clear mines (sweepRatePerHour)",
     path: ["sweepRatePerHour"],
+  })
+  .refine((p) => (p.domain === "land" && p.mobility !== undefined) === (p.weightT !== undefined), {
+    message: "land platforms that move need a weightT (what a landing ship has to lift), and only they have one",
+    path: ["weightT"],
+  })
+  .refine((p) => (p.liftCapacityT === undefined) === (p.landingRateTPerHour === undefined), {
+    message: "a landing ship needs both liftCapacityT and landingRateTPerHour",
+    path: ["landingRateTPerHour"],
+  })
+  .refine((p) => p.domain === "sea" || p.liftCapacityT === undefined, {
+    message: "only ships carry troops (liftCapacityT)",
+    path: ["liftCapacityT"],
   });
 export type Platform = z.infer<typeof Platform>;
 
@@ -442,7 +460,7 @@ export const AirModel = z.object({
 export type AirModel = z.infer<typeof AirModel>;
 
 /**
- * How ships fight: the assumptions behind naval fire and mines. Ships sail on
+ * How ships fight: the assumptions behind naval fire, mines and landings. Ships sail on
  * water only, at their cruise speed; their sensors look from their mast
  * height, so the horizon limits what they see. The engine uses the record
  * with id "standard".
@@ -459,6 +477,8 @@ export const NavalModel = z.object({
   movingFireFactor: Fraction,
   /** Mines a ship lays at one point are spread evenly over a circle of this radius, km. */
   minefieldRadiusKm: sourced(z.number().positive()),
+  /** Landing ships put troops ashore on, and take them aboard from, land within this distance, km (their landing craft and boats ferry them). */
+  shoreRangeKm: sourced(z.number().positive()),
   ...recordMeta,
 });
 export type NavalModel = z.infer<typeof NavalModel>;
