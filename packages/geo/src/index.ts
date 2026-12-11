@@ -3,6 +3,7 @@ export * from "./tiles";
 export * from "./terrarium";
 export * from "./grid";
 export * from "./sources";
+export * from "./borders";
 export * from "./bake/bakeTheater";
 export * from "./bake/coast";
 export * from "./bake/elevation";

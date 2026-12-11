@@ -38,7 +38,7 @@ pnpm install
 pnpm dev            # http://localhost:5173
 ```
 
-The globe uses free Esri World Imagery satellite tiles with Esri World Boundaries and Places on top for country borders and country and city names (no key needed; switch the names off in the status bar). Optional, for 3D world terrain and place search: create a free token at https://ion.cesium.com/tokens, copy `apps/web/.env.example` to `apps/web/.env.local` and paste it there. Without a token the terrain is flat.
+The globe uses free Esri World Imagery satellite tiles, with country borders drawn from OpenStreetMap (OpenFreeMap vector tiles) and country and city names from Esri World Boundaries and Places on top (no key needed; switch borders and names off in the status bar). Optional, for 3D world terrain and place search: create a free token at https://ion.cesium.com/tokens, copy `apps/web/.env.example` to `apps/web/.env.local` and paste it there. Without a token the terrain is flat.
 
 | Command | What it does |
 |---|---|
@@ -60,4 +60,4 @@ The globe uses free Esri World Imagery satellite tiles with Esri World Boundarie
 
 ## Data attribution
 
-Satellite imagery comes from Esri World Imagery, and borders and place names from Esri World Boundaries and Places (Esri and its data partners, listed under "Data attribution" in the app). Map and terrain data also come from Cesium ion (with a token), Natural Earth (fallback when the satellite tiles cannot load), AWS Open Data Terrain Tiles and OpenStreetMap/OpenFreeMap (theater baking). Attribution is shown in the app.
+Satellite imagery comes from Esri World Imagery, and place names from Esri World Boundaries and Places (Esri and its data partners, listed under "Data attribution" in the app). Map and terrain data also come from Cesium ion (with a token), Natural Earth (fallback when the satellite tiles cannot load), AWS Open Data Terrain Tiles and OpenStreetMap/OpenFreeMap (country borders on the globe, and theater baking). Attribution is shown in the app.

@@ -19,6 +19,7 @@ src/tiles.ts      web-mercator tile maths (which tiles cover a theater)
 src/terrarium.ts  decoding Terrarium elevation pixels
 src/grid.ts       TheaterGrid type, grid sizing, cell ↔ lon/lat
 src/sources.ts    TerrainSource interface and default tile URLs
+src/borders.ts    country borders from a vector tile (the web app draws them on the globe)
 src/bake/         bakeTheater(): tile zoom choice, elevation mosaic + bilinear sampling,
                   vector tile decoding (OpenMapTiles schema), polygon/road rasterising,
                   grid summary, createWebTerrainSource()

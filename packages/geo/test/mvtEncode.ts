@@ -1,10 +1,12 @@
 import { PbfWriter } from "pbf";
 
-/** Test helper: a minimal Mapbox Vector Tile encoder (one `class` property per feature). */
+/** Test helper: a minimal Mapbox Vector Tile encoder (a `class` property, plus any others, per feature). */
 export interface TestFeature {
   /** 2 = line, 3 = polygon. */
   type: 2 | 3;
   cls: string;
+  /** More properties: strings, or whole numbers ≥ 0. */
+  props?: Record<string, string | number>;
   /** Rings or lines in tile coordinates (0–extent, y down). */
   parts: [number, number][][];
 }
@@ -18,17 +20,24 @@ export function encodeTile(layers: Record<string, TestFeature[]>): Uint8Array {
 }
 
 function writeLayer({ name, features }: { name: string; features: TestFeature[] }, pbf: PbfWriter): void {
+  const keys: string[] = [];
+  const values: (string | number)[] = [];
+  const indexOf = <T>(list: T[], item: T) => (list.includes(item) ? list.indexOf(item) : list.push(item) - 1);
+  const tags = features.map((f) =>
+    Object.entries({ class: f.cls, ...f.props }).flatMap(([k, v]) => [indexOf(keys, k), indexOf(values, v)]),
+  );
   pbf.writeVarintField(15, 2);
   pbf.writeStringField(1, name);
-  const values = [...new Set(features.map((f) => f.cls))];
-  for (const f of features) pbf.writeMessage(2, writeFeature, { f, valueIndex: values.indexOf(f.cls) });
-  pbf.writeStringField(3, "class");
-  for (const v of values) pbf.writeMessage(4, (s: string, p: PbfWriter) => p.writeStringField(1, s), v);
+  features.forEach((f, i) => pbf.writeMessage(2, writeFeature, { f, tags: tags[i]! }));
+  for (const k of keys) pbf.writeStringField(3, k);
+  for (const v of values) {
+    pbf.writeMessage(4, (value: string | number, p: PbfWriter) => (typeof value === "string" ? p.writeStringField(1, value) : p.writeVarintField(5, value)), v);
+  }
   pbf.writeVarintField(5, TEST_EXTENT);
 }
 
-function writeFeature({ f, valueIndex }: { f: TestFeature; valueIndex: number }, pbf: PbfWriter): void {
-  pbf.writePackedVarint(2, [0, valueIndex]);
+function writeFeature({ f, tags }: { f: TestFeature; tags: number[] }, pbf: PbfWriter): void {
+  pbf.writePackedVarint(2, tags);
   pbf.writeVarintField(3, f.type);
   pbf.writePackedVarint(4, encodeGeometry(f.parts, f.type === 3));
 }
