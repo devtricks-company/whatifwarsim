@@ -5,8 +5,10 @@ import { getMapMode } from "./globe/createViewer";
 import { EditorPanel } from "./editor/EditorPanel";
 import { LibraryPanel } from "./library/LibraryPanel";
 import { PlannerPanel } from "./planner/PlannerPanel";
+import { ReportPanel } from "./report/ReportPanel";
+import { ReportView } from "./report/ReportView";
 import { RunPanel } from "./run/RunPanel";
-import { STAGES, useAppStore, type Stage } from "./state/appStore";
+import { STAGES, useAppStore } from "./state/appStore";
 import { useLibraryStore, useUnsavedChanges } from "./state/libraryStore";
 
 export function App() {
@@ -14,12 +16,21 @@ export function App() {
     <div className="app">
       <TopBar />
       <StagePanel />
-      <main className="globe">
-        <GlobeView />
-      </main>
+      <Main />
       <StatusBar />
       <UnsavedGuard />
     </div>
+  );
+}
+
+/** The globe; in the Report stage the report lies over it (the globe stays loaded underneath, ready for the other stages). */
+function Main() {
+  const stage = useAppStore((s) => s.stage);
+  return (
+    <main className="globe">
+      <GlobeView />
+      {stage === "report" && <ReportView />}
+    </main>
   );
 }
 
@@ -64,7 +75,14 @@ function TopBar() {
       <ScenarioName />
       <nav className="stages" aria-label="Workflow">
         {STAGES.map((s) => (
-          <button key={s.id} type="button" className="stage-tab" aria-current={s.id === stage ? "page" : undefined} onClick={() => setStage(s.id)}>
+          <button
+            key={s.id}
+            type="button"
+            className="stage-tab"
+            title={s.description}
+            aria-current={s.id === stage ? "page" : undefined}
+            onClick={() => setStage(s.id)}
+          >
             {s.label}
           </button>
         ))}
@@ -77,19 +95,8 @@ function StagePanel() {
   const stage = useAppStore((s) => s.stage);
   return (
     <aside className="panel">
-      {stage === "library" ? <LibraryPanel /> : stage === "editor" ? <EditorPanel /> : stage === "planner" ? <PlannerPanel /> : stage === "run" ? <RunPanel /> : <PlaceholderPanel stage={stage} />}
+      {stage === "library" ? <LibraryPanel /> : stage === "editor" ? <EditorPanel /> : stage === "planner" ? <PlannerPanel /> : stage === "run" ? <RunPanel /> : <ReportPanel />}
     </aside>
-  );
-}
-
-function PlaceholderPanel({ stage }: { stage: Stage }) {
-  const info = STAGES.find((s) => s.id === stage) ?? STAGES[0]!;
-  return (
-    <>
-      <h1>{info.title}</h1>
-      <p>{info.description}</p>
-      <p className="badge">Coming in {info.milestone}</p>
-    </>
   );
 }
 

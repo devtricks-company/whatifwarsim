@@ -20,6 +20,8 @@ A web platform for real-world military **what-if** scenarios. Pick a region on a
 
 The **Library** keeps scenarios in the browser (IndexedDB), each with its baked terrain so every run of it uses the same ground, and exports and imports them as `.whatifsim.json` files.
 
+The **Report** stage is the after-action report of the latest run, built in the simulation worker as the run plays: the outcome, who held each objective over time, each side's losses over time and by platform type, and a timeline of the key events. It shows both sides in full (no fog of war), and every chart has a table view.
+
 ## Project layout
 
 ```

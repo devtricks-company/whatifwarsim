@@ -1,6 +1,8 @@
 import { horizonM, SIDES, type FlightState } from "@whatifsim/sim";
 import { Fragment, useEffect } from "react";
 import { unitIndex } from "../globe/UnitLayer";
+import { useAppStore } from "../state/appStore";
+import { useLibraryStore } from "../state/libraryStore";
 import { useRunStore, type ViewMode } from "../state/runStore";
 import { buildWorld } from "../scenario/buildWorld";
 import { SIDE_ROLE, sideLabel } from "../scenario/countries";
@@ -31,7 +33,8 @@ export function RunPanel() {
   const start = () => {
     const scenario = useScenarioStore.getState();
     const grid = currentGrid(scenario);
-    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...SIM_RULES }), grid, SIM_RULES, scenario.sides, scenario.airbases);
+    const title = useLibraryStore.getState().current.name.trim();
+    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...SIM_RULES }), grid, SIM_RULES, scenario.sides, scenario.airbases, title);
   };
 
   return (
@@ -214,14 +217,20 @@ function Objectives() {
   const objectives = useRunStore((s) => s.snapshot?.objectives);
   const victory = useRunStore((s) => s.snapshot?.victory ?? null);
   const time = useRunStore((s) => s.snapshot?.time ?? 0);
+  const setStage = useAppStore((s) => s.setStage);
   if (!objectives || objectives.length === 0) return null;
   return (
     <section aria-label="Objectives">
       <h2>Objectives</h2>
       {victory?.outcome && (
-        <p className={`outcome ${victory.outcome.winner}`} role="status">
-          {outcomeText(victory.outcome, victory.rules)}
-        </p>
+        <>
+          <p className={`outcome ${victory.outcome.winner}`} role="status">
+            {outcomeText(victory.outcome, victory.rules)}
+          </p>
+          <button type="button" className="btn" onClick={() => setStage("report")}>
+            See the after-action report
+          </button>
+        </>
       )}
       <ul className="objectives">
         {objectives.map((o) => (
