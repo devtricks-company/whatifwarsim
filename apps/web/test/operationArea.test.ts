@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { createDemoWorld } from "../src/run/demoScenario";
 import { SIM_RULES } from "../src/run/simRules";
 import { labelMaxDistanceM, operationBBox } from "../src/run/operationArea";
+import { buildWorld, demoScenario } from "../src/scenario";
 
 describe("operationBBox", () => {
   it("includes where units have been sent, not only where they start", () => {
     const area = { west: 24, south: 35, east: 25, north: 35.4 };
-    const units = createDemoWorld({ grid: null, ...SIM_RULES }, area).units;
+    const units = buildWorld(demoScenario(null, area), { grid: null, ...SIM_RULES }).units;
     const box = operationBBox(units);
     const recon = units.find((u) => u.id === "a-recon")!;
     expect(box.west).toBeLessThan(recon.position.lon);

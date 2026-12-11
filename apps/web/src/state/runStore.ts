@@ -1,6 +1,8 @@
 import type { TheaterGrid } from "@whatifsim/geo";
 import type { GeoPoint, SideId, SimEvent, TargetClass } from "@whatifsim/sim";
 import { create } from "zustand";
+import { demoSides } from "../scenario/demo";
+import type { SideSetup } from "../scenario/types";
 import { DEFAULT_SPEED, type SimSnapshot, type UnitView } from "../workers/protocol";
 
 /**
@@ -36,6 +38,8 @@ interface RunState {
   paths: Record<string, GeoPoint[]>;
   /** Baked grid the run uses, or null when units move in straight lines. */
   theater: TheaterGrid | null;
+  /** The sides as they were set up when the run started (editing them in the Editor changes the next run). */
+  sides: Record<SideId, SideSetup>;
   /** Unit whose orders are being shown and edited. */
   selectedUnitId: string | null;
   /** Feedback on the last attempt to give an order (e.g. a point outside the theater, or a rejected attack). */
@@ -49,7 +53,7 @@ interface RunState {
   /** Kept across runs. */
   view: ViewMode;
   error: string | null;
-  beginRun: (runId: number, theater: TheaterGrid | null) => void;
+  beginRun: (runId: number, theater: TheaterGrid | null, sides: Record<SideId, SideSetup>) => void;
   receiveSnapshot: (snapshot: SimSnapshot) => void;
   selectUnit: (id: string | null) => void;
   setNotice: (notice: string | null) => void;
@@ -65,6 +69,7 @@ export const useRunStore = create<RunState>()((set, get) => ({
   log: [],
   paths: {},
   theater: null,
+  sides: demoSides(),
   selectedUnitId: null,
   notice: null,
   knownUnits: {},
@@ -72,10 +77,11 @@ export const useRunStore = create<RunState>()((set, get) => ({
   speed: DEFAULT_SPEED,
   view: "all",
   error: null,
-  beginRun: (runId, theater) =>
+  beginRun: (runId, theater, sides) =>
     set({
       runId,
       theater,
+      sides,
       snapshot: null,
       log: [],
       paths: {},

@@ -1,4 +1,10 @@
 import { bboxSizeKm, type BakeProgress, type BBox } from "@whatifsim/geo";
+import { SIDES, type SideId } from "@whatifsim/sim";
+import { Fragment } from "react";
+import { unitTemplate } from "../run/simRules";
+import { COUNTRIES, SIDE_ROLE, sideLabel } from "../scenario/countries";
+import { MIN_SEA_KM2 } from "../scenario/placement";
+import type { Controller } from "../scenario/types";
 import { currentGrid, useScenarioStore } from "../state/scenarioStore";
 import { bakeClient } from "./bakeClient";
 import { formatKm, MARGIN_KM } from "./targetArea";
@@ -8,11 +14,16 @@ export function EditorPanel() {
   return (
     <>
       <h1>Scenario editor</h1>
-      <p>Draw the target area: where the operation happens. The theater around it is the wider area the simulation covers (bases, approach routes, air defence).</p>
+      <p>
+        Draw the target area: where the operation happens. The theater around it is the wider area the simulation covers (bases, approach routes, air
+        defence). Then choose who fights.
+      </p>
       <TargetAreaSection />
       <TheaterSection />
       <TerrainSection />
-      <p className="badge">Sides, forces and objectives: milestone 4</p>
+      <SidesSection />
+      <ForcesSection />
+      <p className="badge">Choosing forces, bases, arrival times and objectives: milestone 4</p>
     </>
   );
 }
@@ -167,6 +178,96 @@ function TerrainSection() {
       )}
     </section>
   );
+}
+
+const CONTROLLERS: { id: Controller; label: string; title: string }[] = [
+  { id: "player", label: "You", title: "You give this side's orders" },
+  { id: "computer", label: "The computer", title: "The computer gives this side's orders from H-hour" },
+];
+
+function SidesSection() {
+  return (
+    <section aria-label="Sides">
+      <h2>Sides</h2>
+      {SIDES.map((side) => (
+        <SideFields key={side} side={side} />
+      ))}
+      <p className="hint">
+        The computer plays a basic defence for now: it holds its positions, engages enemies that come near, and keeps its units supplied. Either side can be
+        handed over or taken back during a run.
+      </p>
+    </section>
+  );
+}
+
+function SideFields({ side }: { side: SideId }) {
+  const setup = useScenarioStore((s) => s.sides[side]);
+  const setSideCountry = useScenarioStore((s) => s.setSideCountry);
+  const setSideController = useScenarioStore((s) => s.setSideController);
+  const role = SIDE_ROLE[side];
+  return (
+    <div className="side-fields">
+      <label className="field">
+        <span>{role}</span>
+        <select value={setup.country ?? ""} onChange={(e) => setSideCountry(side, e.target.value || null)}>
+          <option value="">No country</option>
+          {COUNTRIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="choices two" role="group" aria-label={`Who gives the ${role.toLowerCase()}'s orders`}>
+        {CONTROLLERS.map((c) => (
+          <button key={c.id} type="button" className="choice" aria-pressed={setup.controller === c.id} title={c.title} onClick={() => setSideController(side, c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ForcesSection() {
+  const units = useScenarioStore((s) => s.units);
+  const sides = useScenarioStore((s) => s.sides);
+  const hasTarget = useScenarioStore((s) => s.targetArea !== null);
+  const onTerrain = useScenarioStore((s) => currentGrid(s) !== null);
+  return (
+    <section aria-label="Forces">
+      <h2>Forces</h2>
+      <p className="hint">
+        Demo forces for now, {hasTarget ? "placed in your target area" : "in central Crete until you draw a target area"}
+        {onTerrain ? ", on the baked terrain" : ""}. Each side also gets ships and a naval base when the baked theater has a sea of at least {MIN_SEA_KM2}{" "}
+        km².
+      </p>
+      {SIDES.map((side) => {
+        const own = units.filter((u) => u.side === side);
+        const aboard = own.reduce((n, u) => n + u.aboard.length, 0);
+        return (
+          <Fragment key={side}>
+            <h3>
+              {sideLabel(side, sides[side])}: {own.length} units{aboard > 0 ? `, ${aboard} more aboard` : ""}
+            </h3>
+            <ul className="force-list">
+              {own.map((u) => (
+                <li key={u.id}>
+                  {u.name}
+                  <span className="template">{templateName(u.template)}</span>
+                  {u.aboard.length > 0 && <span className="template">Aboard: {u.aboard.map((a) => a.name).join(", ")}</span>}
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        );
+      })}
+    </section>
+  );
+}
+
+function templateName(id: string): string {
+  return unitTemplate(id)?.name ?? id;
 }
 
 function BakeProgressBar({ progress }: { progress: BakeProgress | null }) {

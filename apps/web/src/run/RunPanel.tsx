@@ -1,9 +1,10 @@
-import { horizonM, type FlightState } from "@whatifsim/sim";
-import { useEffect } from "react";
+import { horizonM, SIDES, type FlightState } from "@whatifsim/sim";
+import { Fragment, useEffect } from "react";
 import { unitIndex } from "../globe/UnitLayer";
 import { useRunStore, type ViewMode } from "../state/runStore";
-import { currentGrid, useScenarioStore } from "../state/scenarioStore";
-import { createDemoWorld } from "./demoScenario";
+import { buildWorld } from "../scenario/buildWorld";
+import { SIDE_ROLE, sideLabel } from "../scenario/countries";
+import { currentGrid, scenarioOf, useScenarioStore } from "../state/scenarioStore";
 import { describeEvent } from "./describeEvent";
 import { atBase, flightStatusText, formatDuration, formatStores } from "./flights";
 import { eventInView, nameInView } from "./fogView";
@@ -24,8 +25,9 @@ export function RunPanel() {
   useSpaceToPlay();
 
   const start = () => {
-    const grid = currentGrid(useScenarioStore.getState());
-    simClient.start(createDemoWorld({ grid, ...SIM_RULES }, targetArea ?? undefined), grid, SIM_RULES);
+    const scenario = useScenarioStore.getState();
+    const grid = currentGrid(scenario);
+    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...SIM_RULES }), grid, SIM_RULES, scenario.sides);
   };
 
   return (
@@ -33,11 +35,11 @@ export function RunPanel() {
       <h1>Live run</h1>
       <p>Watch the operation play out at sped-up time. Pause at any moment; the outcome does not depend on speed or pauses.</p>
       <button type="button" className="btn" onClick={start}>
-        {hasRun ? "Restart demo run" : "Start demo run"}
+        {hasRun ? "Restart run" : "Start run"}
       </button>
       <p className="hint">
-        Demo units only{targetArea ? ", placed in your target area" : " (draw a target area in the Editor to place them there)"}. Real forces arrive with the
-        full editor in milestone 4.
+        Sides and forces come from the Editor. The forces are demo forces for now
+        {targetArea ? ", placed in your target area" : ", in central Crete until you draw a target area in the Editor"}.
       </p>
       {(hasRun ? !runHasTheater : !gridReady) && (
         <p className="warning">
@@ -66,35 +68,44 @@ export function RunPanel() {
   );
 }
 
-/** Who plays each side; the defender can be handed to the computer and taken back at any time. */
+/** Who plays each side; either side can be handed to the computer and taken back at any time. */
 function Sides() {
-  const defenderAi = useRunStore((s) => s.snapshot?.ai.defender ?? false);
-  const toggle = () => simClient.command({ kind: "setAi", side: "defender", enabled: !defenderAi });
+  const ai = useRunStore((s) => s.snapshot?.ai);
+  const sides = useRunStore((s) => s.sides);
   return (
     <section aria-label="Sides">
       <h2>Sides</h2>
       <dl className="facts">
-        <dt>Attacker</dt>
-        <dd>You</dd>
-        <dt>Defender</dt>
-        <dd>{defenderAi ? "The computer (basic defence)" : "You"}</dd>
+        {SIDES.map((side) => (
+          <Fragment key={side}>
+            <dt>{sideLabel(side, sides[side])}</dt>
+            <dd>{ai?.[side] ? "The computer (basic defence)" : "You"}</dd>
+          </Fragment>
+        ))}
       </dl>
       <div className="row">
-        <button
-          type="button"
-          className="btn"
-          onClick={toggle}
-          title={defenderAi ? "Give the defender's orders yourself from now on" : "Let the computer give the defender's orders from now on"}
-        >
-          {defenderAi ? "Take over the defender" : "Hand the defender to the computer"}
-        </button>
+        {SIDES.map((side) => {
+          const byComputer = ai?.[side] ?? false;
+          const role = SIDE_ROLE[side].toLowerCase();
+          return (
+            <button
+              key={side}
+              type="button"
+              className="btn"
+              onClick={() => simClient.command({ kind: "setAi", side, enabled: !byComputer })}
+              title={byComputer ? `Give the ${role}'s orders yourself from now on` : `Let the computer give the ${role}'s orders from now on`}
+            >
+              {byComputer ? `Take over the ${role}` : `Hand the ${role} to the computer`}
+            </button>
+          );
+        })}
       </div>
-      {defenderAi && (
+      {ai && SIDES.some((side) => ai[side]) && (
         <p className="hint">
-          Each defending unit holds its position and fires on what the defender sees. One that cannot reach an attacker it sees within{" "}
-          {SIM_RULES.ai.engageRadiusM / 1000} km of its position moves out to engage it, but never chases beyond {SIM_RULES.ai.pursuitM / 1000} km; artillery
-          stays put. Broken units fall back to a depot, and supply units are sent to units running short. The computer knows only what the defender has
-          spotted, and reviews its units every {Math.round(SIM_RULES.ai.thinkSeconds)} s.
+          The computer plays a basic defence. Each of its units holds its position and fires on what its side sees. One that cannot reach an enemy it sees
+          within {SIM_RULES.ai.engageRadiusM / 1000} km of its position moves out to engage it, but never chases beyond {SIM_RULES.ai.pursuitM / 1000} km;
+          artillery stays put. Broken units fall back to a depot, and supply units are sent to units running short. The computer knows only what its side
+          has spotted, and reviews its units every {Math.round(SIM_RULES.ai.thinkSeconds)} s.
         </p>
       )}
     </section>
@@ -172,6 +183,7 @@ function SelectedUnit() {
   const known = useRunStore((s) => s.knownUnits);
   const view = useRunStore((s) => s.view);
   const ai = useRunStore((s) => s.snapshot?.ai);
+  const sides = useRunStore((s) => s.sides);
   if (!unit) {
     return (
       <section aria-label="Orders">
@@ -190,7 +202,7 @@ function SelectedUnit() {
   const fixed = isFixed(unit);
   const ship = unit.mobility === "sea";
   const byComputer = ai?.[unit.side] ?? false;
-  const sideName = unit.side === "attacker" ? "attacker" : "defender";
+  const sideName = SIDE_ROLE[unit.side].toLowerCase();
   const fuel = formatFuel(unit);
   const cargo = formatCargo(unit);
   const missiles = formatMissiles(unit, SIM_RULES.weapons);
@@ -222,7 +234,7 @@ function SelectedUnit() {
       <h2>{unit.name}</h2>
       <dl className="facts">
         <dt>Side</dt>
-        <dd>{unit.side === "attacker" ? "Attacker" : "Defender"}</dd>
+        <dd>{sideLabel(unit.side, sides[unit.side])}</dd>
         {f ? (
           <>
             <dt>Flies</dt>

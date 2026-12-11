@@ -375,6 +375,11 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
 
 const TEMPLATES = new Map(UnitTemplate.array().parse(templateRecords).map((t) => [t.id, t]));
 
+/** One of the unit templates bundled with the app (packages/data/unit-templates), or undefined if there is none with this id. */
+export function unitTemplate(id: string): UnitTemplate | undefined {
+  return TEMPLATES.get(id);
+}
+
 /** A unit from one of the templates bundled with the app (packages/data/unit-templates). */
 export function templateUnit(id: string): UnitProfile {
   const t = TEMPLATES.get(id);
