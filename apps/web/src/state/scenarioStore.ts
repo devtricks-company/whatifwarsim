@@ -2,6 +2,7 @@ import { bboxSizeKm, summarizeGrid, type BakeProgress, type BBox, type GridSumma
 import type { GeoPoint, OrderSpec, PhaseStart, SideId } from "@whatifsim/sim";
 import { useMemo } from "react";
 import { create } from "zustand";
+import { sameRef, withAssumption, type Assumption, type AssumptionRef } from "../assumptions/overrides";
 import { deriveTheater, MARGIN_KM, type TheaterInfo } from "../editor/targetArea";
 import { countryName, SIDE_ROLE } from "../scenario/countries";
 import { DEFAULT_DEMO_AREA, DEMO_SEED, demoPlacement, demoSides } from "../scenario/demo";
@@ -118,6 +119,8 @@ interface ScenarioState {
   draftZone: BBox | null;
   /** Seed of the run's random numbers. */
   seed: number;
+  /** Numbers from the data the scenario runs with instead of the data's own. */
+  assumptions: Assumption[];
   /** Raised each time a whole scenario is loaded (opened from the library, a new one, the demo): the globe flies to its theater. */
   loadCount: number;
 
@@ -128,6 +131,10 @@ interface ScenarioState {
    * forces are the demo's, placed again when the area or terrain changes.
    */
   loadScenario: (scenario: Scenario, grid: TheaterGrid | null, forcesFrom?: "demo" | "custom") => void;
+  /** Run with this number instead of the data's (back to the data's value: the change is dropped). */
+  setAssumption: (assumption: Assumption) => void;
+  /** Go back to the data's value of a number, or of every number (no ref). */
+  resetAssumption: (ref?: AssumptionRef) => void;
 
   startDrawing: () => void;
   cancelDrawing: () => void;
@@ -219,6 +226,7 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
   drawingZone: null,
   draftZone: null,
   seed: DEMO_SEED,
+  assumptions: [],
   loadCount: 0,
 
   loadScenario: (scenario, grid, forcesFrom = "custom") =>
@@ -234,6 +242,7 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
       phases: scenario.phases,
       zones: scenario.zones,
       seed: scenario.seed,
+      assumptions: scenario.assumptions,
       forcesFrom,
       grid,
       gridSummary: grid ? summarizeGrid(grid) : null,
@@ -247,6 +256,9 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
       draftZone: null,
       loadCount: s.loadCount + 1,
     })),
+
+  setAssumption: (assumption) => set((s) => ({ assumptions: withAssumption(s.assumptions, assumption) })),
+  resetAssumption: (ref) => set((s) => ({ assumptions: ref ? s.assumptions.filter((a) => !sameRef(a, ref)) : [] })),
 
   startDrawing: () => set({ drawing: true, draftArea: null, drawError: null, placing: null, drawingZone: null, draftZone: null }),
   cancelDrawing: () => set({ drawing: false, draftArea: null }),
@@ -426,7 +438,7 @@ export const useScenarioStore = create<ScenarioState>()((set, get) => ({
 
 /** The scenario being edited, as plain data. */
 export function scenarioOf(
-  s: Pick<ScenarioState, "targetArea" | "marginKm" | "sides" | "units" | "airbases" | "objectives" | "victory" | "phases" | "zones" | "seed">,
+  s: Pick<ScenarioState, "targetArea" | "marginKm" | "sides" | "units" | "airbases" | "objectives" | "victory" | "phases" | "zones" | "seed" | "assumptions">,
 ): Scenario {
   return {
     format: SCENARIO_FORMAT,
@@ -440,6 +452,7 @@ export function scenarioOf(
     phases: s.phases,
     zones: s.zones,
     seed: s.seed,
+    assumptions: s.assumptions,
   };
 }
 
@@ -455,9 +468,10 @@ export function useScenario(): Scenario {
   const phases = useScenarioStore((s) => s.phases);
   const zones = useScenarioStore((s) => s.zones);
   const seed = useScenarioStore((s) => s.seed);
+  const assumptions = useScenarioStore((s) => s.assumptions);
   return useMemo(
-    () => scenarioOf({ targetArea, marginKm, sides, units, airbases, objectives, victory, phases, zones, seed }),
-    [targetArea, marginKm, sides, units, airbases, objectives, victory, phases, zones, seed],
+    () => scenarioOf({ targetArea, marginKm, sides, units, airbases, objectives, victory, phases, zones, seed, assumptions }),
+    [targetArea, marginKm, sides, units, airbases, objectives, victory, phases, zones, seed, assumptions],
   );
 }
 

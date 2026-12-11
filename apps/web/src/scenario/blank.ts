@@ -21,5 +21,6 @@ export function blankScenario(): Scenario {
     victory: { ...DEFAULT_VICTORY },
     zones: defaultZones(DEFAULT_DEMO_AREA, deriveTheater(DEFAULT_DEMO_AREA, MARGIN_KM.default).theater),
     seed: DEMO_SEED,
+    assumptions: [],
   };
 }

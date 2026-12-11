@@ -36,7 +36,7 @@ export const STAGES: readonly StageInfo[] = [
     id: "report",
     label: "Report",
     description:
-      "After-action report of the latest run (who held each objective and when, losses over time and by type, the key events), and the odds across many runs.",
+      "After-action report of the latest run (who held each objective and when, losses over time and by type, the key events), the odds across many runs, and the assumptions the runs rest on.",
   },
 ];
 
@@ -45,8 +45,8 @@ export interface CursorPosition {
   lat: number;
 }
 
-/** What the Report stage shows: the latest run, or the odds across many runs. */
-export type ReportView = "run" | "odds";
+/** What the Report stage shows: the latest run, the odds across many runs, or the numbers the runs rest on. */
+export type ReportView = "run" | "odds" | "assumptions";
 
 interface AppState {
   stage: Stage;

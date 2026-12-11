@@ -1,5 +1,7 @@
 import type { TheaterGrid } from "@whatifsim/geo";
 import { z } from "zod";
+import { assumptionProblem, RECORD_KINDS, refKey } from "../assumptions/overrides";
+import { entryLabel } from "../assumptions/labels";
 import { MARGIN_KM } from "../editor/targetArea";
 import { AI_DOCTRINES, unitTemplate } from "../run/simRules";
 import { country } from "../scenario/countries";
@@ -77,6 +79,10 @@ const ScenarioSchema = z.object({
   victory: z.object({ needed: z.union([z.number().int().positive(), z.literal("all")]), holdFor: seconds, timeLimit: finite.positive() }),
   zones: z.object({ attacker: BBox, defender: BBox }),
   seed: z.number().int(),
+  // Scenarios saved before assumptions could be changed have none.
+  assumptions: z
+    .array(z.object({ kind: z.enum(RECORD_KINDS), id, field: z.string().min(1), key: z.string().min(1).optional(), value: z.number() }))
+    .default([]),
 });
 
 /** Largest grid side a bake makes is 300 cells; anything far beyond that is not one of ours. */
@@ -144,6 +150,14 @@ export function scenarioIssues(scenario: Scenario): string[] {
   twice("airbases", scenario.airbases.map((b) => b.id));
   twice("objectives", scenario.objectives.map((o) => o.id));
   twice("phases", scenario.phases.map((p) => p.id));
+  const changed = new Set<string>();
+  for (const a of scenario.assumptions) {
+    const what = `"${entryLabel(a.kind, a.field, a.key)}" of ${a.kind} "${a.id}"`;
+    if (changed.has(refKey(a))) issues.push(`The scenario changes ${what} twice.`);
+    changed.add(refKey(a));
+    const problem = assumptionProblem(a);
+    if (problem) issues.push(`The scenario's value for ${what} cannot be used: ${problem}`);
+  }
   return issues;
 }
 

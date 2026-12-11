@@ -1,7 +1,7 @@
 import type { TheaterGrid } from "@whatifsim/geo";
 import { fnv1a32, SIDES, step, SYSTEMS, type Outcome, type SideId } from "@whatifsim/sim";
 import { startRecording, type RecordedPlatform } from "../report/record";
-import { SIM_RULES } from "../run/simRules";
+import { rulesFor } from "../assumptions/overrides";
 import { buildWorld } from "../scenario/buildWorld";
 import { victoryRules } from "../scenario/objectives";
 import type { Scenario } from "../scenario/types";
@@ -55,13 +55,15 @@ export interface RunSummary {
 
 /** Play the scenario from H-hour to its outcome with `seed`. Throws for a scenario that is never decided (no objectives). */
 export function runOnce(scenario: Scenario, grid: TheaterGrid | null, index: number, seed: number): RunSummary {
-  const rules = victoryRules(scenario.victory, scenario.objectives.length);
-  if (!rules) throw new Error("This scenario has no objectives, so no run of it is ever decided.");
-  const ctx = { grid, ...SIM_RULES };
-  const world = buildWorld({ ...scenario, seed }, ctx);
+  const victory = victoryRules(scenario.victory, scenario.objectives.length);
+  if (!victory) throw new Error("This scenario has no objectives, so no run of it is ever decided.");
+  // The scenario's own rules: the data's, with its assumptions changed.
+  const rules = rulesFor(scenario.assumptions);
+  const ctx = { grid, ...rules.sim };
+  const world = buildWorld({ ...scenario, seed }, ctx, rules);
   const recorder = startRecording(world);
   // The defender wins at the time limit: no run lasts longer (a tick or two to spare).
-  const maxTicks = Math.ceil(rules.timeLimit / world.tickSeconds) + 2;
+  const maxTicks = Math.ceil(victory.timeLimit / world.tickSeconds) + 2;
   while (!world.victory?.outcome) {
     if (world.tick > maxTicks) throw new Error(`Run ${index + 1} went past the time limit without an outcome.`);
     step(world, SYSTEMS, ctx);

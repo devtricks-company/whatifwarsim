@@ -15,7 +15,6 @@ import {
 import type { GeoPoint, SideId } from "@whatifsim/sim";
 import { useEffect } from "react";
 import { flightLabelSuffix } from "../run/flights";
-import { SIM_RULES } from "../run/simRules";
 import { isFixed, supplyLabelSuffix } from "../run/supply";
 import { capitalize, contactName, unitSight, type UnitSight } from "../run/fogView";
 import { formatSimTime } from "../run/format";
@@ -244,7 +243,7 @@ function labelText(u: UnitView, sight: UnitSight): string {
       const now = currentUnit(u.id) ?? u;
       if (now.elements.length === 0) return u.name;
       const notReady = now.readyAt !== null ? " (not ready)" : "";
-      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}${notReady}${flightLabelSuffix(now)}${supplyLabelSuffix(now, SIM_RULES.supply.lowLevel)}`;
+      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}${notReady}${flightLabelSuffix(now)}${supplyLabelSuffix(now, useRunStore.getState().rules.sim.supply.lowLevel)}`;
     }
   }
 }

@@ -4,6 +4,7 @@ import { formatHOffset } from "../run/format";
 import { SIDE_COLOR, useWidth } from "../report/chartKit";
 import { DOMAIN_LABEL, percent } from "../report/view";
 import { sideLabel } from "../scenario/countries";
+import { useAppStore } from "../state/appStore";
 import { useOddsStale, useOddsStore, type OddsBasis } from "../state/oddsStore";
 import type { RunSummary } from "./batch";
 import { LossRangeChart, whole } from "./LossRangeChart";
@@ -95,6 +96,15 @@ function OddsHeader({ basis, summary }: { basis: OddsBasis; summary: OddsSummary
         {sideLabel("attacker", basis.sides.attacker)} against {sideLabel("defender", basis.sides.defender)}. {state}.
         {basis.played.length > 0 && ` The ${played}, played by "${PLAYER_SIDES.find((p) => p.id === basis.players)!.label}".`}
       </p>
+      {basis.assumptions > 0 && (
+        <p>
+          Run with {basis.assumptions === 1 ? "one number" : `${basis.assumptions} numbers`} changed from the data:{" "}
+          <button type="button" className="link" onClick={() => useAppStore.getState().setReportView("assumptions")}>
+            see the assumptions
+          </button>
+          .
+        </p>
+      )}
       {stale && <p className="warning">The scenario has changed since these runs: they are the odds of the scenario as it was.</p>}
       <p className="hint">
         How often each side won in this model, under its assumptions: not a forecast. The 95% range shows how sure the share is after this many runs; it

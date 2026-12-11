@@ -16,6 +16,7 @@ import aiRecords from "@whatifsim/data/ai/generic.json";
 import airRecords from "@whatifsim/data/air/generic.json";
 import combatRecords from "@whatifsim/data/combat/generic.json";
 import detectionRecords from "@whatifsim/data/detection/generic.json";
+import mobilityRecords from "@whatifsim/data/mobility/generic.json";
 import navalRecords from "@whatifsim/data/naval/generic.json";
 import platformRecords from "@whatifsim/data/platforms/generic.json";
 import sensorRecords from "@whatifsim/data/sensors/generic.json";
@@ -42,7 +43,7 @@ import {
   type WeaponTable,
 } from "@whatifsim/sim";
 import type { SimRules } from "../workers/protocol";
-import { MOVEMENT_TABLE } from "./movementTable";
+import { MOVEMENT_TABLE, movementTableFromRecords } from "./movementTable";
 
 /** Id of the model records (detection, combat, air, naval, supply, AI) the engine uses. */
 export const STANDARD_RECORD = "standard";
@@ -453,3 +454,75 @@ export const SIM_RULES: SimRules = {
   supply: SUPPLY_MODEL,
   ai: AI_MODEL,
 };
+
+/**
+ * The data's records as they come, by collection: what the engine's rules
+ * are built from, and what a scenario's assumptions point into.
+ */
+export interface DataRecords {
+  platforms: unknown;
+  weapons: unknown;
+  sensors: unknown;
+  mobility: unknown;
+  detection: unknown;
+  combat: unknown;
+  air: unknown;
+  naval: unknown;
+  supply: unknown;
+  ai: unknown;
+}
+
+/** The records bundled with the app. */
+export const DATA_RECORDS: Readonly<DataRecords> = {
+  platforms: platformRecords,
+  weapons: weaponRecords,
+  sensors: sensorRecords,
+  mobility: mobilityRecords,
+  detection: detectionRecords,
+  combat: combatRecords,
+  air: airRecords,
+  naval: navalRecords,
+  supply: supplyRecords,
+  ai: aiRecords,
+};
+
+/** Everything a run takes from the data: the engine's rules, the units built from templates, and the doctrines the computer plays by. */
+export interface RuleSet {
+  sim: SimRules;
+  /** A unit from one of the templates bundled with the app, with these rules' platforms. */
+  template: (id: string) => UnitProfile;
+  doctrines: readonly DoctrineInfo[];
+  /** The doctrine with this id, or the side's default. */
+  doctrine: (side: SideId, id: string | undefined) => DoctrineInfo;
+}
+
+/** The rules built from records (the bundled ones, or with a scenario's assumptions changed). Throws on records the schemas refuse. */
+export function rulesFromRecords(records: DataRecords): RuleSet {
+  const supply = supplyModelFromRecords(records.supply);
+  const profiles = platformProfilesFromRecords({ platforms: records.platforms, sensors: records.sensors, fuelDensityKgPerL: supply.fuelDensityKgPerL });
+  const doctrines = aiDoctrinesFromRecords(records.ai);
+  const doctrine = (side: SideId, id: string | undefined) =>
+    doctrines.find((d) => d.id === id) ?? doctrines.find((d) => d.id === DEFAULT_DOCTRINE[side])!;
+  return {
+    sim: {
+      movement: movementTableFromRecords(records.mobility),
+      detection: detectionModelFromRecords(records.detection),
+      weapons: weaponTableFromRecords(records.weapons),
+      combat: combatModelFromRecords(records.combat),
+      air: airModelFromRecords(records.air),
+      naval: navalModelFromRecords(records.naval),
+      supply: supply.model,
+      ai: doctrine("defender", DEFAULT_DOCTRINE.defender).model,
+    },
+    template: (id) => {
+      const t = TEMPLATES.get(id);
+      if (!t) throw new Error(`The data has no unit template "${id}".`);
+      return unitFromTemplate(t.composition, profiles);
+    },
+    doctrines,
+    doctrine,
+  };
+}
+
+/** The rules as bundled with the app: what a scenario with no changed assumptions runs by. */
+export const BASE_RULES: RuleSet = { sim: SIM_RULES, template: templateUnit, doctrines: AI_DOCTRINES, doctrine: doctrineFor };

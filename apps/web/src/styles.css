@@ -1665,3 +1665,213 @@ textarea.text-input {
   margin: -4px 0 10px;
   font-size: 12px;
 }
+
+/* Assumptions --------------------------------------------------------------- */
+
+.report-view .warning {
+  color: #f6c768;
+}
+
+.report-view .error {
+  color: #ff8a80;
+}
+
+.assumption-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+
+.filter-field {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.filter-field input {
+  width: 240px;
+}
+
+.filter-field select {
+  width: 130px;
+}
+
+.assumption-filters .check {
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+
+.filter-count {
+  margin: 0 0 5px auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.assumption-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+.assumption-table thead th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+  text-align: left;
+  padding: 0 12px 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.assumption-table th.num,
+.assumption-table td.num {
+  text-align: right;
+}
+
+.assumption-table td.num + td {
+  padding-left: 14px;
+}
+
+.assumption-table td,
+.assumption-table tbody th {
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid #232c36;
+  vertical-align: baseline;
+}
+
+.assumption-table .record-row th {
+  padding-top: 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-weight: 400;
+}
+
+.assumption-table tbody:first-of-type .record-row th {
+  padding-top: 8px;
+}
+
+.record-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.record-name {
+  font-weight: 600;
+}
+
+.record-meta,
+.record-detail {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.assumption-name {
+  text-align: left;
+  font-weight: 400;
+  width: 50%;
+}
+
+.assumption-value {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.value-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+/* A changed number: a 2px accent bar before it, and the data's value after it in muted text. */
+.changed-mark {
+  align-self: stretch;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+tr.changed .value-text {
+  font-weight: 600;
+}
+
+.was {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.assumption-actions {
+  width: 110px;
+  white-space: nowrap;
+}
+
+.value-actions {
+  display: inline-flex;
+  gap: 10px;
+}
+
+.fixed-note {
+  color: var(--muted);
+  font-size: 12px;
+  cursor: help;
+}
+
+.value-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.value-editor input.inline {
+  width: 96px;
+}
+
+.value-editor .unit {
+  color: var(--muted);
+  margin-left: -4px;
+}
+
+.value-editor .hint,
+.value-editor .error {
+  font-size: 12px;
+}
+
+.value-editor .error {
+  flex-basis: 100%;
+}
+
+.assumption-source {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.report-view a {
+  color: var(--accent);
+}
+
+.changed-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.changed-list li {
+  display: grid;
+  gap: 0;
+}
+
+.changed-values {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-header .link {
+  font-size: inherit;
+}

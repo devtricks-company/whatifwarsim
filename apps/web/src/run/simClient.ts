@@ -2,7 +2,8 @@ import type { TheaterGrid } from "@whatifsim/geo";
 import type { Command, SideId, WorldState } from "@whatifsim/sim";
 import type { ScenarioAirbase, SideSetup } from "../scenario/types";
 import { useRunStore } from "../state/runStore";
-import type { SimRules, SimToUi, UiToSim } from "../workers/protocol";
+import type { SimToUi, UiToSim } from "../workers/protocol";
+import type { RuleSet } from "./simRules";
 
 let worker: Worker | null = null;
 let nextRunId = 1;
@@ -30,20 +31,20 @@ function send(msg: UiToSim): void {
 /** UI-side handle on the live-play simulation worker. */
 export const simClient = {
   /**
-   * Load a new world (replacing any current run) and show it paused at H-hour; `sides` label the run's sides, `title`
-   * (the scenario's name) its report.
+   * Load a new world (replacing any current run) and show it paused at H-hour; `rules` are the ones it was built with
+   * (the scenario's, with its assumptions), `sides` label the run's sides, `title` (the scenario's name) its report.
    */
   start(
     world: WorldState,
     theater: TheaterGrid | null,
-    rules: SimRules,
+    rules: RuleSet,
     sides: Record<SideId, SideSetup>,
     airbases: ScenarioAirbase[] = [],
     title = "",
   ): void {
     const runId = nextRunId++;
-    useRunStore.getState().beginRun(runId, theater, sides, airbases, title);
-    send({ type: "init", runId, world, speed: useRunStore.getState().speed, theater, rules });
+    useRunStore.getState().beginRun(runId, theater, sides, airbases, title, rules);
+    send({ type: "init", runId, world, speed: useRunStore.getState().speed, theater, rules: rules.sim });
   },
   play: () => send({ type: "play" }),
   pause: () => send({ type: "pause" }),

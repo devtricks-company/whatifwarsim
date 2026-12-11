@@ -1,6 +1,5 @@
 import { ArcType, CallbackProperty, ColorMaterialProperty, Math as CesiumMath, type Viewer } from "cesium";
 import { useEffect } from "react";
-import { SIM_RULES } from "../run/simRules";
 import { useRunStore } from "../state/runStore";
 import { ringPositions } from "./SensorRingLayer";
 import { SIDE_COLORS, unitIndex } from "./UnitLayer";
@@ -21,7 +20,8 @@ export function SupplyRingLayer({ viewer }: { viewer: Viewer }) {
   useEffect(() => {
     if (!ringKey) return;
     const [id, side] = ringKey.split(":") as [string, "attacker" | "defender"];
-    const rangeM = SIM_RULES.supply.rangeM;
+    // The run's own rules: the scenario may change the supply range.
+    const rangeM = useRunStore.getState().rules.sim.supply.rangeM;
     const material = new ColorMaterialProperty(SIDE_COLORS[side].withAlpha(0.3));
     const entity = viewer.entities.add({
       id: `supply-ring:${id}`,

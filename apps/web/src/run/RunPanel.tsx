@@ -4,6 +4,7 @@ import { unitIndex } from "../globe/UnitLayer";
 import { useAppStore } from "../state/appStore";
 import { useLibraryStore } from "../state/libraryStore";
 import { useRunStore, type ViewMode } from "../state/runStore";
+import { rulesFor } from "../assumptions/overrides";
 import { buildWorld } from "../scenario/buildWorld";
 import { SIDE_ROLE, sideLabel } from "../scenario/countries";
 import { currentGrid, scenarioOf, useForceProblems, usePlanProblems, useScenarioStore } from "../state/scenarioStore";
@@ -14,7 +15,7 @@ import { formatSensors } from "./sensorView";
 import { formatHOffset, formatLatLon, formatMissiles, formatMobility, formatSimTime } from "./format";
 import { holderText, outcomeText, victoryProgress } from "./objectives";
 import { formatCargo, formatFuel, isFixed, resupplyText } from "./supply";
-import { AI_DOCTRINES, doctrineFor, PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
+import { AI_DOCTRINES, PLATFORM_PROFILES, WEAPONS } from "./simRules";
 import { simClient } from "./simClient";
 import { TimeControls } from "./TimeControls";
 import type { PhaseView } from "../workers/protocol";
@@ -34,7 +35,9 @@ export function RunPanel() {
     const scenario = useScenarioStore.getState();
     const grid = currentGrid(scenario);
     const title = useLibraryStore.getState().current.name.trim();
-    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...SIM_RULES }), grid, SIM_RULES, scenario.sides, scenario.airbases, title);
+    // The data's rules, with the scenario's assumptions changed.
+    const rules = rulesFor(scenario.assumptions);
+    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...rules.sim }, rules), grid, rules, scenario.sides, scenario.airbases, title);
   };
 
   return (
@@ -97,6 +100,8 @@ function doctrineSummary(name: string): string {
 function Sides() {
   const ai = useRunStore((s) => s.snapshot?.ai);
   const sides = useRunStore((s) => s.sides);
+  // The doctrines the run was built with (the scenario's assumptions applied).
+  const rules = useRunStore((s) => s.rules);
   return (
     <section aria-label="Sides">
       <h2>Sides</h2>
@@ -112,7 +117,7 @@ function Sides() {
         {SIDES.map((side) => {
           const byComputer = Boolean(ai?.[side]);
           const role = SIDE_ROLE[side].toLowerCase();
-          const doctrine = doctrineFor(side, sides[side].doctrine);
+          const doctrine = rules.doctrine(side, sides[side].doctrine);
           return (
             <button
               key={side}
@@ -155,6 +160,7 @@ function ViewPicker() {
   const view = useRunStore((s) => s.view);
   const contacts = useRunStore((s) => (s.view === "all" ? null : s.snapshot?.contacts[s.view]));
   const inSight = contacts?.filter((c) => c.inSight).length ?? 0;
+  const detection = useRunStore((s) => s.rules.sim.detection);
   return (
     <section aria-label="View">
       <h2>View</h2>
@@ -168,7 +174,7 @@ function ViewPicker() {
       {contacts ? (
         <p className="hint">
           Enemy units in sight: {inSight}. Known only by last position: {contacts.length - inSight}. Units look around every{" "}
-          {SIM_RULES.detection.scanSeconds} s; a lost contact is forgotten after {Math.round(SIM_RULES.detection.memorySeconds / 60)} min.
+          {detection.scanSeconds} s; a lost contact is forgotten after {Math.round(detection.memorySeconds / 60)} min.
         </p>
       ) : (
         <p className="hint">Showing both sides. Pick a side to see only what it knows.</p>
@@ -319,6 +325,7 @@ function SelectedUnit() {
   const view = useRunStore((s) => s.view);
   const ai = useRunStore((s) => s.snapshot?.ai);
   const sides = useRunStore((s) => s.sides);
+  const rules = useRunStore((s) => s.rules.sim);
   if (!unit) {
     return (
       <section aria-label="Orders">
@@ -340,10 +347,10 @@ function SelectedUnit() {
   const sideName = SIDE_ROLE[unit.side].toLowerCase();
   const fuel = formatFuel(unit);
   const cargo = formatCargo(unit);
-  const missiles = formatMissiles(unit, SIM_RULES.weapons);
-  const layer = unit.stores.some((s) => SIM_RULES.weapons[s.weapon]?.mine && s.rounds > 0);
-  const minefieldKm = (2 * SIM_RULES.naval.minefieldRadiusM) / 1000;
-  const shoreKm = SIM_RULES.naval.shoreRangeM / 1000;
+  const missiles = formatMissiles(unit, rules.weapons);
+  const layer = unit.stores.some((s) => rules.weapons[s.weapon]?.mine && s.rounds > 0);
+  const minefieldKm = (2 * rules.naval.minefieldRadiusM) / 1000;
+  const shoreKm = rules.naval.shoreRangeM / 1000;
   const troopsAboard = unit.lift && (
     <>
       <dt>Troops aboard</dt>
@@ -359,7 +366,7 @@ function SelectedUnit() {
     </>
   );
   const resupply = resupplyText(unit, (id) => (known[id] ? nameInView(view, known[id]) : id));
-  const supplyKm = SIM_RULES.supply.rangeM / 1000;
+  const supplyKm = rules.supply.rangeM / 1000;
   const targetName = (id: string | null) => {
     const t = id ? known[id] : undefined;
     return t ? nameInView(view, t) : "an enemy unit";
@@ -577,7 +584,7 @@ function SelectedUnit() {
       ) : f ? (
         <p className="hint">
           Right-click the map: patrol over that point. It holds there, firing at any enemy its side sees within reach of its weapons, until it runs low
-          on fuel or out of weapons; then it lands, is refuelled and rearmed ({Math.round(SIM_RULES.air.turnaroundSeconds / 60)} min) and flies back.
+          on fuel or out of weapons; then it lands, is refuelled and rearmed ({Math.round(rules.air.turnaroundSeconds / 60)} min) and flies back.
           Right-click an enemy unit your side has spotted: attack it. Shift + right-click: add after the current orders. Esc: deselect.
           {unit.targetClass === "rotary-wing" && " Helicopters fly low: hills hide them from radar, and from what they would see."}
         </p>

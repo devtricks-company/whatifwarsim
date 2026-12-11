@@ -45,6 +45,7 @@ export function demoScenario(grid: TheaterGrid | null, area: BBox | null = null)
     phases,
     zones,
     seed: DEMO_SEED,
+    assumptions: [],
   };
 }
 

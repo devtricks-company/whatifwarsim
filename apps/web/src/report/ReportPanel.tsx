@@ -1,3 +1,4 @@
+import { AssumptionsPanel } from "../assumptions/AssumptionsPanel";
 import { OddsPanel } from "../odds/OddsPanel";
 import { formatHOffset } from "../run/format";
 import { countryName } from "../scenario/countries";
@@ -7,7 +8,8 @@ import { REPORT_SECTIONS } from "./ReportView";
 
 const VIEWS: readonly { id: ReportView; label: string }[] = [
   { id: "run", label: "Latest run" },
-  { id: "odds", label: "Odds across runs" },
+  { id: "odds", label: "Odds" },
+  { id: "assumptions", label: "Assumptions" },
 ];
 
 export function ReportPanel() {
@@ -16,14 +18,14 @@ export function ReportPanel() {
   return (
     <>
       <h1>Report</h1>
-      <div className="choices two report-switch" role="group" aria-label="What to show">
+      <div className="choices report-switch" role="group" aria-label="What to show">
         {VIEWS.map((v) => (
           <button key={v.id} type="button" className="choice" aria-pressed={v.id === view} onClick={() => setView(v.id)}>
             {v.label}
           </button>
         ))}
       </div>
-      {view === "run" ? <RunReportPanel /> : <OddsPanel />}
+      {view === "run" ? <RunReportPanel /> : view === "odds" ? <OddsPanel /> : <AssumptionsPanel />}
     </>
   );
 }

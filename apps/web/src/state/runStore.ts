@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { demoSides } from "../scenario/demo";
 import type { ScenarioAirbase, SideSetup } from "../scenario/types";
 import type { RunRecord } from "../report/record";
+import { BASE_RULES, type RuleSet } from "../run/simRules";
 import { DEFAULT_SPEED, type SimSnapshot, type UnitView } from "../workers/protocol";
 
 /**
@@ -45,6 +46,8 @@ interface RunState {
   airbases: ScenarioAirbase[];
   /** The scenario's name when the run started. */
   title: string;
+  /** The rules the run was built with: the data's, with the scenario's assumptions changed. Handing a side over mid-run uses its doctrines. */
+  rules: RuleSet;
   /** The run's record as last sent by the worker (see `simClient.requestReport`); null until asked for. */
   report: RunRecord | null;
   /** Unit whose orders are being shown and edited. */
@@ -60,7 +63,14 @@ interface RunState {
   /** Kept across runs. */
   view: ViewMode;
   error: string | null;
-  beginRun: (runId: number, theater: TheaterGrid | null, sides: Record<SideId, SideSetup>, airbases?: ScenarioAirbase[], title?: string) => void;
+  beginRun: (
+    runId: number,
+    theater: TheaterGrid | null,
+    sides: Record<SideId, SideSetup>,
+    airbases?: ScenarioAirbase[],
+    title?: string,
+    rules?: RuleSet,
+  ) => void;
   receiveSnapshot: (snapshot: SimSnapshot) => void;
   /** The record of run `runId` (ignored if another run has started since). */
   receiveReport: (runId: number, record: RunRecord) => void;
@@ -81,6 +91,7 @@ export const useRunStore = create<RunState>()((set, get) => ({
   sides: demoSides(),
   airbases: [],
   title: "",
+  rules: BASE_RULES,
   report: null,
   selectedUnitId: null,
   notice: null,
@@ -89,13 +100,14 @@ export const useRunStore = create<RunState>()((set, get) => ({
   speed: DEFAULT_SPEED,
   view: "all",
   error: null,
-  beginRun: (runId, theater, sides, airbases = [], title = "") =>
+  beginRun: (runId, theater, sides, airbases = [], title = "", rules = BASE_RULES) =>
     set({
       runId,
       theater,
       sides,
       airbases,
       title,
+      rules,
       report: null,
       snapshot: null,
       log: [],

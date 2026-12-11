@@ -35,6 +35,8 @@ export interface OddsBasis {
   players: PlayerSides;
   /** The sides the player plays (the setting above applies to them). */
   played: SideId[];
+  /** How many of the data's numbers the scenario changed for these runs. */
+  assumptions: number;
 }
 
 interface OddsState {
@@ -124,6 +126,7 @@ export const useOddsStore = create<OddsState>()((set, get) => ({
         victory,
         players,
         played: SIDES.filter((side) => scenario.sides[side].controller === "player"),
+        assumptions: scenario.assumptions.length,
       },
     });
     let next = 0;
