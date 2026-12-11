@@ -1,0 +1,276 @@
+[
+  {
+    "id": "irn-t72-sights",
+    "name": "T-72 gunner's sights (TPD-K1 with laser rangefinder)",
+    "kind": "eo-ir",
+    "rangeKm": {
+      "value": 3,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "detects": [
+      "infantry",
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "rotary-wing",
+      "surface-ship",
+      "small-boat"
+    ],
+    "sources": [
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The T-72's day sight with a laser rangefinder, 3,000 m acquisition range (Worldwide Equipment Guide), and an image-intensifier night sight. Whether Iran's T-72S have thermal sights is not documented."
+  },
+  {
+    "id": "irn-bpk42",
+    "name": "BMP-2 gunner's sight (BPK-2-42)",
+    "kind": "eo-ir",
+    "rangeKm": {
+      "value": 2.5,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "detects": [
+      "infantry",
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "rotary-wing",
+      "surface-ship",
+      "small-boat"
+    ],
+    "sources": [
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The BMP-2's day and night sight: 2,500 to 4,000 m acquisition by day (Worldwide Equipment Guide, an estimate there); the lower figure is used."
+  },
+  {
+    "id": "irn-30n6e2",
+    "name": "30N6E2 engagement radar (S-300PMU2)",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 200,
+      "confidence": "low",
+      "source": {
+        "citation": "Wikipedia, S-300 missile system",
+        "url": "https://en.wikipedia.org/wiki/S-300_missile_system",
+        "accessed": "2026-12-11"
+      }
+    },
+    "detects": [
+      "fixed-wing",
+      "rotary-wing",
+      "uav",
+      "missile"
+    ],
+    "sources": [
+      {
+        "citation": "Wikipedia, S-300 missile system",
+        "url": "https://en.wikipedia.org/wiki/S-300_missile_system",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "NPO Almaz (Raspletin), Favorit S-300PMU2 surface-to-air missile system (archived)",
+        "url": "https://web.archive.org/web/20060127051724/http://www.raspletin.ru/eng/lists/favorit.html",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The S-300PMU2's illumination and guidance radar, one per fire unit (NPO Almaz). Its detection range is not published by the maker: 200 km (Wikipedia, uncited) matches the missile's reach. Losing it blinds the unit's launchers."
+  },
+  {
+    "id": "irn-khordad3-radar",
+    "name": "3rd Khordad engagement radar",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 150,
+      "confidence": "low",
+      "source": {
+        "citation": "Washington Institute for Near East Policy, Major Iranian Air Defense Missile Systems, 2023",
+        "url": "https://www.washingtoninstitute.org/sites/default/files/pdf/2023-iran-airdefense-systems-table-POL3813.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "detects": [
+      "fixed-wing",
+      "rotary-wing",
+      "uav",
+      "missile"
+    ],
+    "sources": [
+      {
+        "citation": "Washington Institute for Near East Policy, Major Iranian Air Defense Missile Systems, 2023",
+        "url": "https://www.washingtoninstitute.org/sites/default/files/pdf/2023-iran-airdefense-systems-table-POL3813.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The X-band phased-array radar on the 3rd Khordad's lead launcher, claimed to track 100 targets and engage four (Military-Today). 150 km is Iran's claimed tracking range (Washington Institute table)."
+  },
+  {
+    "id": "irn-awg9",
+    "name": "AN/AWG-9 radar (F-14A)",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 167,
+      "confidence": "low",
+      "source": {
+        "citation": "The Aviationist, A look at the AWG-9 radar system (2026)",
+        "url": "https://theaviationist.com/2026/01/19/a-look-at-the-awg-9-radar-system/",
+        "accessed": "2026-12-11"
+      }
+    },
+    "detects": [
+      "fixed-wing",
+      "rotary-wing",
+      "uav",
+      "missile"
+    ],
+    "sources": [
+      {
+        "citation": "The Aviationist, A look at the AWG-9 radar system (2026)",
+        "url": "https://theaviationist.com/2026/01/19/a-look-at-the-awg-9-radar-system/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Federation of American Scientists, F-14 Tomcat",
+        "url": "https://man.fas.org/dod-101/sys/ac/f-14.htm",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The F-14's large pulse-Doppler radar and weapon control system, able to track 24 targets and fire at six (FAS). About 90 nautical miles against a fighter-sized target (The Aviationist, an estimate there). Iran's sets have been kept going for decades without US support."
+  },
+  {
+    "id": "irn-n019",
+    "name": "N019 radar (MiG-29A)",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 70,
+      "confidence": "low",
+      "source": {
+        "citation": "Army Recognition, MiG-29 Fulcrum",
+        "url": "https://armyrecognition.com/military-products/air/fighter/mig-29-fulcrum-mikoyan",
+        "accessed": "2026-12-11"
+      }
+    },
+    "detects": [
+      "fixed-wing",
+      "rotary-wing",
+      "uav",
+      "missile"
+    ],
+    "sources": [
+      {
+        "citation": "Army Recognition, MiG-29 Fulcrum",
+        "url": "https://armyrecognition.com/military-products/air/fighter/mig-29-fulcrum-mikoyan",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, Mikoyan MiG-29",
+        "url": "https://en.wikipedia.org/wiki/Mikoyan_MiG-29",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The MiG-29A's pulse-Doppler radar: search range 70 to 102 km depending on target size, tracking 70 km (Army Recognition); the lower figure is used."
+  },
+  {
+    "id": "irn-apq120",
+    "name": "AN/APQ-120 radar (F-4E)",
+    "kind": "fire-control-radar",
+    "rangeKm": {
+      "value": 50,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "fixed-wing",
+      "rotary-wing",
+      "uav",
+      "missile"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Wikipedia, McDonnell Douglas F-4 Phantom II",
+        "url": "https://en.wikipedia.org/wiki/McDonnell_Douglas_F-4_Phantom_II",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The F-4E's 1960s radar (Wikipedia). No citable range was found: 50 km against a fighter is an estimate."
+  },
+  {
+    "id": "irn-cobra-sight",
+    "name": "AH-1J TOW gunner's sight",
+    "kind": "eo-ir",
+    "rangeKm": {
+      "value": 3.75,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "detects": [
+      "infantry",
+      "soft-vehicle",
+      "light-armor",
+      "heavy-armor",
+      "structure",
+      "rotary-wing",
+      "surface-ship",
+      "small-boat"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Wikipedia, Bell AH-1 SuperCobra",
+        "url": "https://en.wikipedia.org/wiki/Bell_AH-1_SuperCobra",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The stabilised sight through which the Cobra's gunner guides its TOW missiles; Iran claims an upgraded electro-optical sight on its Toufan II version (Wikipedia). No range is published: 3.75 km is an estimate, the TOW's reach."
+  }
+]

@@ -1,0 +1,925 @@
+[
+  {
+    "id": "us-m1a2-sepv3",
+    "name": "M1A2 SEPv3 Abrams",
+    "domain": "land",
+    "category": "tank",
+    "targetClass": "heavy-armor",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 67.6,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 426,
+      "confidence": "medium",
+      "source": {
+        "citation": "General Dynamics Land Systems, Abrams M1A2 datasheet",
+        "url": "https://international.gdls.com/english/products/ABRAMS/M1A2.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 1900,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "mobility": "tracked",
+    "weightT": {
+      "value": 66.8,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 4,
+    "weapons": [
+      {
+        "weaponId": "us-m256",
+        "count": 1,
+        "load": 42
+      },
+      {
+        "weaponId": "us-m2hb",
+        "count": 1,
+        "load": 90
+      },
+      {
+        "weaponId": "us-m240",
+        "count": 2,
+        "load": 570
+      }
+    ],
+    "sensors": [
+      "us-abrams-sights"
+    ],
+    "sources": [
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "General Dynamics Land Systems, Abrams M1A2 datasheet",
+        "url": "https://international.gdls.com/english/products/ABRAMS/M1A2.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "General Dynamics Land Systems, M1A2 SEPv3",
+        "url": "https://www.gdls.com/m1a2-sepv3/",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The US Army's current main battle tank: a 120 mm gun, a .50 cal and two 7.62 mm machine guns, a crew of four, and a Trophy active protection system. 42 mph governed road speed and 73.6 short tons combat weight (Weapon Systems Handbook); the 265-mile road range is the base M1A2's (General Dynamics). No fuel capacity was found: about 1,900 L is an estimate. It carries 42 main-gun rounds, 900 rounds of .50 cal (90 bursts) and 11,400 of 7.62 mm (570 bursts per gun)."
+  },
+  {
+    "id": "us-m2a3-bradley",
+    "name": "M2A3 Bradley",
+    "domain": "land",
+    "category": "ifv",
+    "targetClass": "light-armor",
+    "signature": "medium",
+    "maxSpeedKph": {
+      "value": 61,
+      "confidence": "high",
+      "source": {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 402,
+      "confidence": "high",
+      "source": {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 587,
+      "confidence": "high",
+      "source": {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "mobility": "tracked",
+    "weightT": {
+      "value": 34.25,
+      "confidence": "high",
+      "source": {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 3,
+    "weapons": [
+      {
+        "weaponId": "us-m242",
+        "count": 1,
+        "load": 180
+      },
+      {
+        "weaponId": "us-tow2b",
+        "count": 1,
+        "load": 7
+      },
+      {
+        "weaponId": "us-m240",
+        "count": 1,
+        "load": 220
+      }
+    ],
+    "sensors": [
+      "us-ibas"
+    ],
+    "sources": [
+      {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, M2 Bradley",
+        "url": "https://en.wikipedia.org/wiki/M2_Bradley",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Tracked infantry fighting vehicle of the armored brigades: a crew of three and seven seats for infantry (Weapon Systems Handbook), a 25 mm cannon, a twin TOW launcher and a coaxial machine gun. Loads from Wikipedia, which gives no source: 900 rounds of 25 mm (180 bursts), seven TOWs (two in the launcher) and 2,200 rounds of 7.62 mm (220 bursts). Its squad rides with it as separate infantry squads in the unit."
+  },
+  {
+    "id": "us-m3a3-bradley",
+    "name": "M3A3 Bradley cavalry fighting vehicle",
+    "domain": "land",
+    "category": "recon",
+    "targetClass": "light-armor",
+    "signature": "medium",
+    "maxSpeedKph": {
+      "value": 61,
+      "confidence": "medium",
+      "source": {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 402,
+      "confidence": "medium",
+      "source": {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 587,
+      "confidence": "medium",
+      "source": {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "mobility": "tracked",
+    "weightT": {
+      "value": 34.25,
+      "confidence": "medium",
+      "source": {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 5,
+    "weapons": [
+      {
+        "weaponId": "us-m242",
+        "count": 1,
+        "load": 300
+      },
+      {
+        "weaponId": "us-tow2b",
+        "count": 1,
+        "load": 12
+      },
+      {
+        "weaponId": "us-m240",
+        "count": 1,
+        "load": 220
+      }
+    ],
+    "sensors": [
+      "us-ibas"
+    ],
+    "sources": [
+      {
+        "citation": "BAE Systems, Bradley A3 datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:3bb9d9f6-7c54-4b80-9708-5ab12ca1f4c6/DIGITAL_BAE_Print_USL_Landscape_Bradley%20A3.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Army Technology, Bradley M2/M3 tracked armoured fighting vehicles",
+        "url": "https://www.army-technology.com/projects/bradley/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, M3 Bradley",
+        "url": "https://en.wikipedia.org/wiki/M3_Bradley",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The scout version of the Bradley, for cavalry squadrons and troops: a crew of three plus two scouts (Army Technology) instead of an infantry squad, and more ammunition: 1,500 rounds of 25 mm (300 bursts) and twelve TOWs (Wikipedia, for the M3A1). Speed, range, fuel and weight are the Bradley A3's (BAE Systems)."
+  },
+  {
+    "id": "us-army-rifle-squad",
+    "name": "US Army rifle squad (9 soldiers)",
+    "domain": "land",
+    "category": "infantry",
+    "targetClass": "infantry",
+    "signature": "low",
+    "maxSpeedKph": {
+      "value": 4,
+      "confidence": "medium",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "mobility": "foot",
+    "weightT": {
+      "value": 1.0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 9,
+    "weapons": [
+      {
+        "weaponId": "us-squad-weapons",
+        "count": 1,
+        "load": 90
+      }
+    ],
+    "sensors": [
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "HQDA, FM 21-18 Foot Marches (1990)",
+        "url": "https://elon.edu/assets/docs/rotc/FM%2021-18%20Foot%20Marches.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "A squad leader and two fire teams of four: team leader, automatic rifleman, grenadier and rifleman (FM 3-21.8). It marches at 4 km/h on roads by day (FM 3-21.8, FM 21-18). About 1 t with its kit: nine soldiers of about 80 kg with the 33 kg approach-march load of FM 21-18 (an estimate). Its Javelins belong to the platoon's weapons squad, modelled as Javelin teams."
+  },
+  {
+    "id": "us-javelin-team",
+    "name": "US Army Javelin team (2 soldiers)",
+    "domain": "land",
+    "category": "infantry",
+    "targetClass": "infantry",
+    "signature": "low",
+    "maxSpeedKph": {
+      "value": 4,
+      "confidence": "medium",
+      "source": {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "mobility": "foot",
+    "weightT": {
+      "value": 0.25,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 2,
+    "weapons": [
+      {
+        "weaponId": "us-javelin",
+        "count": 1,
+        "load": 2
+      }
+    ],
+    "sensors": [
+      "us-javelin-clu"
+    ],
+    "sources": [
+      {
+        "citation": "HQDA, FM 3-21.8 The Infantry Rifle Platoon and Squad (2007)",
+        "url": "https://usu.edu/military-science/files/tools-for-cadets/the-infantry-rifle-platoon-and-squad.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "One of the two Javelin teams in a rifle platoon's weapons squad (FM 3-21.8): a gunner and an ammunition bearer with the launch unit and, by estimate, two missiles. About 0.25 t with their kit (an estimate)."
+  },
+  {
+    "id": "us-m109a7",
+    "name": "M109A7 Paladin",
+    "domain": "land",
+    "category": "artillery",
+    "targetClass": "light-armor",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 61,
+      "confidence": "high",
+      "source": {
+        "citation": "BAE Systems, M109A7 Self-Propelled Howitzer datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:891d545e-5925-442e-a4b1-65172af2647d",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 300,
+      "confidence": "high",
+      "source": {
+        "citation": "BAE Systems, M109A7 Self-Propelled Howitzer datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:891d545e-5925-442e-a4b1-65172af2647d",
+        "accessed": "2026-12-11"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 549,
+      "confidence": "high",
+      "source": {
+        "citation": "BAE Systems, M109A7 Self-Propelled Howitzer datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:891d545e-5925-442e-a4b1-65172af2647d",
+        "accessed": "2026-12-11"
+      }
+    },
+    "mobility": "tracked",
+    "weightT": {
+      "value": 38.1,
+      "confidence": "high",
+      "source": {
+        "citation": "BAE Systems, M109A7 Self-Propelled Howitzer datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:891d545e-5925-442e-a4b1-65172af2647d",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 4,
+    "weapons": [
+      {
+        "weaponId": "us-m284",
+        "count": 1,
+        "load": 42
+      },
+      {
+        "weaponId": "us-m2hb",
+        "count": 1,
+        "load": 50
+      }
+    ],
+    "sensors": [
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "BAE Systems, M109A7 Self-Propelled Howitzer datasheet",
+        "url": "https://www.baesystems.com/dam/jcr:891d545e-5925-442e-a4b1-65172af2647d",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Tracked 155 mm self-propelled howitzer, the armored brigades' artillery: it shares the Bradley's engine and tracks and fires within about a minute of stopping, then moves on. Speed, range, fuel, weight and crew from BAE Systems (the Army handbook gives 364 km and 39 short tons); 42 rounds aboard (Weapon Systems Handbook). The .50 cal and its 500 rounds (50 bursts) are an assumption."
+  },
+  {
+    "id": "us-patriot-launcher",
+    "name": "Patriot M903 launching station",
+    "domain": "land",
+    "category": "air-defense",
+    "targetClass": "soft-vehicle",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 80,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "rangeKm": {
+      "value": 450,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 590,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "mobility": "wheeled",
+    "weightT": {
+      "value": 35,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 3,
+    "weapons": [
+      {
+        "weaponId": "us-pac3-mse",
+        "count": 1,
+        "load": 12
+      }
+    ],
+    "sensors": [
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Lockheed Martin, PAC-3 MSE product card (2021)",
+        "url": "https://f35.com/content/dam/lockheed-martin/mfc/pc/pac3-mse/mfc-pac-3-mse-pc.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "CSIS Missile Threat, Patriot",
+        "url": "https://missilethreat.csis.org/system/patriot/",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "A trailer launcher towed by a heavy truck that carries and fires the interceptors on command from the battery's control station: twelve PAC-3 MSE (Lockheed Martin). It has no radar of its own: the battery's AN/MPQ-65 finds and tracks its targets. Its road speed, range, fuel and weight (truck and trailer) were not found and are estimates."
+  },
+  {
+    "id": "us-patriot-radar",
+    "name": "Patriot AN/MPQ-65 radar set",
+    "domain": "land",
+    "category": "radar",
+    "targetClass": "soft-vehicle",
+    "signature": "very-high",
+    "maxSpeedKph": {
+      "value": 80,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "rangeKm": {
+      "value": 450,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "fuelCapacityL": {
+      "value": 590,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "mobility": "wheeled",
+    "weightT": {
+      "value": 30,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 3,
+    "weapons": [],
+    "sensors": [
+      "us-mpq65"
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Congressional Research Service, IF13299 U.S. Army's Patriot Air and Missile Defense System",
+        "url": "https://www.everycrsreport.com/reports/IF13299.html",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The Patriot battery's radar on its trailer, towed by a heavy truck. It searches, tracks and guides the battery's interceptors; when it is lost the launchers can no longer see their targets. A radar that transmits is easy to find, hence its very high signature. Road speed, range, fuel and weight are estimates."
+  },
+  {
+    "id": "us-f22a",
+    "name": "F-22A Raptor",
+    "domain": "air",
+    "category": "fighter",
+    "targetClass": "fixed-wing",
+    "signature": "very-low",
+    "maxSpeedKph": {
+      "value": 2125,
+      "confidence": "medium",
+      "source": {
+        "citation": "Air & Space Forces Magazine, F-22 Raptor",
+        "url": "https://www.airandspaceforces.com/weapons/f-22/",
+        "accessed": "2026-12-11"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 1593,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Air Force, F-22 Raptor fact sheet (on DVIDS, 2017)",
+        "url": "https://www.dvidshub.net/news/printable/228956",
+        "accessed": "2026-12-11"
+      }
+    },
+    "rangeKm": {
+      "value": 2400,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 1,
+    "weapons": [
+      {
+        "weaponId": "us-aim120",
+        "count": 1,
+        "load": 6
+      },
+      {
+        "weaponId": "us-aim9x",
+        "count": 1,
+        "load": 2
+      }
+    ],
+    "sensors": [
+      "us-apg77"
+    ],
+    "sources": [
+      {
+        "citation": "Air & Space Forces Magazine, F-22 Raptor",
+        "url": "https://www.airandspaceforces.com/weapons/f-22/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "U.S. Air Force, F-22 Raptor fact sheet (on DVIDS, 2017)",
+        "url": "https://www.dvidshub.net/news/printable/228956",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Single-seat stealth air-superiority fighter that cruises above Mach 1.5 without afterburner and carries six AIM-120s and two AIM-9s inside (U.S. Air Force). Top speed Mach 2 (Air & Space Forces Magazine), taken at altitude. Its published range, 1,850+ miles, is with two external tanks: about 2,400 km on internal fuel is an estimate. It is very hard to see on radar."
+  },
+  {
+    "id": "us-f35a",
+    "name": "F-35A Lightning II",
+    "domain": "air",
+    "category": "multirole",
+    "targetClass": "fixed-wing",
+    "signature": "very-low",
+    "maxSpeedKph": {
+      "value": 1700,
+      "confidence": "high",
+      "source": {
+        "citation": "Lockheed Martin, F-35A product card (2019)",
+        "url": "https://www.f35.com/content/dam/lockheed-martin/aero/f35/documents/FG19-00608_001%20Product%20Card%20F-35A%20media.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 950,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "rangeKm": {
+      "value": 2200,
+      "confidence": "high",
+      "source": {
+        "citation": "Lockheed Martin, F-35A product card (2019)",
+        "url": "https://www.f35.com/content/dam/lockheed-martin/aero/f35/documents/FG19-00608_001%20Product%20Card%20F-35A%20media.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "crew": 1,
+    "weapons": [
+      {
+        "weaponId": "us-aim120",
+        "count": 1,
+        "load": 2
+      },
+      {
+        "weaponId": "us-gbu31",
+        "count": 1,
+        "load": 2
+      }
+    ],
+    "sensors": [
+      "us-apg81",
+      "us-aaq40-eots"
+    ],
+    "sources": [
+      {
+        "citation": "Lockheed Martin, F-35A product card (2019)",
+        "url": "https://www.f35.com/content/dam/lockheed-martin/aero/f35/documents/FG19-00608_001%20Product%20Card%20F-35A%20media.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Air & Space Forces Magazine, F-35 Lightning II",
+        "url": "https://www.airandspaceforces.com/weapons/f-35/",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Single-engine stealth multirole fighter, the most numerous US fighter. Mach 1.6 and 2,200 km on internal fuel, 1,093 km combat radius (Lockheed Martin). Its usual internal load is two AIM-120s and two 2,000 lb JDAMs (Air & Space Forces Magazine). Cruise speed is an estimate, just under the speed of sound."
+  },
+  {
+    "id": "us-f15e",
+    "name": "F-15E Strike Eagle",
+    "domain": "air",
+    "category": "attack-aircraft",
+    "targetClass": "fixed-wing",
+    "signature": "high",
+    "maxSpeedKph": {
+      "value": 2656,
+      "confidence": "medium",
+      "source": {
+        "citation": "Air & Space Forces Magazine, F-15E Strike Eagle",
+        "url": "https://www.airandspaceforces.com/weapons/f-15e/",
+        "accessed": "2026-12-11"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 900,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "rangeKm": {
+      "value": 3000,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 2,
+    "weapons": [
+      {
+        "weaponId": "us-gbu31",
+        "count": 1,
+        "load": 4
+      },
+      {
+        "weaponId": "us-aim120",
+        "count": 1,
+        "load": 2
+      },
+      {
+        "weaponId": "us-aim9x",
+        "count": 1,
+        "load": 2
+      }
+    ],
+    "sensors": [
+      "us-apg82",
+      "us-sniper-pod"
+    ],
+    "sources": [
+      {
+        "citation": "Air & Space Forces Magazine, F-15E Strike Eagle",
+        "url": "https://www.airandspaceforces.com/weapons/f-15e/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Two-seat long-range strike fighter that keeps its air-to-air weapons: pilot and weapon systems officer (Air & Space Forces Magazine). Mach 2.5 is a clean aircraft's top speed. Its published range, 2,762 miles, is with conformal and three external tanks: 3,000 km is an estimate with conformal tanks alone, and the cruise speed is an estimate too. No strike load is published: four 2,000 lb JDAMs with two AIM-120s and two AIM-9Xs is an assumed typical load. The Air Force plans to retire part of the fleet."
+  },
+  {
+    "id": "us-ah64e",
+    "name": "AH-64E Apache Guardian",
+    "domain": "air",
+    "category": "attack-helicopter",
+    "targetClass": "rotary-wing",
+    "signature": "medium",
+    "maxSpeedKph": {
+      "value": 279,
+      "confidence": "high",
+      "source": {
+        "citation": "Boeing, AH-64 Apache",
+        "url": "https://www.boeing.com/defense/military-rotorcraft/ah-64-apache",
+        "accessed": "2026-12-11"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 250,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "rangeKm": {
+      "value": 482,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, AH-64E Apache Attack Helicopter (2014)",
+        "url": "https://www.army.mil/article/137579/ah_64e_apache_attack_helicopter",
+        "accessed": "2026-12-11"
+      }
+    },
+    "flightAltitudeM": {
+      "value": 50,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 2,
+    "weapons": [
+      {
+        "weaponId": "us-agm114",
+        "count": 1,
+        "load": 16
+      },
+      {
+        "weaponId": "us-m230",
+        "count": 1,
+        "load": 120
+      }
+    ],
+    "sensors": [
+      "us-apg78",
+      "us-mtads"
+    ],
+    "sources": [
+      {
+        "citation": "Boeing, AH-64 Apache",
+        "url": "https://www.boeing.com/defense/military-rotorcraft/ah-64-apache",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "U.S. Army, AH-64E Apache Attack Helicopter (2014)",
+        "url": "https://www.army.mil/article/137579/ah_64e_apache_attack_helicopter",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Two-seat attack helicopter: 150+ knots, up to sixteen Hellfires and 1,200 rounds for its 30 mm gun (Boeing; the Army gives 164 knots). Combat range 260 nautical miles and endurance 2.6 hours (U.S. Army). It flies low, about 50 m above the ground (an estimate), and finds targets with its mast radar from behind cover. Cruise speed is an estimate. Mixed missile and rocket loads are common; the all-missile load is modelled."
+  },
+  {
+    "id": "us-uh60m",
+    "name": "UH-60M Black Hawk",
+    "domain": "air",
+    "category": "transport-helicopter",
+    "targetClass": "rotary-wing",
+    "signature": "medium",
+    "maxSpeedKph": {
+      "value": 280,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "cruiseSpeedKph": {
+      "value": 250,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "rangeKm": {
+      "value": 511,
+      "confidence": "high",
+      "source": {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "flightAltitudeM": {
+      "value": 50,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "liftCapacityT": {
+      "value": 1.24,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "landingRateTPerHour": {
+      "value": 40,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "crew": 4,
+    "weapons": [
+      {
+        "weaponId": "us-m240",
+        "count": 2,
+        "load": 50
+      }
+    ],
+    "sensors": [
+      "generic-visual"
+    ],
+    "sources": [
+      {
+        "citation": "U.S. Army, Weapon Systems Handbook 2020-2021",
+        "url": "https://www.army.mil/e2/downloads/rv7/2020-2021_Weapon_Systems_Handbook.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "U.S. Army, NY Army National Guard helicopter company conducts machine-gun training (2018)",
+        "url": "https://www.army.mil/article/206545/ny_army_national_guard_helicopter_company_conducts_machine_gun_training",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The Army's medium utility helicopter: crew of four, 11 troops, 151 knots and a 276 nautical mile cruise range (Weapon Systems Handbook), and two M240H door guns (U.S. Army). Its internal payload is not published: about 1.24 t is eleven soldiers with their kit (an estimate), so one Black Hawk carries a rifle squad. Troops jump out in about two minutes once it is down (about 40 t an hour, an estimate). Cruise speed and the door guns' rounds (500 each, 50 bursts) are estimates."
+  }
+]

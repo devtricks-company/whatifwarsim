@@ -1,6 +1,7 @@
 import { SIDES, type SideId } from "@whatifsim/sim";
 import { useEffect, useState } from "react";
 import { AssumptionsView } from "../assumptions/AssumptionsView";
+import { genericDataOnly } from "../assumptions/list";
 import { OddsView } from "../odds/OddsView";
 import { describeEvent } from "../run/describeEvent";
 import { formatHOffset, formatSimTime } from "../run/format";
@@ -36,6 +37,7 @@ export function ReportView() {
 function RunReport() {
   useReportFeed();
   const record = useRunStore((s) => s.report);
+  const sides = useRunStore((s) => s.sides);
   const hasRun = useRunStore((s) => s.snapshot !== null);
   const setStage = useAppStore((s) => s.setStage);
 
@@ -79,7 +81,7 @@ function RunReport() {
           <h2>Timeline</h2>
           <Timeline record={record} />
         </section>
-        <Disclaimer />
+        <Disclaimer generic={genericDataOnly(Object.keys(record.platforms), SIDES.map((side) => sides[side].country))} />
       </article>
     </div>
   );

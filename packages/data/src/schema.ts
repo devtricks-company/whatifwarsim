@@ -112,6 +112,8 @@ export const WeaponKind = z.enum([
   "autocannon",
   "tank-gun",
   "atgm",
+  /** An unguided shoulder-fired anti-tank rocket (RPG-7 and the like): short range, aimed like a gun. */
+  "anti-tank-rocket",
   "mortar",
   "howitzer",
   "rocket-artillery",
@@ -580,6 +582,11 @@ export const CountryInventory = z.object({
   /** Year the inventory figures describe. */
   asOf: z.number().int().min(1900).max(2100),
   entries: z.array(z.object({ platformId: Id, count: sourced(z.number().int().nonnegative()) })),
+  /**
+   * Platforms the country fields in any number, not counted: support that public counts of equipment leave out
+   * (supply trucks, depot sites, naval base berths).
+   */
+  unlimited: z.array(Id).default([]),
   ...recordMeta,
 });
 export type CountryInventory = z.infer<typeof CountryInventory>;

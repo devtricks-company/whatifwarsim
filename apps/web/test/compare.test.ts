@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ALL_DATA_GENERIC, describeAssumption } from "../src/assumptions/list";
+import { describeAssumption, genericDataOnly, scenarioDataGeneric } from "../src/assumptions/list";
 import type { Assumption } from "../src/assumptions/overrides";
 import type { RunSummary } from "../src/odds/batch";
 import { compareShares, pairCorrelation, pairRuns, shareDifference, whatDiffers, type BatchSetup } from "../src/odds/compare";
@@ -152,7 +152,7 @@ describe("keeping odds to compare", () => {
 });
 
 describe("report notes and export", () => {
-  it("describes a changed number, and knows the bundled data is all generic", () => {
+  it("describes a changed number, and knows when a scenario's data is all generic", () => {
     expect(describeAssumption(tankGunPk)).toEqual({
       key: "weapon/generic-tank-gun/pk/heavy-armor",
       record: "Generic large-calibre tank gun",
@@ -161,7 +161,8 @@ describe("report notes and export", () => {
       base: 0.5,
       value: 0.9,
     });
-    expect(ALL_DATA_GENERIC).toBe(true);
+    expect(scenarioDataGeneric(demo())).toBe(true);
+    expect(genericDataOnly(["generic-mbt"], [null, "XSA", "GRC"])).toBe(true);
   });
 
   it("keeps what a run started with", () => {

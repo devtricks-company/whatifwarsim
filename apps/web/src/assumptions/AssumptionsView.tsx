@@ -4,7 +4,7 @@ import { Disclaimer } from "../report/ReportNotes";
 import { useScenarioStore } from "../state/scenarioStore";
 import type { AssumptionGroup, AssumptionRecord, AssumptionRow } from "./list";
 import { assumptionProblem } from "./overrides";
-import { CONFIDENCES, useAssumptions, withUnit } from "./useAssumptions";
+import { CONFIDENCE_TEXT, CONFIDENCES, useAssumptions, withUnit } from "./useAssumptions";
 
 /** Id of a group's section, for the panel's links. */
 export function groupSectionId(id: string): string {
@@ -38,13 +38,6 @@ export function filterGroups(groups: readonly AssumptionGroup[], f: Filter): Ass
   return out;
 }
 
-const CONFIDENCE_TEXT: Record<Confidence, string> = {
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-  unverified: "Unverified",
-};
-
 /** The scenario's assumptions, in the space the globe takes in the other stages. */
 export function AssumptionsView() {
   const { groups, rows, changed, allGeneric } = useAssumptions();
@@ -66,10 +59,15 @@ export function AssumptionsView() {
             Every number the scenario's forces use in a run, with how sure the data is of it and where it comes from. Change one to see how much the
             outcome depends on it: the new value is saved with the scenario and every run of it uses it; the data itself stays as it is.
           </p>
-          {allGeneric && (
+          {allGeneric ? (
             <p className="warning">
               These are generic placeholder figures, not those of any real system: runs show how the scenario plays out under them, not what real
               forces would do.
+            </p>
+          ) : (
+            <p>
+              Real equipment&apos;s figures come from the public sources listed with each record, and many are estimates. Kill chances, and the
+              models of combat, detection and supply, are WhatIfSim&apos;s own estimates: no public source gives them.
             </p>
           )}
         </header>
@@ -102,7 +100,7 @@ export function AssumptionsView() {
         ) : (
           shown.map((g) => <GroupSection key={g.id} group={g} editing={editing} setEditing={setEditing} focusKey={focusKey} setFocusKey={setFocusKey} />)
         )}
-        <Disclaimer />
+        <Disclaimer generic={allGeneric} />
       </article>
     </div>
   );

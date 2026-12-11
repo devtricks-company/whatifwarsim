@@ -16,7 +16,7 @@ import { SIDES } from "@whatifsim/sim";
 import { DATA_RECORDS, doctrineFor, STANDARD_RECORD, unitTemplate } from "../run/simRules";
 import type { Scenario } from "../scenario/types";
 import { entryLabel, fieldLabel } from "./labels";
-import { INVENTORIES } from "../scenario/inventory";
+import { inventoryOf, platformsInUse } from "../scenario/inventory";
 import { baseValue, isSourced, lockedReason, refKey, sameRef, type Assumption, type AssumptionRef, type RecordKind } from "./overrides";
 
 /*
@@ -216,10 +216,36 @@ export function unusedChanges(scenario: Pick<Scenario, "units" | "sides" | "assu
   return scenario.assumptions.filter((a) => !rows.some((r) => sameRef(r.ref, a)));
 }
 
-/** Every record bundled with the app, country inventories included, is a generic placeholder describing no real system or country. */
-export const ALL_DATA_GENERIC: boolean =
-  Object.values(DATA).every((records: readonly { generic?: boolean }[]) => records.every((r) => r.generic === true)) &&
-  INVENTORIES.every((i) => i.generic === true);
+const BY_ID = {
+  platform: new Map(DATA.platform.map((r) => [r.id, r])),
+  weapon: new Map(DATA.weapon.map((r) => [r.id, r])),
+  sensor: new Map(DATA.sensor.map((r) => [r.id, r])),
+};
+
+/**
+ * Whether forces made of these platforms, for sides of these countries, run on generic placeholder data alone: the
+ * platforms, their weapons and sensors, and the countries' inventories (sample countries', or none). The models of
+ * combat, detection, supply and the rest are generic either way.
+ */
+export function genericDataOnly(platformIds: Iterable<string>, countries: Iterable<string | null>): boolean {
+  for (const id of platformIds) {
+    const p = BY_ID.platform.get(id);
+    if (p?.generic !== true) return false;
+    if (p.weapons.some((w) => BY_ID.weapon.get(w.weaponId)?.generic !== true)) return false;
+    if (p.sensors.some((s) => BY_ID.sensor.get(s)?.generic !== true)) return false;
+  }
+  for (const c of countries) {
+    const inventory = inventoryOf(c);
+    if (inventory && inventory.generic !== true) return false;
+  }
+  return true;
+}
+
+/** Whether the scenario's forces, units aboard included, and its sides' inventories are all generic placeholder data. */
+export function scenarioDataGeneric(scenario: Pick<Scenario, "units" | "sides">): boolean {
+  const platforms = SIDES.flatMap((side) => [...platformsInUse(scenario.units, side).keys()]);
+  return genericDataOnly(platforms, SIDES.map((side) => scenario.sides[side].country));
+}
 
 /** A changed number in words, for reports: "Generic large-calibre tank gun", "Kill chance per shot: heavy armour", 0.8 (data: 0.5). */
 export interface ChangedNumber {

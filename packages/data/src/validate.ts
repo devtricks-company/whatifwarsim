@@ -137,6 +137,11 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
       if (listed.has(e.platformId)) issues.push({ file, record: record.country, message: `platform "${e.platformId}" is listed more than once` });
       listed.add(e.platformId);
     }
+    for (const id of record.unlimited) {
+      if (!platformIds.has(id)) issues.push({ file, record: record.country, message: `unknown platform "${id}"` });
+      if (listed.has(id)) issues.push({ file, record: record.country, message: `platform "${id}" is both counted and unlimited` });
+      listed.add(id);
+    }
   }
 
   const strip = <T>(list: Located<T>[]) => list.map((l) => l.record);

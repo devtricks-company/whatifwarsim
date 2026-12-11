@@ -18,11 +18,8 @@ import combatRecords from "@whatifsim/data/combat/generic.json";
 import detectionRecords from "@whatifsim/data/detection/generic.json";
 import mobilityRecords from "@whatifsim/data/mobility/generic.json";
 import navalRecords from "@whatifsim/data/naval/generic.json";
-import platformRecords from "@whatifsim/data/platforms/generic.json";
-import sensorRecords from "@whatifsim/data/sensors/generic.json";
 import supplyRecords from "@whatifsim/data/supply/generic.json";
-import templateRecords from "@whatifsim/data/unit-templates/generic.json";
-import weaponRecords from "@whatifsim/data/weapons/generic.json";
+import { platformRecords, sensorRecords, templateRecords, weaponRecords } from "./bundledData";
 import {
   SIGNATURES,
   TARGET_CLASSES,

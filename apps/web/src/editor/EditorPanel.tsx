@@ -1,11 +1,13 @@
+import type { CountryInventory, Source } from "@whatifsim/data";
 import { bboxSizeKm, type BakeProgress, type BBox } from "@whatifsim/geo";
 import { SIDES, type SideId } from "@whatifsim/sim";
 import { useMemo, useState } from "react";
+import { CONFIDENCE_TEXT } from "../assumptions/useAssumptions";
 import { formatHOffset } from "../run/format";
 import { AI_DOCTRINES, doctrineFor, UNIT_TEMPLATES } from "../run/simRules";
-import { COUNTRIES, countryName, SAMPLE_COUNTRIES, SIDE_ROLE, sideLabel } from "../scenario/countries";
+import { COUNTRIES_WITH_DATA, COUNTRIES_WITHOUT_DATA, countryName, SAMPLE_COUNTRIES, SIDE_ROLE, sideLabel } from "../scenario/countries";
 import { flightsAt, findUnit, templateLabel, unitKind, type UnitKind } from "../scenario/forces";
-import { inventoryLines, inventoryOf, moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
+import { canField, inventoryLines, inventoryOf, moreAvailable, ownedPlatforms, platformsInUse } from "../scenario/inventory";
 import { objectivesNeeded, OBJECTIVE_RADII_KM } from "../scenario/objectives";
 import { ordersText } from "../scenario/phases";
 import { MIN_SEA_KM2 } from "../scenario/placement";
@@ -226,6 +228,13 @@ function SideFields({ side }: { side: SideId }) {
         <span>{role}</span>
         <select value={setup.country ?? ""} onChange={(e) => setSideCountry(side, e.target.value || null)}>
           <option value="">No country</option>
+          <optgroup label="Countries with equipment data (public sources)">
+            {COUNTRIES_WITH_DATA.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
           <optgroup label="Sample countries (made-up inventories)">
             {SAMPLE_COUNTRIES.map((c) => (
               <option key={c.code} value={c.code}>
@@ -233,8 +242,8 @@ function SideFields({ side }: { side: SideId }) {
               </option>
             ))}
           </optgroup>
-          <optgroup label="Countries (no inventory data yet)">
-            {COUNTRIES.map((c) => (
+          <optgroup label="Other countries (no equipment data yet)">
+            {COUNTRIES_WITHOUT_DATA.map((c) => (
               <option key={c.code} value={c.code}>
                 {c.name}
               </option>
@@ -370,7 +379,7 @@ function placingText(
   const side = placing.kind === "new" ? placing.side : moving?.side;
   if (!side) return null;
   const template = placing.kind === "new" ? placing.template : moving!.unit.template;
-  const what = placing.kind === "new" ? `a new ${templateLabel(placing.template).toLowerCase()}` : moving!.unit.name;
+  const what = placing.kind === "new" ? `a new ${templateLabel(placing.template)}` : moving!.unit.name;
   const role = SIDE_ROLE[side].toLowerCase();
   if (unitKind(template) === "flight") return `Click one of the ${role}'s airbases to base ${what} there.`;
   return `Click inside the ${role}'s deploy zone to place ${what}.`;
@@ -544,7 +553,9 @@ function SideForces({ side }: { side: SideId }) {
       </h3>
       <p className="hint">
         {inventory
-          ? `Limited to what ${country} owns (made-up sample data, as of ${inventory.asOf}).`
+          ? inventory.generic
+            ? `Limited to what ${country} owns (made-up sample data, as of ${inventory.asOf}).`
+            : `Limited to what ${country} owns, as of ${inventory.asOf}: counts from public sources, many of them estimates (see the inventory below).`
           : country
             ? `There is no inventory data for ${country} yet, so its forces are not limited.`
             : "No country, so the forces are not limited."}
@@ -557,30 +568,32 @@ function SideForces({ side }: { side: SideId }) {
           onChange={(e) => e.target.value && startPlacing({ kind: "new", side, template: e.target.value })}
         >
           <option value="">Add a unit…</option>
-          {KIND_GROUPS.map((group) => (
-            <optgroup key={group.label} label={group.label}>
-              {UNIT_TEMPLATES.filter((t) => group.kinds.includes(unitKind(t.id))).map((t) => {
-                const more = moreAvailable(t.id, owned, used);
-                const needsSea = unitKind(t.id) === "ship" && !onTerrain;
-                const needsBase = unitKind(t.id) === "flight" && airbases.length === 0;
-                const note = needsSea
-                  ? " (bake the terrain first)"
-                  : needsBase
-                    ? " (add an airbase first)"
-                    : more === Number.POSITIVE_INFINITY
-                      ? ""
-                      : more === 0
-                        ? " (none left)"
-                        : ` (${more} more)`;
-                return (
-                  <option key={t.id} value={t.id} disabled={more < 1 || needsSea || needsBase}>
-                    {templateLabel(t.id)}
-                    {note}
-                  </option>
-                );
-              })}
-            </optgroup>
-          ))}
+          {KIND_GROUPS.map((group) => ({ group, templates: UNIT_TEMPLATES.filter((t) => group.kinds.includes(unitKind(t.id)) && canField(t.id, owned)) }))
+            .filter(({ templates }) => templates.length > 0)
+            .map(({ group, templates }) => (
+              <optgroup key={group.label} label={group.label}>
+                {templates.map((t) => {
+                  const more = moreAvailable(t.id, owned, used);
+                  const needsSea = unitKind(t.id) === "ship" && !onTerrain;
+                  const needsBase = unitKind(t.id) === "flight" && airbases.length === 0;
+                  const note = needsSea
+                    ? " (bake the terrain first)"
+                    : needsBase
+                      ? " (add an airbase first)"
+                      : more === Number.POSITIVE_INFINITY
+                        ? ""
+                        : more === 0
+                          ? " (none left)"
+                          : ` (${more} more)`;
+                  return (
+                    <option key={t.id} value={t.id} disabled={more < 1 || needsSea || needsBase}>
+                      {templateLabel(t.id)}
+                      {note}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ))}
         </select>
         <button
           type="button"
@@ -592,7 +605,7 @@ function SideForces({ side }: { side: SideId }) {
         </button>
       </div>
       {drawingZone && <p className="hint">Drag a box on the globe for the {SIDE_ROLE[side].toLowerCase()}&apos;s deploy zone. Esc cancels.</p>}
-      {owned && <InventoryTable owned={owned} used={used} />}
+      {owned && inventory && <InventoryTable inventory={inventory} owned={owned} used={used} />}
       <h4>Airbases</h4>
       {airbases.length === 0 && <p className="hint">None yet: its flights need one.</p>}
       <ul className="force-list">
@@ -637,24 +650,74 @@ function AirbaseRow({ airbase, flights }: { airbase: ScenarioAirbase; flights: n
   );
 }
 
-function InventoryTable({ owned, used }: { owned: ReadonlyMap<string, number>; used: ReadonlyMap<string, number> }) {
+/**
+ * A side's inventory against its forces: what it uses of each platform, of how many it owns. Real countries' counts
+ * show their confidence and sources; support not counted reads "any number".
+ */
+function InventoryTable({
+  inventory,
+  owned,
+  used,
+}: {
+  inventory: CountryInventory;
+  owned: ReadonlyMap<string, number>;
+  used: ReadonlyMap<string, number>;
+}) {
   const lines = inventoryLines(owned, used);
+  const counts = new Map(inventory.entries.map((e) => [e.platformId, e.count]));
+  const real = inventory.generic !== true;
+  const sources = real ? inventorySources(inventory) : [];
   return (
     <details className="inventory">
       <summary>Inventory: in use and owned</summary>
       <table>
         <tbody>
-          {lines.map((l) => (
-            <tr key={l.platformId} className={l.used > l.owned ? "over" : undefined}>
-              <td>{platformLabel(l.name)}</td>
-              <td className="num">{l.used}</td>
-              <td className="num">of {l.owned}</td>
-            </tr>
-          ))}
+          {lines.map((l) => {
+            const count = counts.get(l.platformId);
+            return (
+              <tr key={l.platformId} className={l.used > l.owned ? "over" : undefined}>
+                <td>{platformLabel(l.name)}</td>
+                <td className="num">{l.used}</td>
+                <td className="num">{l.owned === Number.POSITIVE_INFINITY ? "of any number" : `of ${l.owned.toLocaleString("en")}`}</td>
+                {real && <td className="confidence">{count ? CONFIDENCE_TEXT[count.confidence] : ""}</td>}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
+      {real && (
+        <>
+          <p className="hint">
+            Counts as of {inventory.asOf}, with how sure each one is. &ldquo;Any number&rdquo; marks support that public counts leave out.
+            {inventory.notes ? ` ${inventory.notes}` : ""}
+          </p>
+          <ol className="inventory-sources">
+            {sources.map((src) => (
+              <li key={src.citation}>
+                {src.url ? (
+                  <a href={src.url} target="_blank" rel="noreferrer">
+                    {src.citation}
+                  </a>
+                ) : (
+                  src.citation
+                )}
+                {src.accessed ? `, accessed ${src.accessed}` : ""}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
     </details>
   );
+}
+
+/** Every source an inventory cites, its own and its counts', each once. */
+function inventorySources(inventory: CountryInventory): Source[] {
+  const seen = new Map<string, Source>();
+  for (const src of [...inventory.sources, ...inventory.entries.flatMap((e) => (e.count.source ? [e.count.source] : []))]) {
+    if (!seen.has(src.citation)) seen.set(src.citation, src);
+  }
+  return [...seen.values()];
 }
 
 /** A unit of the forces, with the units aboard it: move or remove any of them, and set when the unit joins the fight. */

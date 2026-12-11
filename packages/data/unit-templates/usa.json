@@ -1,0 +1,343 @@
+[
+  {
+    "id": "us-tank-company",
+    "name": "M1A2 SEPv3 tank company (US Army)",
+    "echelon": "company",
+    "domain": "land",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-m1a2-sepv3",
+        "count": 14
+      }
+    ],
+    "sources": [
+      {
+        "citation": "HQDA, ATP 3-90.1 Armor and Mechanized Infantry Company Team (2016)",
+        "url": "https://archive.org/download/atp3_90x1/atp3_90x1.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "high",
+    "review": "draft",
+    "notes": "An armored brigade's tank company: three platoons of four tanks and two in the headquarters, for the commander and executive officer (ATP 3-90.1)."
+  },
+  {
+    "id": "us-tank-platoon",
+    "name": "M1A2 SEPv3 tank platoon (US Army)",
+    "echelon": "platoon",
+    "domain": "land",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-m1a2-sepv3",
+        "count": 4
+      }
+    ],
+    "sources": [
+      {
+        "citation": "HQDA, ATP 3-90.1 Armor and Mechanized Infantry Company Team (2016)",
+        "url": "https://archive.org/download/atp3_90x1/atp3_90x1.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "high",
+    "review": "draft",
+    "notes": "One of the tank company's three platoons of four tanks (ATP 3-90.1)."
+  },
+  {
+    "id": "us-mech-infantry-company",
+    "name": "M2A3 Bradley mechanized infantry company (US Army)",
+    "echelon": "company",
+    "domain": "land",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-m2a3-bradley",
+        "count": 14
+      },
+      {
+        "platformId": "us-army-rifle-squad",
+        "count": 9
+      }
+    ],
+    "sources": [
+      {
+        "citation": "HQDA, ATP 3-90.1 Armor and Mechanized Infantry Company Team (2016)",
+        "url": "https://archive.org/download/atp3_90x1/atp3_90x1.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "An armored brigade's infantry company: three platoons of four Bradleys and two in the headquarters (ATP 3-90.1), with three rifle squads per platoon riding in them."
+  },
+  {
+    "id": "us-cavalry-scout-platoon",
+    "name": "M3A3 Bradley cavalry scout platoon (US Army)",
+    "echelon": "platoon",
+    "domain": "land",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-m3a3-bradley",
+        "count": 6
+      }
+    ],
+    "sources": [
+      {
+        "citation": "U.S. Army, Forging the Thunderbolt's Foundation: doctrinal updates to the cavalry squadron (2025)",
+        "url": "https://www.army.mil/article/289372/forging_the_thunderbolts_foundation_doctrina",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "high",
+    "review": "draft",
+    "notes": "A cavalry squadron's scout platoon of six Bradleys and 36 soldiers (U.S. Army)."
+  },
+  {
+    "id": "us-paladin-battery",
+    "name": "M109A7 Paladin battery (US Army)",
+    "echelon": "battery",
+    "domain": "land",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-m109a7",
+        "count": 6
+      }
+    ],
+    "sources": [
+      {
+        "citation": "U.S. Army, Raiders kick off modernization process (2022)",
+        "url": "https://www.army.mil/article/257286/raiders_kick_off_modernization_process",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "A firing battery of six howitzers: an armored brigade's artillery battalion has eighteen in three batteries (U.S. Army). Each howitzer has an M992A3 ammunition carrier, not modelled: resupply comes from the supply units."
+  },
+  {
+    "id": "us-patriot-battery",
+    "name": "Patriot battery (US Army)",
+    "echelon": "battery",
+    "domain": "land",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-patriot-radar",
+        "count": 1
+      },
+      {
+        "platformId": "us-patriot-launcher",
+        "count": 6
+      }
+    ],
+    "sources": [
+      {
+        "citation": "CSIS Missile Threat, Patriot",
+        "url": "https://missilethreat.csis.org/system/patriot/",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "A Patriot fire unit: one radar and six to eight launchers (CSIS); six here. Its engagement control station, the only manned part, is not modelled separately."
+  },
+  {
+    "id": "us-infantry-company",
+    "name": "Infantry rifle company (US Army)",
+    "echelon": "company",
+    "domain": "land",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-army-rifle-squad",
+        "count": 9
+      },
+      {
+        "platformId": "us-javelin-team",
+        "count": 6
+      }
+    ],
+    "sources": [
+      {
+        "citation": "BattleOrder, U.S. Army Light Rifle Company (2012-present)",
+        "url": "https://www.battleorder.org/usa-rifleco-ibct-2020",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "An infantry brigade's rifle company: three platoons, each of three rifle squads and a weapons squad with two Javelin teams (BattleOrder, from Army doctrine). Its machine-gun teams and mortars are not modelled. Ten Black Hawks lift it."
+  },
+  {
+    "id": "us-infantry-platoon",
+    "name": "Infantry rifle platoon (US Army)",
+    "echelon": "platoon",
+    "domain": "land",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-army-rifle-squad",
+        "count": 3
+      },
+      {
+        "platformId": "us-javelin-team",
+        "count": 2
+      }
+    ],
+    "sources": [
+      {
+        "citation": "BattleOrder, U.S. Army Light Rifle Company (2012-present)",
+        "url": "https://www.battleorder.org/usa-rifleco-ibct-2020",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "One of the rifle company's three platoons: three rifle squads and the weapons squad's two Javelin teams (BattleOrder, from Army doctrine)."
+  },
+  {
+    "id": "us-f22-flight",
+    "name": "F-22A Raptor flight (USAF)",
+    "echelon": "flight",
+    "domain": "air",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-f22a",
+        "count": 4
+      }
+    ],
+    "sources": [
+      {
+        "citation": "Wikipedia, Flight (military unit)",
+        "url": "https://en.wikipedia.org/wiki/Flight_(military_unit)",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "A four-ship: two elements of two aircraft, the usual US Air Force fighter flight."
+  },
+  {
+    "id": "us-f35-flight",
+    "name": "F-35A Lightning II flight (USAF)",
+    "echelon": "flight",
+    "domain": "air",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-f35a",
+        "count": 4
+      }
+    ],
+    "sources": [
+      {
+        "citation": "Wikipedia, Flight (military unit)",
+        "url": "https://en.wikipedia.org/wiki/Flight_(military_unit)",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "A four-ship of F-35As with their usual internal load: two AIM-120s and two 2,000 lb JDAMs each."
+  },
+  {
+    "id": "us-f15e-flight",
+    "name": "F-15E Strike Eagle flight (USAF)",
+    "echelon": "flight",
+    "domain": "air",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-f15e",
+        "count": 4
+      }
+    ],
+    "sources": [
+      {
+        "citation": "Wikipedia, Flight (military unit)",
+        "url": "https://en.wikipedia.org/wiki/Flight_(military_unit)",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "A four-ship of F-15Es loaded for a strike, with their own air-to-air missiles for self-defence."
+  },
+  {
+    "id": "us-apache-platoon",
+    "name": "AH-64E Apache platoon (US Army)",
+    "echelon": "flight",
+    "domain": "air",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-ah64e",
+        "count": 4
+      }
+    ],
+    "sources": [
+      {
+        "citation": "229 Hub, attack reconnaissance helicopter organisation",
+        "url": "https://229.gitbook.io/229-hub/knowledge/attack-reconnaissance-helicopter-operat",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "An attack reconnaissance platoon of four Apaches, half a company; it usually fights as two teams of two."
+  },
+  {
+    "id": "us-blackhawk-company",
+    "name": "UH-60M assault helicopter company (US Army)",
+    "echelon": "company",
+    "domain": "air",
+    "countries": [
+      "USA"
+    ],
+    "composition": [
+      {
+        "platformId": "us-uh60m",
+        "count": 10
+      }
+    ],
+    "sources": [
+      {
+        "citation": "Wikipedia, Combat Aviation Brigade",
+        "url": "https://en.wikipedia.org/wiki/Combat_Aviation_Brigade",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Ten Black Hawks, enough to lift an infantry rifle company in one go: an assault helicopter battalion has three such companies (Wikipedia, from the 2010 organisation)."
+  }
+]

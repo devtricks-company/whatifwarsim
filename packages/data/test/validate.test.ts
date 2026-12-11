@@ -76,6 +76,20 @@ describe("data validation", () => {
     expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['platform "p1" is listed more than once', 'unknown platform "p2"']);
   });
 
+  it("lets an inventory field support platforms in any number, each once and not also counted", () => {
+    const raw = emptyDb();
+    raw.weapons.push({ file: "w.json", data: [weapon] });
+    raw.platforms.push({ file: "p.json", data: [platform, { ...platform, id: "truck" }] });
+    const count = { value: 10, confidence: "low" };
+    const inventory = { country: "XSA", name: "Sample", asOf: 2026, entries: [{ platformId: "p1", count }], unlimited: ["truck"], sources: SOURCE, confidence: "low", review: "draft" };
+    raw.countries.push({ file: "c.json", data: [inventory] });
+    const { db, issues } = validateDatabase(raw);
+    expect(issues).toEqual([]);
+    expect(db.countries[0]?.unlimited).toEqual(["truck"]);
+    inventory.unlimited = ["p1", "p9"];
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['platform "p1" is both counted and unlimited', 'unknown platform "p9"']);
+  });
+
   it("reports duplicate ids", () => {
     const raw = emptyDb();
     raw.weapons.push({ file: "a.json", data: [weapon] }, { file: "b.json", data: [weapon] });

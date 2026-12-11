@@ -1,0 +1,215 @@
+[
+  {
+    "country": "IRN",
+    "name": "Iran",
+    "asOf": 2026,
+    "entries": [
+      {
+        "platformId": "irn-t72s",
+        "count": {
+          "value": 350,
+          "confidence": "low",
+          "source": {
+            "citation": "UN Register of Conventional Arms, Russian Federation export reports (1993-1996)",
+            "url": "https://www.unroca.org/russian-federation/report/1993/",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-bmp2",
+        "count": {
+          "value": 300,
+          "confidence": "low",
+          "source": {
+            "citation": "UN Register of Conventional Arms, Russian Federation export reports (1993-1996)",
+            "url": "https://www.unroca.org/russian-federation/report/1993/",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-infantry-squad",
+        "count": {
+          "value": 4500,
+          "confidence": "low",
+          "source": {
+            "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+            "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-m109a1",
+        "count": {
+          "value": 150,
+          "confidence": "low",
+          "source": {
+            "citation": "Army Recognition, Iran presents Hoveyzeh self-propelled howitzer (2014)",
+            "url": "https://www.armyrecognition.com/archives/archives-land-defense/land-defense-2014/iran-21-april-2014-news-004-uk",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-s300-radar",
+        "count": {
+          "value": 0,
+          "confidence": "low",
+          "source": {
+            "citation": "The War Zone, Israeli strikes knocked out all of Iran's S-300 air defense systems: officials (2024)",
+            "url": "https://www.twz.com/news-features/israeli-strikes-knocked-out-all-of-irans-s-300-air-defense-systems-officials",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-s300-launcher",
+        "count": {
+          "value": 0,
+          "confidence": "low",
+          "source": {
+            "citation": "The War Zone, Israeli strikes knocked out all of Iran's S-300 air defense systems: officials (2024)",
+            "url": "https://www.twz.com/news-features/israeli-strikes-knocked-out-all-of-irans-s-300-air-defense-systems-officials",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-khordad3-telar",
+        "count": {
+          "value": 5,
+          "confidence": "low",
+          "source": {
+            "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+            "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-khordad3-tel",
+        "count": {
+          "value": 10,
+          "confidence": "low",
+          "source": {
+            "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+            "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-f14a",
+        "count": {
+          "value": 3,
+          "confidence": "low",
+          "source": {
+            "citation": "The War Zone, Iranian F-14 Tomcats meet their doom in Israeli airstrikes (2026)",
+            "url": "https://www.twz.com/air/iranian-f-14-tomcats-meet-their-doom-in-israeli-airstrikes",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-mig29a",
+        "count": {
+          "value": 20,
+          "confidence": "low",
+          "source": {
+            "citation": "Aerospace Global News, Two-thirds of Iran's air force is still flying after strikes (2026)",
+            "url": "https://aerospaceglobalnews.com/?p=40121",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-f4e",
+        "count": {
+          "value": 35,
+          "confidence": "low",
+          "source": {
+            "citation": "Kaveh Farrokh, A short history of the F-4 in the Iranian Air Force (2015)",
+            "url": "https://www.kavehfarrokh.com/military-history-1900-present/a-short-history-of-the-f-4-fighter-bomber-in-the-iranian-air-force/",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-ah1j",
+        "count": {
+          "value": 50,
+          "confidence": "low",
+          "source": {
+            "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+            "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+            "accessed": "2026-12-11"
+          }
+        }
+      },
+      {
+        "platformId": "irn-bell214a",
+        "count": {
+          "value": 50,
+          "confidence": "low",
+          "source": {
+            "citation": "The War Zone, Bell's stretched Huey turned out to be a rare but sought-after workhorse (2019)",
+            "url": "https://www.twz.com/28475/bells-bizarre-looking-stretched-huey-turned-out-to-be-a-rare-but-sought-after-workhorse",
+            "accessed": "2026-12-11"
+          }
+        }
+      }
+    ],
+    "unlimited": [
+      "generic-supply-truck",
+      "generic-supply-depot",
+      "generic-naval-base"
+    ],
+    "sources": [
+      {
+        "citation": "UN Register of Conventional Arms, Russian Federation export reports (1993-1996)",
+        "url": "https://www.unroca.org/russian-federation/report/1993/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+        "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Army Recognition, Iran presents Hoveyzeh self-propelled howitzer (2014)",
+        "url": "https://www.armyrecognition.com/archives/archives-land-defense/land-defense-2014/iran-21-april-2014-news-004-uk",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "The War Zone, Israeli strikes knocked out all of Iran's S-300 air defense systems: officials (2024)",
+        "url": "https://www.twz.com/news-features/israeli-strikes-knocked-out-all-of-irans-s-300-air-defense-systems-officials",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "The War Zone, Iranian F-14 Tomcats meet their doom in Israeli airstrikes (2026)",
+        "url": "https://www.twz.com/air/iranian-f-14-tomcats-meet-their-doom-in-israeli-airstrikes",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Aerospace Global News, Two-thirds of Iran's air force is still flying after strikes (2026)",
+        "url": "https://aerospaceglobalnews.com/?p=40121",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Kaveh Farrokh, A short history of the F-4 in the Iranian Air Force (2015)",
+        "url": "https://www.kavehfarrokh.com/military-history-1900-present/a-short-history-of-the-f-4-fighter-bomber-in-the-iranian-air-force/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "The War Zone, Bell's stretched Huey turned out to be a rare but sought-after workhorse (2019)",
+        "url": "https://www.twz.com/28475/bells-bizarre-looking-stretched-huey-turned-out-to-be-a-rare-but-sought-after-workhorse",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Iran publishes no counts, and the widely quoted ones come from proprietary databases, which are not used. Every count here is a rough estimate after the strikes of 2024, June 2025 and the war of February to April 2026: tanks and BMP-2s from arms-transfer reports (about 156 complete T-72s delivered, more assembled from kits); infantry squads from DIA's ground-force manpower (about 500,000); M109s from the about 440 bought before 1979; aircraft from delivered numbers less losses, about two-thirds of the air force reportedly still flying. Its four S-300 systems were reportedly knocked out in 2024 (none counted), and about three F-14s are thought to be flyable. 3rd Khordad batteries (five) are a placeholder."
+  }
+]

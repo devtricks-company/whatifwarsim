@@ -1,0 +1,1432 @@
+[
+  {
+    "id": "irn-2a46m",
+    "name": "2A46M 125 mm smoothbore tank gun",
+    "kind": "tank-gun",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 3,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 4,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "roundWeightKg": {
+      "value": 23,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "heavy-armor": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.7,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.8,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The T-72's autoloaded gun: aimed fire to 3,000 m with armour-piercing fin-stabilised rounds (5,000 m with high explosive) and 4 to 6 rounds a minute with the autoloader (Worldwide Equipment Guide, 2001). A shot is one round, about 23 kg with its charge and packing (an estimate). Its older armour-piercing rounds do worse against modern tanks such as the M1A2 than its kill chance against heavy armour says: the model has one class for all heavy armour."
+  },
+  {
+    "id": "irn-nsvt",
+    "name": "NSVT 12.7 mm heavy machine gun",
+    "kind": "machine-gun",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 1.5,
+      "confidence": "high",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 4,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 1.4,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.12,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.2,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.02,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.05,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The T-72's turret-top heavy machine gun: 1,500 m effective against ground targets by day (Worldwide Equipment Guide). A shot here is a burst of ten rounds, at the same sustained 40 rounds a minute as the US M2 (an estimate; the guide gives 200 as its practical rate). A burst weighs about 1.4 kg with links (an estimate)."
+  },
+  {
+    "id": "irn-pkt",
+    "name": "PKT 7.62 mm machine gun",
+    "kind": "machine-gun",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 1,
+      "confidence": "high",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 10,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 0.3,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The coaxial machine gun of the T-72 and BMP-2: 1,000 m effective by day (Worldwide Equipment Guide). A shot here is a burst of ten rounds, at the same sustained 100 rounds a minute as the US M240 (an estimate; the guide gives 250 as its practical rate). A burst weighs about 0.3 kg with links (an estimate)."
+  },
+  {
+    "id": "irn-2a42",
+    "name": "2A42 30 mm automatic cannon",
+    "kind": "autocannon",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 2.5,
+      "confidence": "high",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 6,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 4.5,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "light-armor": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "infantry": {
+        "value": 0.2,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.15,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The BMP-2's cannon on a dual belt feed: 2,500 m against point targets with high explosive (4,000 m against an area), armour-piercing rounds effective to 1,500 m, 200 to 300 rounds a minute practical (Worldwide Equipment Guide). A shot here is a burst of five rounds, six a minute in a sustained fight (an estimate), about 4.5 kg a burst with links and boxes (an estimate)."
+  },
+  {
+    "id": "irn-towsan1",
+    "name": "Towsan-1 anti-tank missile (Konkurs-M copy)",
+    "kind": "atgm",
+    "minRangeKm": {
+      "value": 0.075,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "maxRangeKm": {
+      "value": 4,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "roundWeightKg": {
+      "value": 26.5,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "pk": {
+      "heavy-armor": {
+        "value": 0.45,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.7,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      },
+      {
+        "citation": "Wikipedia, 9M113 Konkurs",
+        "url": "https://en.wikipedia.org/wiki/9M113_Konkurs",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Iran's licence-built copy of the Russian 9M113M Konkurs-M (Wikipedia), wire-guided from the BMP-2's roof launcher. Range, rate (2 to 3 a minute) and weight in its tube are the Konkurs-M's (Worldwide Equipment Guide). Its tandem warhead defeats reactive armour, but it hits the front of a modern tank head-on."
+  },
+  {
+    "id": "irn-squad-weapons",
+    "name": "Iranian infantry squad weapons (KL-7.62 rifles, PKM)",
+    "kind": "small-arms",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 0.3,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 10,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 0.45,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.05,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.02,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      },
+      {
+        "citation": "Wikipedia, List of equipment of the Iranian Army",
+        "url": "https://en.wikipedia.org/wiki/List_of_equipment_of_the_Iranian_Army",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An Iranian squad's weapons fired together: eight KL-7.62 rifles (Iran's Kalashnikov copies; some units carry G3s) and a PKM machine gun (Wikipedia, uncited; the mix is an estimate). Counted as volleys, on the scale of the generic squad: ten a minute. 300 m is the Kalashnikov's effective range (Worldwide Equipment Guide), the reach of most of the squad's fire; its PKM reaches 1,000 m. The squad carries about 40 kg of ammunition (120 rounds a rifle, six 100-round boxes for the PKM), so a volley is about 0.45 kg."
+  },
+  {
+    "id": "irn-rpg7",
+    "name": "RPG-7 anti-tank grenade launcher",
+    "kind": "anti-tank-rocket",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 0.5,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 6,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "roundWeightKg": {
+      "value": 2,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "pk": {
+      "heavy-armor": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.3,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The squad's shoulder-fired anti-tank grenade launcher, aimed like a gun: 500 m effective with the PG-7VM grenade, 2 kg, up to 6 a minute (Worldwide Equipment Guide). It seldom stops a modern tank from the front, but light vehicles are vulnerable to it."
+  },
+  {
+    "id": "irn-m185",
+    "name": "M185 155 mm howitzer (M109A1)",
+    "kind": "howitzer",
+    "minRangeKm": {
+      "value": 3,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 18.1,
+      "confidence": "medium",
+      "source": {
+        "citation": "Federation of American Scientists, M109 155mm self-propelled howitzer",
+        "url": "https://man.fas.org/dod-101/sys/land/m109.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 1,
+      "confidence": "medium",
+      "source": {
+        "citation": "Federation of American Scientists, M109 155mm self-propelled howitzer",
+        "url": "https://man.fas.org/dod-101/sys/land/m109.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "roundWeightKg": {
+      "value": 55,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.06,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.03,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "heavy-armor": {
+        "value": 0.01,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.05,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Federation of American Scientists, M109 155mm self-propelled howitzer",
+        "url": "https://man.fas.org/dod-101/sys/land/m109.htm",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      },
+      {
+        "citation": "Wikipedia, M109 howitzer",
+        "url": "https://en.wikipedia.org/wiki/M109_howitzer",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, M107 projectile",
+        "url": "https://en.wikipedia.org/wiki/M107_projectile",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The 39-calibre gun of the M109A1, which replaced the first M109's shorter M126 (Wikipedia). 18.1 km with standard M107 high explosive; one round a minute sustained for an hour, four a minute for three minutes (FAS, for the M109A2 and later). The M107 projectile weighs 43.2 kg (Wikipedia); with its charge and packing about 55 kg (an estimate). The kill chance is per round against one platform of the target unit; most of artillery's effect is suppression."
+  },
+  {
+    "id": "irn-48n6e2",
+    "name": "48N6E2 surface-to-air missile (S-300PMU2)",
+    "kind": "sam",
+    "minRangeKm": {
+      "value": 3,
+      "confidence": "high",
+      "source": {
+        "citation": "NPO Almaz (Raspletin), Favorit S-300PMU2 surface-to-air missile system (archived)",
+        "url": "https://web.archive.org/web/20060127051724/http://www.raspletin.ru/eng/lists/favorit.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "maxRangeKm": {
+      "value": 200,
+      "confidence": "high",
+      "source": {
+        "citation": "NPO Almaz (Raspletin), Favorit S-300PMU2 surface-to-air missile system (archived)",
+        "url": "https://web.archive.org/web/20060127051724/http://www.raspletin.ru/eng/lists/favorit.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 2635,
+      "confidence": "low",
+      "source": {
+        "citation": "Air Power Australia (C. Kopp), S-300PMU2 Favorit",
+        "url": "https://www.ausairpower.net/APA-S-300PMU2-Favorit.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "missile": {
+        "value": 0.35,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "NPO Almaz (Raspletin), Favorit S-300PMU2 surface-to-air missile system (archived)",
+        "url": "https://web.archive.org/web/20060127051724/http://www.raspletin.ru/eng/lists/favorit.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Air Power Australia (C. Kopp), S-300PMU2 Favorit",
+        "url": "https://www.ausairpower.net/APA-S-300PMU2-Favorit.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The S-300PMU2's missile: 3 to 200 km against aircraft (NPO Almaz), about 2,600 kg in its container (Air Power Australia, from the older 48N6E's weight). A launcher can fire one every few seconds but holds only four; two a minute is a sustained estimate. The missile kill chance is per shot at a missile in flight."
+  },
+  {
+    "id": "irn-taer2b",
+    "name": "Taer-2B surface-to-air missile (3rd Khordad)",
+    "kind": "sam",
+    "minRangeKm": {
+      "value": 5,
+      "confidence": "low",
+      "source": {
+        "citation": "Washington Institute for Near East Policy, Major Iranian Air Defense Missile Systems, 2023",
+        "url": "https://www.washingtoninstitute.org/sites/default/files/pdf/2023-iran-airdefense-systems-table-POL3813.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "maxRangeKm": {
+      "value": 105,
+      "confidence": "low",
+      "source": {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 700,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.35,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "missile": {
+        "value": 0.2,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "Washington Institute for Near East Policy, Major Iranian Air Defense Missile Systems, 2023",
+        "url": "https://www.washingtoninstitute.org/sites/default/files/pdf/2023-iran-airdefense-systems-table-POL3813.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      },
+      {
+        "citation": "Defense Intelligence Agency, Iran Military Power (2019)",
+        "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D5_200-PURL-gpo128931/pdf/GOVPUB-D5_200-PURL-gpo128931.pdf",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The 3rd Khordad's missile. Its range is Iran's claim, 50 to 105 km (Military-Today); DIA gives 'up to 120 kilometers' for the family. Its speed and weight are not published: about 700 kg is an estimate for a missile of this class. DIA says a 3rd Khordad shot down a US RQ-4 drone in June 2019."
+  },
+  {
+    "id": "irn-aim54a",
+    "name": "AIM-54A Phoenix air-to-air missile",
+    "kind": "aam",
+    "minRangeKm": {
+      "value": 4,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 130,
+      "confidence": "medium",
+      "source": {
+        "citation": "Andreas Parsch, Directory of U.S. Military Rockets and Missiles: AIM-54 Phoenix",
+        "url": "https://designation-systems.net/dusrm/m-54.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.3,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.3,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Andreas Parsch, Directory of U.S. Military Rockets and Missiles: AIM-54 Phoenix",
+        "url": "https://designation-systems.net/dusrm/m-54.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "The F-14's long-range missile, designed in the 1960s against bombers: about 130 km (Andreas Parsch, approximate). Iran's remaining stock is decades old; it builds a copy, the Fakour-90, whose 150 km range is an Iranian claim (Wikipedia). Its kill chance against a fighter that turns away is low."
+  },
+  {
+    "id": "irn-aim7e",
+    "name": "AIM-7E Sparrow air-to-air missile",
+    "kind": "aam",
+    "minRangeKm": {
+      "value": 1.5,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 30,
+      "confidence": "medium",
+      "source": {
+        "citation": "Andreas Parsch, Directory of U.S. Military Rockets and Missiles: AIM-7 Sparrow",
+        "url": "https://designation-systems.net/dusrm/m-7.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.2,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.3,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.3,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Andreas Parsch, Directory of U.S. Military Rockets and Missiles: AIM-7 Sparrow",
+        "url": "https://designation-systems.net/dusrm/m-7.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Semi-active radar air-to-air missile of the F-14A and F-4E: about 30 km (Andreas Parsch). The launching fighter has to keep its radar on the target until the missile hits."
+  },
+  {
+    "id": "irn-aim9j",
+    "name": "AIM-9J Sidewinder air-to-air missile",
+    "kind": "aam",
+    "minRangeKm": {
+      "value": 0.5,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 18,
+      "confidence": "medium",
+      "source": {
+        "citation": "Andreas Parsch, Directory of U.S. Military Rockets and Missiles: AIM-9 Sidewinder",
+        "url": "https://designation-systems.net/dusrm/m-9.html",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.3,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Andreas Parsch, Directory of U.S. Military Rockets and Missiles: AIM-9 Sidewinder",
+        "url": "https://designation-systems.net/dusrm/m-9.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "1970s infrared-guided short-range missile of Iran's US-built fighters: about 18 km (Andreas Parsch). It must be fired from behind its target."
+  },
+  {
+    "id": "irn-r27r",
+    "name": "R-27R air-to-air missile",
+    "kind": "aam",
+    "minRangeKm": {
+      "value": 1,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 75,
+      "confidence": "medium",
+      "source": {
+        "citation": "Rosoboronexport, R-27R1 guided missile (archived)",
+        "url": "https://web.archive.org/web/20220523052728/http://roe.ru/eng/catalog/aerospace-systems/air-to-air-missile/r-27r1/",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.3,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Rosoboronexport, R-27R1 guided missile (archived)",
+        "url": "https://web.archive.org/web/20220523052728/http://roe.ru/eng/catalog/aerospace-systems/air-to-air-missile/r-27r1/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Semi-active radar medium-range missile of the MiG-29: up to 75 km for the R-27R1 export model (Rosoboronexport). The MiG has to keep its radar on the target until the missile hits."
+  },
+  {
+    "id": "irn-r73",
+    "name": "R-73E air-to-air missile",
+    "kind": "aam",
+    "minRangeKm": {
+      "value": 0.3,
+      "confidence": "high",
+      "source": {
+        "citation": "Rosoboronexport, R-73E air-to-air missile (archived)",
+        "url": "https://web.archive.org/web/20211202025301/http://roe.ru/eng/catalog/aerospace-systems/air-to-air-missile/r-73e/",
+        "accessed": "2026-12-11"
+      }
+    },
+    "maxRangeKm": {
+      "value": 30,
+      "confidence": "high",
+      "source": {
+        "citation": "Rosoboronexport, R-73E air-to-air missile (archived)",
+        "url": "https://web.archive.org/web/20211202025301/http://roe.ru/eng/catalog/aerospace-systems/air-to-air-missile/r-73e/",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "fixed-wing": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "rotary-wing": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "uav": {
+        "value": 0.5,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "Rosoboronexport, R-73E air-to-air missile (archived)",
+        "url": "https://web.archive.org/web/20211202025301/http://roe.ru/eng/catalog/aerospace-systems/air-to-air-missile/r-73e/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "Agile infrared-guided short-range missile of the MiG-29: 0.3 km from behind to 30 km head-on (Rosoboronexport)."
+  },
+  {
+    "id": "irn-mk82",
+    "name": "Mk 82 500 lb unguided bomb",
+    "kind": "bomb",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 5,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "ratePerMin": {
+      "value": 8,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 227,
+      "confidence": "medium",
+      "source": {
+        "citation": "Air Force Armament Museum, general-purpose bombs",
+        "url": "https://afarmamentmuseum.com/artifact/gpbombs/",
+        "accessed": "2026-12-11"
+      }
+    },
+    "pk": {
+      "infantry": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.25,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "heavy-armor": {
+        "value": 0.05,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.2,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "fortification": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "surface-ship": {
+        "value": 0.05,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "small-boat": {
+        "value": 0.03,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "Air Force Armament Museum, general-purpose bombs",
+        "url": "https://afarmamentmuseum.com/artifact/gpbombs/",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An unguided 500 lb bomb with 87 kg of explosive (Air Force Armament Museum), the F-4E's basic strike weapon. Dropped from a level or diving pass a few kilometres from the target (5 km is an estimate), it often misses a vehicle. Iran also claims a guided bomb, the Qased, with no published performance; it is not modelled."
+  },
+  {
+    "id": "irn-m197",
+    "name": "M197 20 mm three-barrel cannon",
+    "kind": "autocannon",
+    "minRangeKm": {
+      "value": 0,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "maxRangeKm": {
+      "value": 1.5,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 6,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "pk": {
+      "light-armor": {
+        "value": 0.1,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "soft-vehicle": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "infantry": {
+        "value": 0.15,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "The Cobra's chin-turret cannon: 1,500 m practical range (Worldwide Equipment Guide). A shot here is a burst of ten rounds, six a minute (an estimate)."
+  },
+  {
+    "id": "irn-toophan",
+    "name": "Toophan-1 anti-tank missile (TOW copy)",
+    "kind": "atgm",
+    "minRangeKm": {
+      "value": 0.065,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "maxRangeKm": {
+      "value": 3.5,
+      "confidence": "low",
+      "source": {
+        "citation": "Wikipedia, Toophan",
+        "url": "https://en.wikipedia.org/wiki/Toophan",
+        "accessed": "2026-12-11"
+      }
+    },
+    "ratePerMin": {
+      "value": 2,
+      "confidence": "low",
+      "source": {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      }
+    },
+    "roundWeightKg": {
+      "value": 25.5,
+      "confidence": "medium",
+      "source": {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      }
+    },
+    "pk": {
+      "heavy-armor": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "light-armor": {
+        "value": 0.6,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      },
+      "structure": {
+        "value": 0.4,
+        "confidence": "unverified",
+        "source": {
+          "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+        }
+      }
+    },
+    "sources": [
+      {
+        "citation": "US Army TRADOC, Worldwide Equipment Guide (2001 public edition)",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/OPFOR_Worldwide_Equipment_Guide.pdf",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Wikipedia, Toophan",
+        "url": "https://en.wikipedia.org/wiki/Toophan",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public figure found; derived as the record's notes explain"
+      },
+      {
+        "citation": "WhatIfSim estimate: no public source gives kill chances; set on the scale of the generic records"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "Iran's reverse-engineered copy of the early BGM-71A TOW, carried by its Cobras. 3.5 km is the Iranian catalogue figure (Wikipedia; the original TOW reached 3 km); minimum range and weight in the tube are the TOW's (Worldwide Equipment Guide). Wire-guided: the gunner tracks each missile to its target."
+  }
+]

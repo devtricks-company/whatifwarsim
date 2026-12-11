@@ -1,4 +1,4 @@
-import { ALL_DATA_GENERIC, describeAssumption } from "../assumptions/list";
+import { describeAssumption } from "../assumptions/list";
 import type { Assumption } from "../assumptions/overrides";
 import { withUnit } from "../assumptions/useAssumptions";
 import { useAppStore } from "../state/appStore";
@@ -41,16 +41,16 @@ export function ChangedNumbers({ assumptions }: { assumptions: readonly Assumpti
 }
 
 /** What the results are, at the foot of every report. */
-export function Disclaimer() {
+export function Disclaimer({ generic }: { generic: boolean }) {
   return (
     <footer className="report-disclaimer" aria-label="About these results">
       <h2>About these results</h2>
       <p>
         WhatIfSim is a simplified model of combat. Its results follow from the numbers listed under Assumptions (speeds, ranges, kill chances,
         doctrines and the rest) and from its random draws: other numbers or other draws give other results.{" "}
-        {ALL_DATA_GENERIC
-          ? "All the data bundled with it so far is generic placeholder data that describes no real system and no real country's forces."
-          : "Its numbers come from public sources where they are cited, and many are estimates: each one's confidence is listed with it."}{" "}
+        {generic
+          ? "The forces here use generic placeholder data that describes no real system and no real country's forces."
+          : "The real equipment's specifications and counts come from the public sources cited with each record, and many are estimates: each number's confidence is listed with it. Kill chances, and the models of combat, detection and supply, are WhatIfSim's own estimates: no public source gives them."}{" "}
         Use the results to explore how a plan depends on its assumptions, not to predict real events or to make real decisions.
       </p>
     </footer>

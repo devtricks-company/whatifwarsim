@@ -55,6 +55,9 @@ interface AppState {
   setReportView: (view: ReportView) => void;
   cursor: CursorPosition | null;
   setCursor: (cursor: CursorPosition | null) => void;
+  /** Country borders and place names drawn over the satellite map (see globe/PlaceNamesLayer.tsx). */
+  showPlaceNames: boolean;
+  setShowPlaceNames: (show: boolean) => void;
 }
 
 export const useAppStore = create<AppState>()((set) => ({
@@ -64,4 +67,6 @@ export const useAppStore = create<AppState>()((set) => ({
   setReportView: (reportView) => set({ reportView }),
   cursor: null,
   setCursor: (cursor) => set({ cursor }),
+  showPlaceNames: true,
+  setShowPlaceNames: (showPlaceNames) => set({ showPlaceNames }),
 }));

@@ -663,6 +663,27 @@ input.inline:focus-visible {
   color: #ff8a80;
 }
 
+.inventory td.confidence {
+  padding-left: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.inventory .hint {
+  margin: 6px 0 4px;
+}
+
+.inventory-sources {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.inventory-sources li + li {
+  margin-top: 2px;
+}
+
 .speed,
 .choice {
   background: var(--panel-raised);
@@ -787,6 +808,17 @@ input.inline:focus-visible {
 }
 
 /* Status bar --------------------------------------------------------------- */
+
+.statusbar .map-names {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.statusbar .map-names input {
+  margin: 0;
+}
 
 .statusbar {
   grid-area: status;

@@ -1,0 +1,322 @@
+[
+  {
+    "id": "irn-tank-company",
+    "name": "T-72S tank company (Iran)",
+    "echelon": "company",
+    "domain": "land",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-t72s",
+        "count": 10
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed company of ten tanks: three platoons of three and the commander's, the usual pattern of units with Soviet-built tanks."
+  },
+  {
+    "id": "irn-tank-platoon",
+    "name": "T-72S tank platoon (Iran)",
+    "echelon": "platoon",
+    "domain": "land",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-t72s",
+        "count": 3
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed platoon of three tanks."
+  },
+  {
+    "id": "irn-mech-company",
+    "name": "BMP-2 mechanized infantry company (Iran)",
+    "echelon": "company",
+    "domain": "land",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-bmp2",
+        "count": 10
+      },
+      {
+        "platformId": "irn-infantry-squad",
+        "count": 7
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed company of ten BMP-2s with the infantry they carry: seven seats each, so seven of the ten-soldier squads modelled here."
+  },
+  {
+    "id": "irn-infantry-company",
+    "name": "Infantry company (Iran)",
+    "echelon": "company",
+    "domain": "land",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-infantry-squad",
+        "count": 9
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed company of three platoons of three squads, on foot. Its machine-gun and mortar teams are not modelled."
+  },
+  {
+    "id": "irn-infantry-platoon",
+    "name": "Infantry platoon (Iran)",
+    "echelon": "platoon",
+    "domain": "land",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-infantry-squad",
+        "count": 3
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed platoon of three squads; a flight of three Bell 214As lifts it."
+  },
+  {
+    "id": "irn-artillery-battery",
+    "name": "M109A1 artillery battery (Iran)",
+    "echelon": "battery",
+    "domain": "land",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-m109a1",
+        "count": 6
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed battery of six howitzers, the US pattern under which Iran bought its M109s."
+  },
+  {
+    "id": "irn-s300-battalion",
+    "name": "S-300PMU2 fire unit (Iran)",
+    "echelon": "battery",
+    "domain": "land",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-s300-radar",
+        "count": 1
+      },
+      {
+        "platformId": "irn-s300-launcher",
+        "count": 12
+      }
+    ],
+    "sources": [
+      {
+        "citation": "NPO Almaz (Raspletin), Favorit S-300PMU2 surface-to-air missile system (archived)",
+        "url": "https://web.archive.org/web/20060127051724/http://www.raspletin.ru/eng/lists/favorit.html",
+        "accessed": "2026-12-11"
+      },
+      {
+        "citation": "Air Power Australia (C. Kopp), S-300PMU2 Favorit",
+        "url": "https://www.ausairpower.net/APA-S-300PMU2-Favorit.html",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "medium",
+    "review": "draft",
+    "notes": "One engagement radar controlling up to twelve launchers (NPO Almaz, Air Power Australia). The 64N6E2 search radar and command post above it are not modelled."
+  },
+  {
+    "id": "irn-khordad3-battery",
+    "name": "3rd Khordad battery (Iran)",
+    "echelon": "battery",
+    "domain": "land",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-khordad3-telar",
+        "count": 1
+      },
+      {
+        "platformId": "irn-khordad3-tel",
+        "count": 2
+      }
+    ],
+    "sources": [
+      {
+        "citation": "Military-Today.com, Sevom Khordad air defense missile system (archived)",
+        "url": "https://web.archive.org/web/20191003043728/http://www.military-today.com/missiles/sevom_khordad.htm",
+        "accessed": "2026-12-11"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "One launcher with the engagement radar and two without: nine missiles ready (Military-Today, from Iranian claims)."
+  },
+  {
+    "id": "irn-f14-pair",
+    "name": "F-14A Tomcat pair (Iran)",
+    "echelon": "flight",
+    "domain": "air",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-f14a",
+        "count": 2
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed pair: with only a few F-14s still flying, Iran is unlikely to put up four together."
+  },
+  {
+    "id": "irn-mig29-flight",
+    "name": "MiG-29A flight (Iran)",
+    "echelon": "flight",
+    "domain": "air",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-mig29a",
+        "count": 4
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed four-ship of MiG-29As."
+  },
+  {
+    "id": "irn-f4e-flight",
+    "name": "F-4E Phantom II flight (Iran)",
+    "echelon": "flight",
+    "domain": "air",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-f4e",
+        "count": 4
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed four-ship of F-4Es loaded with bombs."
+  },
+  {
+    "id": "irn-cobra-flight",
+    "name": "AH-1J Cobra flight (Iran)",
+    "echelon": "flight",
+    "domain": "air",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-ah1j",
+        "count": 4
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed flight of four Cobras."
+  },
+  {
+    "id": "irn-bell214-flight",
+    "name": "Bell 214A transport flight (Iran)",
+    "echelon": "flight",
+    "domain": "air",
+    "countries": [
+      "IRN"
+    ],
+    "composition": [
+      {
+        "platformId": "irn-bell214a",
+        "count": 3
+      }
+    ],
+    "sources": [
+      {
+        "citation": "WhatIfSim assumption: no public source gives the organisation of Iranian units"
+      }
+    ],
+    "confidence": "low",
+    "review": "draft",
+    "notes": "An assumed flight of three Bell 214As: one infantry squad each, a platoon in all."
+  }
+]

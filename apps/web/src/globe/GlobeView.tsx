@@ -11,6 +11,7 @@ import { ObjectiveLayer } from "./ObjectiveLayer";
 import { PlaceTool } from "./PlaceTool";
 import { PlanLayer } from "./PlanLayer";
 import { PlanTool } from "./PlanTool";
+import { PlaceNamesLayer } from "./PlaceNamesLayer";
 import { FireLayer } from "./FireLayer";
 import { MinefieldLayer } from "./MinefieldLayer";
 import { MissileLayer } from "./MissileLayer";
@@ -52,6 +53,7 @@ export function GlobeView() {
       {viewer && (
         <>
           <GridOverlay viewer={viewer} />
+          <PlaceNamesLayer viewer={viewer} />
           <TheaterLayer viewer={viewer} />
           <DrawTool viewer={viewer} />
           <ScenarioFocus viewer={viewer} />

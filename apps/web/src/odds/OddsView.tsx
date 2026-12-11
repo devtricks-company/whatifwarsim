@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { formatHOffset } from "../run/format";
 import { SIDE_COLOR, useWidth } from "../report/chartKit";
 import { DOMAIN_LABEL, percent } from "../report/view";
+import { scenarioDataGeneric } from "../assumptions/list";
 import { ChangedNumbers, Disclaimer } from "../report/ReportNotes";
 import { sideLabel } from "../scenario/countries";
 import { useOddsStale, useOddsStore, type OddsBasis } from "../state/oddsStore";
@@ -71,7 +72,7 @@ export function OddsView() {
           <h2>Every run</h2>
           <RunTable runs={runs} />
         </section>
-        <Disclaimer />
+        <Disclaimer generic={scenarioDataGeneric(basis.scenario)} />
       </article>
     </div>
   );

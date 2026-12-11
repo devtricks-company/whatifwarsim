@@ -1,10 +1,18 @@
 import type { Confidence } from "@whatifsim/data";
 import { useMemo } from "react";
 import { useScenario } from "../state/scenarioStore";
-import { allRows, assumptionsFor, unusedChanges, type AssumptionGroup, type AssumptionRow } from "./list";
+import { allRows, assumptionsFor, scenarioDataGeneric, unusedChanges, type AssumptionGroup, type AssumptionRow } from "./list";
 import type { AssumptionRef } from "./overrides";
 
 export const CONFIDENCES: readonly Confidence[] = ["high", "medium", "low", "unverified"];
+
+/** A confidence level in words, capitalised: "High", "Unverified". */
+export const CONFIDENCE_TEXT: Record<Confidence, string> = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  unverified: "Unverified",
+};
 
 export interface AssumptionsInView {
   groups: AssumptionGroup[];
@@ -14,7 +22,7 @@ export interface AssumptionsInView {
   changed: AssumptionRow[];
   /** Changes the scenario keeps for numbers its forces no longer use. */
   unused: AssumptionRef[];
-  /** Every record is a generic placeholder, not a real system. */
+  /** The forces and the sides' inventories are all generic placeholders, not real systems or countries. */
   allGeneric: boolean;
 }
 
@@ -32,7 +40,7 @@ export function useAssumptions(): AssumptionsInView {
       byConfidence,
       changed: rows.filter((r) => r.changed),
       unused: unusedChanges(scenario, groups),
-      allGeneric: groups.every((g) => g.records.every((r) => r.generic)),
+      allGeneric: scenarioDataGeneric(scenario),
     };
   }, [scenario]);
 }

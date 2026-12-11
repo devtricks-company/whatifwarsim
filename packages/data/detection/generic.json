@@ -5,7 +5,7 @@
     "scanSeconds": { "value": 30, "confidence": "unverified" },
     "memorySeconds": { "value": 1800, "confidence": "unverified" },
     "signatureFactor": {
-      "very-low": { "value": 0.4, "confidence": "unverified" },
+      "very-low": { "value": 0.15, "confidence": "unverified" },
       "low": { "value": 0.6, "confidence": "unverified" },
       "medium": { "value": 0.8, "confidence": "unverified" },
       "high": { "value": 1, "confidence": "unverified" },
@@ -31,6 +31,6 @@
     "sources": [{ "citation": "Development placeholder written for WhatIfSim; not yet checked against a published source." }],
     "confidence": "unverified",
     "review": "draft",
-    "notes": "Sensor ranges are for a high-signature target in the open. Concealment applies to the target's own ground; clutter heights block sight lines that pass through other cells."
+    "notes": "Sensor ranges are for a high-signature target in the open. Concealment applies to the target's own ground; clutter heights block sight lines that pass through other cells. Very low is for stealth aircraft: radar range grows with the fourth root of a target's radar cross-section, so a stealth fighter, with thousands of times less than a conventional one, is seen at roughly a tenth to a seventh of the range."
   }
 ]

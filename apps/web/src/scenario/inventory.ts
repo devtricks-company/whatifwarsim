@@ -1,11 +1,11 @@
 import { CountryInventory } from "@whatifsim/data";
-import sampleInventories from "@whatifsim/data/countries/sample.json";
 import type { SideId } from "@whatifsim/sim";
+import { inventoryRecords } from "../run/bundledData";
 import { platformProfile, unitTemplate } from "../run/simRules";
 import type { ScenarioUnit } from "./types";
 
-/** Country inventories bundled with the app (packages/data/countries): for now, two made-up sample countries. */
-export const INVENTORIES: readonly CountryInventory[] = CountryInventory.array().parse(sampleInventories);
+/** Country inventories bundled with the app (packages/data/countries): two made-up sample countries, then real ones from public sources. */
+export const INVENTORIES: readonly CountryInventory[] = CountryInventory.array().parse(inventoryRecords);
 
 const BY_COUNTRY = new Map(INVENTORIES.map((i) => [i.country, i]));
 
@@ -14,10 +14,21 @@ export function inventoryOf(country: string | null): CountryInventory | undefine
   return country ? BY_COUNTRY.get(country) : undefined;
 }
 
-/** Platforms a side's country owns, by platform id; null when the side is not limited (no country, or no inventory data for it). */
+/**
+ * Platforms a side's country owns, by platform id: Infinity for support it fields in any number (the inventory's
+ * `unlimited`); null when the side is not limited (no country, or no inventory data for it).
+ */
 export function ownedPlatforms(country: string | null): Map<string, number> | null {
   const inventory = inventoryOf(country);
-  return inventory ? new Map(inventory.entries.map((e) => [e.platformId, e.count.value])) : null;
+  if (!inventory) return null;
+  const owned = new Map(inventory.entries.map((e) => [e.platformId, e.count.value]));
+  for (const id of inventory.unlimited) owned.set(id, Number.POSITIVE_INFINITY);
+  return owned;
+}
+
+/** Whether a side's country can field a unit of the template at all, used or not: it owns every platform the unit is made of. */
+export function canField(template: string, owned: ReadonlyMap<string, number> | null): boolean {
+  return owned === null || composition(template).every((c) => (owned.get(c.platformId) ?? 0) >= c.count);
 }
 
 /** The platforms a template's unit is made of. */
@@ -49,7 +60,7 @@ export function moreAvailable(template: string, owned: ReadonlyMap<string, numbe
   return n;
 }
 
-/** One line of a side's inventory: what it owns of a platform, and what its forces use. */
+/** One line of a side's inventory: what it owns of a platform (Infinity: not counted), and what its forces use. */
 export interface InventoryLine {
   platformId: string;
   name: string;
