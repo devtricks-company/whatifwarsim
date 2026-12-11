@@ -61,6 +61,8 @@ function PlaceholderPanel({ stage }: { stage: Stage }) {
 
 function StatusBar() {
   const cursor = useAppStore((s) => s.cursor);
+  const showMapLabels = useAppStore((s) => s.showMapLabels);
+  const setShowMapLabels = useAppStore((s) => s.setShowMapLabels);
   const mapMode = getMapMode();
   return (
     <footer className="statusbar">
@@ -68,6 +70,9 @@ function StatusBar() {
       <span title={mapMode === "ion" ? "Esri World Imagery satellite map, Cesium World Terrain" : "Esri World Imagery satellite map. No Cesium ion token: flat terrain"}>
         Map: {mapMode === "ion" ? "satellite, 3D terrain" : "satellite, flat terrain"}
       </span>
+      <label className="check status-check" title="Country borders and the names of countries and cities (Esri World Boundaries and Places)">
+        <input type="checkbox" checked={showMapLabels} onChange={(e) => setShowMapLabels(e.target.checked)} /> Borders and names
+      </label>
       <span>Engine v{ENGINE_VERSION}</span>
       <span className="disclaimer">Results are model outputs under stated assumptions, not predictions.</span>
     </footer>

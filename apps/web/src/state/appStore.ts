@@ -61,6 +61,9 @@ interface AppState {
   setStage: (stage: Stage) => void;
   cursor: CursorPosition | null;
   setCursor: (cursor: CursorPosition | null) => void;
+  /** Country borders and country/city names over the satellite map. */
+  showMapLabels: boolean;
+  setShowMapLabels: (show: boolean) => void;
 }
 
 export const useAppStore = create<AppState>()((set) => ({
@@ -68,4 +71,6 @@ export const useAppStore = create<AppState>()((set) => ({
   setStage: (stage) => set({ stage }),
   cursor: null,
   setCursor: (cursor) => set({ cursor }),
+  showMapLabels: true,
+  setShowMapLabels: (showMapLabels) => set({ showMapLabels }),
 }));

@@ -6,6 +6,7 @@ import { createViewer, trackCursor } from "./createViewer";
 import { DrawTool } from "./DrawTool";
 import { ForceLayer } from "./ForceLayer";
 import { GridOverlay } from "./GridOverlay";
+import { MapLabelsLayer } from "./MapLabelsLayer";
 import { OrderTool } from "./OrderTool";
 import { ObjectiveLayer } from "./ObjectiveLayer";
 import { PlaceTool } from "./PlaceTool";
@@ -51,6 +52,7 @@ export function GlobeView() {
       {viewer && (
         <>
           <GridOverlay viewer={viewer} />
+          <MapLabelsLayer viewer={viewer} />
           <TheaterLayer viewer={viewer} />
           <DrawTool viewer={viewer} />
           {stage === "editor" ? (

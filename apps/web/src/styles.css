@@ -226,6 +226,11 @@ body {
   accent-color: var(--accent);
 }
 
+.statusbar .status-check {
+  margin-bottom: 0;
+  gap: 6px;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
