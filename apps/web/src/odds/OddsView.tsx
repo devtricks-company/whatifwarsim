@@ -3,11 +3,12 @@ import { useMemo } from "react";
 import { formatHOffset } from "../run/format";
 import { SIDE_COLOR, useWidth } from "../report/chartKit";
 import { DOMAIN_LABEL, percent } from "../report/view";
+import { ChangedNumbers, Disclaimer } from "../report/ReportNotes";
 import { sideLabel } from "../scenario/countries";
-import { useAppStore } from "../state/appStore";
 import { useOddsStale, useOddsStore, type OddsBasis } from "../state/oddsStore";
 import type { RunSummary } from "./batch";
 import { LossRangeChart, whole } from "./LossRangeChart";
+import { OddsCompare } from "./OddsCompare";
 import { PLAYER_SIDES } from "./OddsPanel";
 import { summarize, type OddsSummary, type TypeSpread } from "./stats";
 import { WinTimeChart } from "./WinTimeChart";
@@ -18,6 +19,7 @@ export function OddsView() {
   const status = useOddsStore((s) => s.status);
   const basis = useOddsStore((s) => s.basis);
   const error = useOddsStore((s) => s.error);
+  const kept = useOddsStore((s) => s.kept);
   const summary = useMemo(() => summarize([...runs].sort((a, b) => a.index - b.index)), [runs]);
 
   if (!basis || !summary) {
@@ -43,6 +45,7 @@ export function OddsView() {
     <div className="report-view">
       <article className="report-doc" aria-label="Odds across runs">
         <OddsHeader basis={basis} summary={summary} />
+        {kept && kept.basis !== basis && <OddsCompare kept={kept} basis={basis} runs={runs} summary={summary} />}
         <section id="odds-outcome" aria-label="Who won" className="report-section">
           <Tiles basis={basis} summary={summary} />
           <WinShareBar summary={summary} />
@@ -68,6 +71,7 @@ export function OddsView() {
           <h2>Every run</h2>
           <RunTable runs={runs} />
         </section>
+        <Disclaimer />
       </article>
     </div>
   );
@@ -96,15 +100,7 @@ function OddsHeader({ basis, summary }: { basis: OddsBasis; summary: OddsSummary
         {sideLabel("attacker", basis.sides.attacker)} against {sideLabel("defender", basis.sides.defender)}. {state}.
         {basis.played.length > 0 && ` The ${played}, played by "${PLAYER_SIDES.find((p) => p.id === basis.players)!.label}".`}
       </p>
-      {basis.assumptions > 0 && (
-        <p>
-          Run with {basis.assumptions === 1 ? "one number" : `${basis.assumptions} numbers`} changed from the data:{" "}
-          <button type="button" className="link" onClick={() => useAppStore.getState().setReportView("assumptions")}>
-            see the assumptions
-          </button>
-          .
-        </p>
-      )}
+      <ChangedNumbers assumptions={basis.scenario.assumptions} />
       {stale && <p className="warning">The scenario has changed since these runs: they are the odds of the scenario as it was.</p>}
       <p className="hint">
         How often each side won in this model, under its assumptions: not a forecast. The 95% range shows how sure the share is after this many runs; it
@@ -180,6 +176,7 @@ function WinShareBar({ summary }: { summary: OddsSummary }) {
           <svg
             width={width}
             height={BAR_Y + BAR_H + 2}
+            viewBox={`0 0 ${width} ${BAR_Y + BAR_H + 2}`}
             role="img"
             aria-label={`The attacker won ${percent(share)} of the runs (95% range ${percent(range.low)} to ${percent(range.high)}), the defender ${percent(1 - share)}.`}
           >

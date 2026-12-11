@@ -35,8 +35,14 @@ export interface OddsBasis {
   players: PlayerSides;
   /** The sides the player plays (the setting above applies to them). */
   played: SideId[];
-  /** How many of the data's numbers the scenario changed for these runs. */
-  assumptions: number;
+  /** The scenario as it was when these runs started (before the player's sides were handed over): to say what differs between two batches. */
+  scenario: Scenario;
+}
+
+/** A batch kept to compare the next ones with. */
+export interface KeptOdds {
+  basis: OddsBasis;
+  runs: RunSummary[];
 }
 
 interface OddsState {
@@ -60,6 +66,11 @@ interface OddsState {
   start: () => void;
   /** Stop the batch: the runs back so far stay. */
   stop: () => void;
+  /** The batch kept for comparison: the latest batch is compared with it. */
+  kept: KeptOdds | null;
+  /** Keep the latest batch (finished or stopped, with runs) for comparison, in place of any kept before. */
+  keep: () => void;
+  dropKept: () => void;
 }
 
 let factory: RunnerFactory = workerRunner;
@@ -95,8 +106,14 @@ export const useOddsStore = create<OddsState>()((set, get) => ({
   error: null,
   startedAt: null,
   finishedAt: null,
+  kept: null,
   setRunCount: (runCount) => set({ runCount }),
   setPlayers: (players) => set({ players }),
+  keep: () => {
+    const { basis, runs, status } = get();
+    if (basis && runs.length > 0 && (status === "done" || status === "stopped")) set({ kept: { basis, runs } });
+  },
+  dropKept: () => set({ kept: null }),
 
   start: () => {
     const { players, runCount: total } = get();
@@ -126,7 +143,7 @@ export const useOddsStore = create<OddsState>()((set, get) => ({
         victory,
         players,
         played: SIDES.filter((side) => scenario.sides[side].controller === "player"),
-        assumptions: scenario.assumptions.length,
+        scenario,
       },
     });
     let next = 0;

@@ -52,7 +52,7 @@ export function ControlChart({ record }: { record: Pick<RunRecord, "objectives" 
       </div>
       <div className="chart-box" ref={box} onPointerLeave={() => setHover(null)}>
         {width > 0 && (
-          <svg width={width} height={height} role="group" aria-label="Who held each objective over the run">
+          <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Who held each objective over the run">
             {ticks.map((t) => (
               <line key={t} x1={x(t)} x2={x(t)} y1={TOP - 4} y2={height - AXIS_H} className="grid-line" />
             ))}

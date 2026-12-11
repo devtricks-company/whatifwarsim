@@ -2,8 +2,12 @@ import { AssumptionsPanel } from "../assumptions/AssumptionsPanel";
 import { OddsPanel } from "../odds/OddsPanel";
 import { formatHOffset } from "../run/format";
 import { countryName } from "../scenario/countries";
+import { ENGINE_VERSION } from "@whatifsim/sim";
 import { useAppStore, type ReportView } from "../state/appStore";
+import { useLibraryStore } from "../state/libraryStore";
+import { useOddsStore } from "../state/oddsStore";
 import { useRunStore } from "../state/runStore";
+import { saveReportHtml } from "./exportReport";
 import { REPORT_SECTIONS } from "./ReportView";
 
 const VIEWS: readonly { id: ReportView; label: string }[] = [
@@ -26,7 +30,39 @@ export function ReportPanel() {
         ))}
       </div>
       {view === "run" ? <RunReportPanel /> : view === "odds" ? <OddsPanel /> : <AssumptionsPanel />}
+      <ReportActions view={view} />
     </>
+  );
+}
+
+const REPORT_NAME: Record<ReportView, string> = { run: "report", odds: "odds", assumptions: "assumptions" };
+
+/** Print the report shown, or save it as an HTML file. */
+function ReportActions({ view }: { view: ReportView }) {
+  const runTitle = useRunStore((s) => s.title);
+  const hasRun = useRunStore((s) => s.snapshot !== null && s.report !== null);
+  const oddsTitle = useOddsStore((s) => s.basis?.title ?? "");
+  const hasOdds = useOddsStore((s) => s.basis !== null && s.runs.length > 0);
+  const name = useLibraryStore((s) => s.current.name.trim());
+  const ready = view === "run" ? hasRun : view === "odds" ? hasOdds : true;
+  const title = view === "run" ? runTitle : view === "odds" ? oddsTitle : name;
+  return (
+    <section aria-label="Print or save" className="report-actions">
+      <h2>Print or save</h2>
+      <div className="row">
+        <button type="button" className="btn" disabled={!ready} onClick={() => window.print()}>
+          Print…
+        </button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => saveReportHtml(title || name, REPORT_NAME[view], ENGINE_VERSION)}>
+          Save as HTML
+        </button>
+      </div>
+      <p className="hint">
+        {ready
+          ? "Prints the report shown, or saves it as one file that opens in any browser: the charts as they are now, with every table shown."
+          : "Nothing to print or save yet."}
+      </p>
+    </section>
   );
 }
 

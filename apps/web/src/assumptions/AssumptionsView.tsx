@@ -1,5 +1,6 @@
 import type { Confidence, Source } from "@whatifsim/data";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Disclaimer } from "../report/ReportNotes";
 import { useScenarioStore } from "../state/scenarioStore";
 import type { AssumptionGroup, AssumptionRecord, AssumptionRow } from "./list";
 import { assumptionProblem } from "./overrides";
@@ -72,7 +73,7 @@ export function AssumptionsView() {
             </p>
           )}
         </header>
-        <div className="assumption-filters" role="search" aria-label="Filter the numbers">
+        <div className="assumption-filters screen-only" role="search" aria-label="Filter the numbers">
           <label className="filter-field">
             <span>Find</span>
             <input type="search" className="text-input" value={query} placeholder="Tank, range, kill chance…" onChange={(e) => setQuery(e.target.value)} />
@@ -101,6 +102,7 @@ export function AssumptionsView() {
         ) : (
           shown.map((g) => <GroupSection key={g.id} group={g} editing={editing} setEditing={setEditing} focusKey={focusKey} setFocusKey={setFocusKey} />)
         )}
+        <Disclaimer />
       </article>
     </div>
   );
@@ -127,7 +129,7 @@ function GroupSection({ group, editing, setEditing, focusKey, setFocusKey }: { g
             <th scope="col" className="num">
               Value
             </th>
-            <th scope="col">
+            <th scope="col" className="screen-only">
               <span className="visually-hidden">Change</span>
             </th>
             <th scope="col">Confidence</th>
@@ -226,7 +228,7 @@ function ValueRow({ row, withSources, focus, onEdit }: { row: AssumptionRow; wit
           {row.changed && <span className="was"> (data: {withUnit(row.base, row.unit)})</span>}
         </span>
       </td>
-      <td className="assumption-actions">
+      <td className="assumption-actions screen-only">
         {row.locked ? (
           <span className="fixed-note" title={row.locked}>
             Fixed<span className="visually-hidden">: {row.locked}</span>

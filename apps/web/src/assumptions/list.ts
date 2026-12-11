@@ -16,7 +16,8 @@ import { SIDES } from "@whatifsim/sim";
 import { DATA_RECORDS, doctrineFor, STANDARD_RECORD, unitTemplate } from "../run/simRules";
 import type { Scenario } from "../scenario/types";
 import { entryLabel, fieldLabel } from "./labels";
-import { isSourced, lockedReason, refKey, sameRef, type AssumptionRef, type RecordKind } from "./overrides";
+import { INVENTORIES } from "../scenario/inventory";
+import { baseValue, isSourced, lockedReason, refKey, sameRef, type Assumption, type AssumptionRef, type RecordKind } from "./overrides";
 
 /*
  * Every number a scenario's forces use in a run, as the assumptions list
@@ -213,4 +214,31 @@ export function allRows(groups: readonly AssumptionGroup[]): AssumptionRow[] {
 export function unusedChanges(scenario: Pick<Scenario, "units" | "sides" | "assumptions">, groups: readonly AssumptionGroup[]): AssumptionRef[] {
   const rows = allRows(groups);
   return scenario.assumptions.filter((a) => !rows.some((r) => sameRef(r.ref, a)));
+}
+
+/** Every record bundled with the app, country inventories included, is a generic placeholder describing no real system or country. */
+export const ALL_DATA_GENERIC: boolean =
+  Object.values(DATA).every((records: readonly { generic?: boolean }[]) => records.every((r) => r.generic === true)) &&
+  INVENTORIES.every((i) => i.generic === true);
+
+/** A changed number in words, for reports: "Generic large-calibre tank gun", "Kill chance per shot: heavy armour", 0.8 (data: 0.5). */
+export interface ChangedNumber {
+  key: string;
+  record: string;
+  label: string;
+  unit: string;
+  base: number | undefined;
+  value: number;
+}
+
+export function describeAssumption(a: Assumption): ChangedNumber {
+  const record = (DATA[a.kind] as readonly AnyRecord[]).find((r) => r.id === a.id);
+  return {
+    key: refKey(a),
+    record: record?.name ?? a.id,
+    label: entryLabel(a.kind, a.field, a.key),
+    unit: fieldLabel(a.kind, a.field).unit,
+    base: baseValue(a),
+    value: a.value,
+  };
 }

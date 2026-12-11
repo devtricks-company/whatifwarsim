@@ -1,7 +1,7 @@
 import { SIDES, type SideId } from "@whatifsim/sim";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { formatHOffset, formatSimTime } from "../run/format";
-import { LegendItem, PLOT_INSET, SIDE_COLOR, SURFACE, TipRow, Tooltip, useWidth } from "./chartKit";
+import { LegendItem, PLOT_INSET, SIDE_COLOR, TipRow, Tooltip, useWidth } from "./chartKit";
 import type { RunRecord } from "./record";
 import { countTicks, lossesAt, timeTicks } from "./view";
 
@@ -72,6 +72,7 @@ export function LossChart({ record }: { record: Pick<RunRecord, "lossSeries" | "
           <svg
             width={width}
             height={height}
+            viewBox={`0 0 ${width} ${height}`}
             tabIndex={0}
             role="img"
             aria-label={`Platforms lost over the run: attacker ${final.attacker}, defender ${final.defender}. Use the left and right arrow keys to step through the moments losses changed.`}
@@ -97,7 +98,7 @@ export function LossChart({ record }: { record: Pick<RunRecord, "lossSeries" | "
             ))}
             {SIDES.map((side) => (
               <g key={side}>
-                <circle cx={x(end)} cy={y(final[side])} r={4} fill={SIDE_COLOR[side]} stroke={SURFACE} strokeWidth={2} />
+                <circle cx={x(end)} cy={y(final[side])} r={4} fill={SIDE_COLOR[side]} style={{ stroke: "var(--panel)" }} strokeWidth={2} />
                 {labelsFit && (
                   <text x={x(end) + 10} y={y(final[side])} dominantBaseline="central" className="axis-label strong">
                     {ROLE[side]} {final[side]}
@@ -109,7 +110,7 @@ export function LossChart({ record }: { record: Pick<RunRecord, "lossSeries" | "
               <g>
                 <line x1={x(point.time)} x2={x(point.time)} y1={TOP} y2={TOP + PLOT_H} className="crosshair" />
                 {SIDES.map((side) => (
-                  <circle key={side} cx={x(point.time)} cy={y(values[side])} r={4} fill={SIDE_COLOR[side]} stroke={SURFACE} strokeWidth={2} />
+                  <circle key={side} cx={x(point.time)} cy={y(values[side])} r={4} fill={SIDE_COLOR[side]} style={{ stroke: "var(--panel)" }} strokeWidth={2} />
                 ))}
               </g>
             )}

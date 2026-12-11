@@ -1323,9 +1323,12 @@ textarea.text-input {
   position: relative;
 }
 
+/* Drawn at the width the report had; a narrower page (print, a saved report) scales it down. */
 .chart-box svg {
   display: block;
   overflow: visible;
+  max-width: 100%;
+  height: auto;
 }
 
 .chart-box svg:focus-visible {
@@ -1874,4 +1877,186 @@ tr.changed .value-text {
 
 .report-header .link {
   font-size: inherit;
+}
+
+/* Report notes, actions and comparison ---------------------------------------- */
+
+.changed-numbers p {
+  margin: 0 0 4px;
+}
+
+.changed-numbers ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.changed-numbers li + li {
+  margin-top: 2px;
+}
+
+.report-disclaimer {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.report-disclaimer h2 {
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.report-disclaimer p {
+  margin: 0;
+}
+
+.report-actions {
+  margin-top: 20px;
+}
+
+.report-actions .btn {
+  margin-bottom: 0;
+}
+
+.report-actions .hint {
+  margin-top: 8px;
+}
+
+.kept-odds p {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.compare-verdict {
+  margin: 10px 0 4px;
+}
+
+.compare-subhead {
+  margin: 14px 0 4px;
+  font-size: 13px;
+}
+
+.differs {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.differs li + li {
+  margin-top: 2px;
+}
+
+.compare-table {
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 420px;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 4px 16px 4px 0;
+  border-bottom: 1px solid #232c36;
+  text-align: left;
+  font-weight: 400;
+}
+
+.compare-table thead th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.compare-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Printing --------------------------------------------------------------------- */
+
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --panel-raised: #f2f4f6;
+    --border: #c6cdd4;
+    --text: #161b21;
+    --muted: #4e5965;
+    --accent: #8a6100;
+    --accent-soft: rgba(138, 97, 0, 0.12);
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+
+  .app {
+    display: block;
+    height: auto;
+  }
+
+  .topbar,
+  .panel,
+  .statusbar,
+  .globe-container,
+  .screen-only,
+  .chart-tooltip {
+    display: none !important;
+  }
+
+  .report-view {
+    position: static;
+    overflow: visible;
+  }
+
+  /* Colours print as shown: the meters and legend swatches are backgrounds. */
+  .report-doc {
+    max-width: none;
+    padding: 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .report-section,
+  .report-disclaimer,
+  .assumption-table tbody {
+    break-inside: avoid;
+  }
+
+  .grid-line {
+    stroke: #e1e5e9;
+  }
+
+  .axis-line {
+    stroke: #8c97a3;
+  }
+
+  .table-view th,
+  .table-view td,
+  .assumption-table td,
+  .assumption-table tbody th,
+  .compare-table th,
+  .compare-table td,
+  .report-timeline li {
+    border-color: #dde2e7;
+  }
+
+  .report-view .warning {
+    color: #7a5200;
+  }
+
+  .report-view .error {
+    color: #b3261e;
+  }
+
+  .report-view a {
+    color: inherit;
+  }
 }

@@ -4,6 +4,7 @@ import { SIDE_ROLE } from "../scenario/countries";
 import { NO_OBJECTIVES, RUN_COUNTS, useOddsStale, useOddsStore } from "../state/oddsStore";
 import { useForceProblems, usePlanProblems, useScenarioStore } from "../state/scenarioStore";
 import type { PlayerSides } from "./batch";
+import { percent } from "../report/view";
 import { poolSize } from "./runners";
 
 export const PLAYER_SIDES: readonly { id: PlayerSides; label: string; detail: string }[] = [
@@ -28,7 +29,8 @@ export function OddsPanel() {
   const total = useOddsStore((s) => s.total);
   const basis = useOddsStore((s) => s.basis);
   const error = useOddsStore((s) => s.error);
-  const { setRunCount, setPlayers, start, stop } = useOddsStore.getState();
+  const kept = useOddsStore((s) => s.kept);
+  const { setRunCount, setPlayers, start, stop, keep, dropKept } = useOddsStore.getState();
   const sides = useScenarioStore((s) => s.sides);
   const objectives = useScenarioStore((s) => s.objectives.length);
   const problems = useForceProblems().length;
@@ -107,6 +109,30 @@ export function OddsPanel() {
           {error}
         </p>
       )}
+      <h2>Compare</h2>
+      {kept ? (
+        <div className="kept-odds">
+          <p>
+            Kept: {kept.basis.title || "this scenario"}, {kept.runs.length} runs, the attacker won{" "}
+            {percent(kept.runs.filter((r) => r.outcome.winner === "attacker").length / kept.runs.length)}.{" "}
+            <button type="button" className="link" onClick={dropKept}>
+              Drop
+            </button>
+          </p>
+        </div>
+      ) : null}
+      {basis && done > 0 && (status === "done" || status === "stopped") && kept?.basis !== basis && (
+        <button type="button" className="btn" onClick={keep}>
+          {kept ? "Keep these odds instead" : "Keep these odds to compare"}
+        </button>
+      )}
+      <p className="hint">
+        {kept
+          ? kept.basis === basis
+            ? "Now change the plan or an assumption and run the odds again: the report compares the two."
+            : "The report compares the latest odds with the kept ones."
+          : "Keep a batch of odds, change the plan or an assumption, and run them again: the report compares the two, run by run when the seed is the same."}
+      </p>
       <p className="hint">
         Runs {poolSize()} at a time in the background. Run 1 uses the scenario's own random draws, and each other run its own, so the same scenario
         always gives the same odds.

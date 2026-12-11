@@ -53,6 +53,7 @@ export function WinTimeChart({ times, runs }: { times: readonly number[]; runs: 
           <svg
             width={width}
             height={height}
+            viewBox={`0 0 ${width} ${height}`}
             tabIndex={0}
             role="img"
             aria-label={`When the attacker won, in the ${times.length} runs it won: median ${formatHOffset(median)}. Use the left and right arrow keys to read each bar.`}

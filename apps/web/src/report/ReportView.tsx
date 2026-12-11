@@ -1,5 +1,5 @@
 import { SIDES, type SideId } from "@whatifsim/sim";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AssumptionsView } from "../assumptions/AssumptionsView";
 import { OddsView } from "../odds/OddsView";
 import { describeEvent } from "../run/describeEvent";
@@ -11,6 +11,8 @@ import { useRunStore } from "../state/runStore";
 import { SIDE_COLOR, useReportFeed } from "./chartKit";
 import { ControlChart } from "./ControlChart";
 import { LossChart } from "./LossChart";
+import { ChangedNumbers, Disclaimer } from "./ReportNotes";
+import { openTablesWhilePrinting } from "./exportReport";
 import { total, type RunRecord } from "./record";
 import { DOMAIN_LABEL, EVENT_GROUPS, eventGroup, eventSide, heldAtEnd, lossRows, percent, type EventGroup } from "./view";
 
@@ -26,6 +28,7 @@ export const REPORT_SECTIONS = [
 /** The Report stage's main view, in the space the globe takes in the other stages: the latest run's report, the odds, or the assumptions. */
 export function ReportView() {
   const view = useAppStore((s) => s.reportView);
+  useEffect(openTablesWhilePrinting, []);
   return view === "odds" ? <OddsView /> : view === "assumptions" ? <AssumptionsView /> : <RunReport />;
 }
 
@@ -76,6 +79,7 @@ function RunReport() {
           <h2>Timeline</h2>
           <Timeline record={record} />
         </section>
+        <Disclaimer />
       </article>
     </div>
   );
@@ -85,6 +89,7 @@ function ReportHeader({ record }: { record: RunRecord }) {
   const title = useRunStore((s) => s.title);
   const sides = useRunStore((s) => s.sides);
   const running = useRunStore((s) => s.snapshot?.running ?? false);
+  const assumptions = useRunStore((s) => s.assumptions);
   const state = record.outcome
     ? `Decided at ${formatHOffset(record.outcome.time)}${formatHOffset(record.time) !== formatHOffset(record.outcome.time) ? `, played on to ${formatHOffset(record.time)}` : ""}`
     : `${running ? "Still running" : "Paused"} at ${formatHOffset(record.time)}: the report so far`;
@@ -94,6 +99,7 @@ function ReportHeader({ record }: { record: RunRecord }) {
       <p>
         {sideLabel("attacker", sides.attacker)} against {sideLabel("defender", sides.defender)}. {state}.
       </p>
+      <ChangedNumbers assumptions={assumptions} />
       <p className="hint">
         The fog of war is lifted here: both sides are shown in full. One run is one possible course of events, not a forecast: results are model outputs
         under stated assumptions.
@@ -233,7 +239,7 @@ function Timeline({ record }: { record: RunRecord }) {
     });
   return (
     <>
-      <div className="row timeline-filters" role="group" aria-label="Show in the timeline">
+      <div className="row timeline-filters screen-only" role="group" aria-label="Show in the timeline">
         {EVENT_GROUPS.map((g) => (
           <button key={g.id} type="button" className="choice" aria-pressed={!hidden.has(g.id)} onClick={() => toggle(g.id)}>
             {g.label} ({counts.get(g.id) ?? 0})

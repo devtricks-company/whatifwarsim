@@ -15,7 +15,6 @@ import { useRunStore } from "../state/runStore";
  */
 export const SIDE_COLOR: Record<SideId, string> = { attacker: "#e8743b", defender: "#3fa7d6" };
 export const CONTESTED_COLOR = "#6b7682";
-export const SURFACE = "#141a21";
 
 /** The report's charts share one time axis: the same insets, so a moment lines up from chart to chart. */
 export const PLOT_INSET = { left: 120, right: 96 } as const;

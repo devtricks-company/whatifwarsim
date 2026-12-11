@@ -49,7 +49,7 @@ export function LossRangeChart({ lost, brought }: { lost: Record<SideId, Spread>
       </div>
       <div className="chart-box" ref={box} onPointerLeave={() => setHover(null)}>
         {width > 0 && (
-          <svg width={width} height={height} role="group" aria-label="Platforms each side lost per run">
+          <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Platforms each side lost per run">
             {ticks.map((v) => (
               <line key={v} x1={x(v)} x2={x(v)} y1={TOP} y2={TOP + SIDES.length * ROW_H} className={v === 0 ? "axis-line" : "grid-line"} />
             ))}

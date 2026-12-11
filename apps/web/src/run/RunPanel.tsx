@@ -37,7 +37,13 @@ export function RunPanel() {
     const title = useLibraryStore.getState().current.name.trim();
     // The data's rules, with the scenario's assumptions changed.
     const rules = rulesFor(scenario.assumptions);
-    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...rules.sim }, rules), grid, rules, scenario.sides, scenario.airbases, title);
+    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...rules.sim }, rules), grid, {
+      sides: scenario.sides,
+      airbases: scenario.airbases,
+      title,
+      assumptions: scenario.assumptions,
+      rules,
+    });
   };
 
   return (
