@@ -211,9 +211,29 @@ describe("data validation", () => {
     raw.platforms[0] = { file: "p.json", data: [{ ...ship, weightT: { value: 5000, confidence: "low" } }] };
     expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("only they have one")]);
     raw.platforms[0] = { file: "p.json", data: [{ ...ship, liftCapacityT: lift.liftCapacityT }] };
-    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["landingRateTPerHour: a landing ship needs both liftCapacityT and landingRateTPerHour"]);
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([
+      "landingRateTPerHour: a landing ship or transport helicopter needs both liftCapacityT and landingRateTPerHour",
+    ]);
     raw.platforms[0] = { file: "p.json", data: [{ ...platform, ...lift }] };
-    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["liftCapacityT: only ships carry troops (liftCapacityT)"]);
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["liftCapacityT: only ships and helicopters carry troops (liftCapacityT)"]);
+  });
+
+  it("lets helicopters carry troops, and needs them to say how low they fly", () => {
+    const raw = emptyDb();
+    raw.weapons.push({ file: "w.json", data: [weapon] });
+    const { mobility: _m, weightT: _wt, fuelCapacityL: _f, ...airframe } = platform;
+    const fly = { cruiseSpeedKph: { value: 250, confidence: "low" }, rangeKm: { value: 500, confidence: "low" }, maxSpeedKph: { value: 290, confidence: "low" } };
+    const helo = { ...airframe, ...fly, domain: "air", category: "transport-helicopter", targetClass: "rotary-wing", weapons: [] };
+    const low = { flightAltitudeM: { value: 50, confidence: "low" } };
+    const lift = { liftCapacityT: { value: 4, confidence: "low" }, landingRateTPerHour: { value: 120, confidence: "low" } };
+    raw.platforms.push({ file: "h.json", data: [{ ...helo, ...low, ...lift }] });
+    expect(validateDatabase(raw).issues).toEqual([]);
+    raw.platforms[0] = { file: "h.json", data: [{ ...helo, ...lift }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("helicopters need a flightAltitudeM")]);
+    raw.platforms[0] = { file: "h.json", data: [{ ...helo, ...low, ...lift, category: "transport-aircraft", targetClass: "fixed-wing" }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([expect.stringContaining("only ships and helicopters carry troops")]);
+    raw.platforms[0] = { file: "h.json", data: [{ ...platform, ...low }] };
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(["flightAltitudeM: only aircraft have a flightAltitudeM"]);
   });
 
   it("accepts a weapon load (rounds carried) and rejects a zero one", () => {

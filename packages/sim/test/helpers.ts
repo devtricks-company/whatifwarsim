@@ -229,6 +229,28 @@ export function airUnit(id: string, base: GeoPoint, extra: Partial<UnitSpec> = {
   };
 }
 
+/** `count` transport helicopters, each lifting 4 t and setting down (or taking aboard) 240 t an hour: three of them a tonne a tick. */
+export function helicopters(count: number): ElementState {
+  return { platform: "helo", name: "Transport helicopter", targetClass: "rotary-wing", count, initial: count, weapons: [], liftT: 4, landingTPerHour: 240 };
+}
+
+/** `count` infantry squads of 2 t each (one MG each): light enough for a helicopter. */
+export function riflemen(count: number): ElementState {
+  return { ...squads(count), weightT: 2 };
+}
+
+/** A flight of three transport helicopters at `base`: 180 km/h (250 m a tick), 50 m above the ground, two hours on full tanks. */
+export function heloUnit(id: string, base: GeoPoint, extra: Partial<UnitSpec> = {}): UnitSpec {
+  return airUnit(id, base, {
+    maxSpeedKph: 300,
+    targetClass: "rotary-wing",
+    signature: "medium",
+    elements: [helicopters(3)],
+    flight: { base, cruiseKph: 180, enduranceSeconds: 7200, altitudeM: 50 },
+    ...extra,
+  });
+}
+
 /** A point `xKm` east and `yKm` north of 0°, 0° (on the equator, so both are true kilometres). */
 export function km(xKm: number, yKm = 0): GeoPoint {
   return { lon: (xKm * 1000) / M_PER_DEG, lat: (yKm * 1000) / M_PER_DEG };

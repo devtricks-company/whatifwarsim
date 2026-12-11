@@ -98,6 +98,15 @@ export function createDemoWorld(ctx: SimContext, area: DemoArea = DEFAULT_DEMO_A
     { id: "d-depot", side: "defender", name: "Defender supply depot", template: "generic-supply-depot", position: point(0.97, 0.5) },
     { id: "a-fighters", side: "attacker", name: "Attacker fighters", template: "generic-fighter-flight", position: base(-0.3), patrol: point(0.15, 0.5) },
     { id: "a-strike", side: "attacker", name: "Attacker strike aircraft", template: "generic-strike-flight", position: base(-0.3) },
+    {
+      id: "a-helos",
+      side: "attacker",
+      name: "Attacker assault helicopters",
+      template: "generic-transport-helicopter-flight",
+      position: base(-0.3),
+      aboard: [{ id: "a-air-assault", name: "Attacker air assault infantry", template: "generic-air-assault-company" }],
+    },
+    { id: "a-gunships", side: "attacker", name: "Attacker attack helicopters", template: "generic-attack-helicopter-flight", position: base(-0.3) },
     { id: "d-fighters", side: "defender", name: "Defender fighters", template: "generic-fighter-flight", position: base(1.3), patrol: point(0.8, 0.5) },
     ...navalUnits(ctx.grid, at(0, 0.5), at(1, 0.5), point(0.5, 0.5)),
   ];

@@ -47,5 +47,15 @@
  * a ship's troops aboard and a land unit's weight; units aboard are out of
  * the fight, and go down with the ship. The demo's attacker amphibious group
  * lands a marine company and a tank platoon at H-hour.
+ * Slice 6: air assault, and the computer player at sea. Helicopters fly low
+ * (hills hide them) and are drawn as helicopters. Select a transport
+ * helicopter flight with troops aboard and right-click a point on land: it
+ * flies there, sets them down and flies home. Right-click a friendly light
+ * land unit instead to fly to it and pick it up (Shift + right-click a point
+ * on land after that to set it down there). The demo's attacker has a transport flight with an air assault
+ * company aboard and an attack helicopter flight, both waiting at its
+ * airbase for the player. A side the computer plays now sends ships short of
+ * ammunition, or broken, to the nearest harbour, and its mine countermeasures
+ * ships into enemy minefields it has found near their posts.
  */
 export {};

@@ -15,8 +15,10 @@ import { sightOf } from "./UnitLayer";
  *   left-click empty ground or press Esc to deselect
  * - right-click: send the selected unit there (replaces its orders); a flight
  *   patrols over the point instead; on an enemy unit the side has spotted:
- *   attack it; a land unit on a friendly landing ship: embark on it; a
- *   landing ship with troops aboard on a point ashore: land them there
+ *   attack it; a land unit on a friendly landing ship: embark on it;
+ *   transport helicopters on a friendly land unit: pick it up; a landing ship
+ *   or helicopter flight with troops aboard (or, added after its orders, a
+ *   pickup before) on a point ashore: land them there
  * - Shift + right-click: add the order after its current orders
  * - Alt + right-click: a ship with mines aboard sails there and lays them
  * Fixed installations (depots) and units of a side the computer plays take no orders here.
@@ -78,14 +80,31 @@ export function OrderTool({ viewer }: { viewer: Viewer }) {
         return;
       }
       if (selected && clicked && clicked.side === selected.side && clicked.lift && clicked.id !== selected.id && isLandUnit(selected)) {
+        if (clicked.flight) {
+          setNotice(`Helicopters come for their troops: select ${clicked.name} and right-click ${selected.name} to have it picked up.`);
+          return;
+        }
         // The engine checks there is room aboard, and says why not.
         setNotice(null);
         simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "embark", ship: clicked.id }] });
         return;
       }
+      if (selected?.flight && selected.lift && clicked && clicked.side === selected.side && isLandUnit(clicked)) {
+        // The engine checks the unit is light enough and there is room, and says why not.
+        setNotice(null);
+        simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "pickup", troops: clicked.id }] });
+        return;
+      }
       const to = pickLonLat(viewer, e.position);
       if (!to) return;
       if (selected?.flight) {
+        // Helicopters with troops aboard (or added after a pickup) set them down on a point ashore inside the theater.
+        const troops = selected.embarked.length > 0 || (append && selected.orders.some((o) => o.kind === "pickup"));
+        if (troops && onLand(theater, to)) {
+          setNotice(null);
+          simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "land", to }] });
+          return;
+        }
         // Aircraft fly over anything, inside the theater or not.
         setNotice(null);
         simClient.command({ kind, unit: selectedUnitId, orders: [{ kind: "patrol", to }] });

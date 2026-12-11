@@ -1,5 +1,6 @@
 import { isFixed } from "../supply/levels";
-import { isLandingShip, liftCapacityT, roomAboardT, shipCarrying, unitWeightT } from "../naval/amphibious";
+import { cellIndexAt, TerrainClass } from "@whatifsim/geo/grid";
+import { craftLiftT, heaviestPlatformT, isCarrier, roomAboardT, shipCarrying, unitWeightT } from "../naval/amphibious";
 import { minefieldsToAvoid, minesAboard } from "../naval/mines";
 import { isShip } from "../naval/status";
 import { attackRangeM } from "../combat/strength";
@@ -27,7 +28,11 @@ export interface LayMinesOrderSpec {
   kind: "layMines";
   to: GeoPoint;
 }
-/** Landing ships with troops aboard only: sail to the water nearest a point, put the troops ashore and send them on to it. */
+/**
+ * Carriers with troops aboard only: a landing ship sails to the water nearest
+ * a point, puts the troops ashore and sends them on to it; transport
+ * helicopters fly to the point (on land) and set them down there.
+ */
 export interface LandOrderSpec {
   kind: "land";
   to: GeoPoint;
@@ -35,9 +40,16 @@ export interface LandOrderSpec {
 /** Land units only: go to a friendly landing ship with room for it and board it. Always its last order. */
 export interface EmbarkOrderSpec {
   kind: "embark";
+  /** The landing ship's id. */
   ship: string;
 }
-export type OrderSpec = MoveOrderSpec | AttackOrderSpec | PatrolOrderSpec | LayMinesOrderSpec | LandOrderSpec | EmbarkOrderSpec;
+/** Transport helicopter flights only: fly to a friendly land unit and take it aboard. */
+export interface PickupOrderSpec {
+  kind: "pickup";
+  /** The land unit's id. */
+  troops: string;
+}
+export type OrderSpec = MoveOrderSpec | AttackOrderSpec | PatrolOrderSpec | LayMinesOrderSpec | LandOrderSpec | EmbarkOrderSpec | PickupOrderSpec;
 
 /** Orders for one unit. */
 export type UnitCommand =
@@ -57,7 +69,7 @@ export type Command =
   | { kind: "setAi"; side: SideId; enabled: boolean };
 
 /** Why the computer gave an order: logged with it, so the log can explain it. */
-export type AiReason = "withdraw" | "breakOff" | "engage" | "resupply" | "reload" | "return" | "patrol";
+export type AiReason = "withdraw" | "breakOff" | "engage" | "resupply" | "reload" | "rearm" | "sweep" | "return" | "patrol";
 
 /** Marks a command as the computer's: `about` is the other unit the reason refers to (a depot, a unit to resupply, a target). */
 export interface AiOrigin {
@@ -76,11 +88,14 @@ export interface TimedCommand {
  * Apply a command now, i.e. before the next tick. Routes are planned straight
  * away so they can be shown at once, even while the run is paused.
  * Returns false (and logs `commandRejected` with a reason) when the unit is
- * unknown or aboard a ship, a position is invalid, the order does not suit
+ * unknown or aboard a carrier, a position is invalid, the order does not suit
  * the unit (move orders are for land units and ships, patrols for aircraft,
- * laying mines for ships with mines aboard, landing for landing ships with
- * troops aboard, embarking for land units, as their last order, on a friendly
- * landing ship with room for them), or an attack cannot be
+ * laying mines for ships with mines aboard, landing for landing ships and
+ * transport helicopters with troops aboard or a pickup before it (helicopters
+ * on land only), embarking for land units, as their last order, on a friendly
+ * landing ship, and pickups for transport helicopters, of a friendly land
+ * unit; both only with room for the unit and for a carrier that can lift its
+ * heaviest vehicle), or an attack cannot be
  * carried out: the target is unknown, on the same side, not spotted by the
  * unit's side, beyond the unit's weapons (or rounds left), an aircraft that a
  * land unit cannot chase, or the unit is broken. Fixed installations take no orders.
@@ -106,7 +121,7 @@ export function applyCommand(world: WorldState, ctx: SimContext, command: Comman
     return true;
   }
   const unit = world.units.find((u) => u.id === command.unit);
-  const problem = !unit ? unknownUnit(world, command.unit) : (orderAfterEmbark(unit, command) ?? orderProblem(world, ctx, unit, command.orders));
+  const problem = !unit ? unknownUnit(world, command.unit) : (orderAfterEmbark(unit, command) ?? orderProblem(world, ctx, unit, command.orders, command.kind === "addOrders" ? unit.orders : []));
   if (problem || !unit) {
     emit(world, "commandRejected", { command: cloneData(command), reason: problem ?? "unknown unit", ...origin });
     return false;
@@ -121,7 +136,7 @@ function unknownUnit(world: WorldState, id: string): string {
   const ship = shipCarrying(world, id);
   if (!ship) return `unknown unit "${id}"`;
   const unit = ship.embarked.find((u) => u.id === id)!;
-  return `${unit.name} is aboard ${ship.name}: order the ship to land it first`;
+  return `${unit.name} is aboard ${ship.name}: order ${ship.name} to land it first`;
 }
 
 /** Orders added after an embark order could never be carried out. */
@@ -154,20 +169,33 @@ export function planOrder(world: WorldState, ctx: SimContext, unit: UnitState, s
     const plan = route(to);
     return { kind: "embark", id, ship: ship.id, to, path: plan.path, blocked: plan.blocked, next: 0, carry: 0 };
   }
+  if (spec.kind === "pickup") {
+    const to = copy(world.units.find((u) => u.id === spec.troops)!.position);
+    return { kind: "pickup", id, troops: spec.troops, to, path: route(to).path, blocked: false, next: 0, carry: 0 };
+  }
   const to = copy(world.contacts[unit.side].find((c) => c.unit === spec.target)!.position);
   const plan = route(to);
   return { kind: "attack", id, target: spec.target, to, path: plan.path, blocked: plan.blocked, next: 0, engaged: false };
 }
 
-/** Why the orders cannot be given to the unit, or null if they can. */
-export function orderProblem(world: WorldState, ctx: SimContext, unit: UnitState, specs: readonly OrderSpec[]): string | null {
+/** Why the orders cannot be given to the unit (after the orders it keeps, `kept`), or null if they can. */
+export function orderProblem(
+  world: WorldState,
+  ctx: SimContext,
+  unit: UnitState,
+  specs: readonly OrderSpec[],
+  kept: readonly Order[] = [],
+): string | null {
   if (specs.length > 0 && isFixed(unit)) return `${unit.name} is a fixed installation and cannot move or attack`;
   for (const [i, spec] of specs.entries()) {
     if (spec?.kind === "land") {
-      if (!isShip(unit) || liftCapacityT(unit) <= 0) return `only landing ships land troops`;
+      if (!isCarrier(unit)) return `only landing ships and transport helicopters land troops`;
       if (unit.broken) return `${unit.name} is no longer combat effective`;
-      if (unit.embarked.length === 0) return `${unit.name} has no troops aboard`;
+      // Troops picked up by an earlier order count (they may yet be lost: the order then ends with none aboard).
+      const pickup = (o: { kind: string }) => o.kind === "pickup";
+      if (unit.embarked.length === 0 && !specs.slice(0, i).some(pickup) && !kept.some(pickup)) return `${unit.name} has no troops aboard`;
       if (!isValidPoint(spec.to)) return "an order has an invalid position";
+      if (unit.flight && !onLand(ctx, spec.to)) return `${unit.name} can only set troops down on land inside the theater`;
       continue;
     }
     if (spec?.kind === "embark") {
@@ -175,12 +203,22 @@ export function orderProblem(world: WorldState, ctx: SimContext, unit: UnitState
       const ship = world.units.find((u) => u.id === spec.ship);
       if (!ship) return `unknown ship "${spec.ship}"`;
       if (ship.side !== unit.side) return `${unit.name} can only embark on its own side's ships`;
-      if (!isLandingShip(ship)) return `${ship.name} cannot carry troops`;
+      if (ship.flight && isCarrier(ship)) return `${ship.name} picks troops up itself: order it to pick ${unit.name} up`;
+      if (!isCarrier(ship)) return `${ship.name} cannot carry troops`;
       if (i !== specs.length - 1) return `embarking has to be ${unit.name}'s last order`;
-      const weight = unitWeightT(unit);
-      if (weight === null) return `${unit.name}'s weight is not known, so no ship can lift it`;
-      const room = roomAboardT(ship);
-      if (weight > room) return `${unit.name} (${Math.round(weight)} t) does not fit: ${ship.name} has room for ${Math.round(room)} t`;
+      const fit = liftProblem(unit, ship);
+      if (fit) return fit;
+      continue;
+    }
+    if (spec?.kind === "pickup") {
+      if (!unit.flight || !isCarrier(unit)) return `only transport helicopters pick troops up`;
+      if (unit.broken) return `${unit.name} is no longer combat effective`;
+      const troops = world.units.find((u) => u.id === spec.troops);
+      if (!troops) return unknownUnit(world, spec.troops);
+      if (troops.side !== unit.side) return `${unit.name} can only pick up its own side's troops`;
+      if (troops.flight || isShip(troops) || isFixed(troops)) return `only land units can be picked up`;
+      const fit = liftProblem(troops, unit);
+      if (fit) return fit;
       continue;
     }
     if (spec?.kind === "layMines") {
@@ -221,6 +259,17 @@ export function commandsFromEvents(events: readonly SimEvent[]): TimedCommand[] 
     .map((e) => ({ tick: e.tick, command: cloneData(e.payload!.command as Command) }));
 }
 
+/** Why a land unit cannot go aboard a carrier (too heavy for it, or no room left), or null if it can. */
+function liftProblem(unit: UnitState, carrier: UnitState): string | null {
+  const weight = unitWeightT(unit);
+  if (weight === null) return `${unit.name}'s weight is not known, so it cannot be lifted`;
+  const heaviest = heaviestPlatformT(unit);
+  if (heaviest > craftLiftT(carrier)) return `${unit.name}'s heaviest vehicles (${Math.round(heaviest)} t) are too heavy for ${carrier.name} to lift`;
+  const room = roomAboardT(carrier);
+  if (weight > room) return `${unit.name} (${Math.round(weight)} t) does not fit: ${carrier.name} has room for ${Math.round(room)} t`;
+  return null;
+}
+
 /** Where the unit will be once its current orders are done. */
 export function plannedEnd(unit: Pick<UnitState, "orders" | "position">): GeoPoint {
   const last = unit.orders[unit.orders.length - 1];
@@ -229,6 +278,13 @@ export function plannedEnd(unit: Pick<UnitState, "orders" | "position">): GeoPoi
 
 function copy(p: GeoPoint): GeoPoint {
   return { lon: p.lon, lat: p.lat };
+}
+
+/** On a land cell of the grid; without a grid, anywhere. */
+function onLand(ctx: SimContext, p: GeoPoint): boolean {
+  if (!ctx.grid) return true;
+  const i = cellIndexAt(ctx.grid, p);
+  return i >= 0 && ctx.grid.terrain[i] !== TerrainClass.Water;
 }
 
 function isValidPoint(p: GeoPoint | undefined): boolean {

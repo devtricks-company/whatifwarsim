@@ -34,6 +34,10 @@ function describeAiOrder(unit: string, reason: string, about: string): string {
       return `${unit} sent to resupply ${about}`;
     case "reload":
       return `${unit} heads to ${about} to reload`;
+    case "rearm":
+      return `${unit} heads to ${about} to rearm`;
+    case "sweep":
+      return `${unit} sent to clear an enemy minefield`;
     case "return":
       return `${unit} returns to its position`;
     case "patrol":
@@ -56,6 +60,8 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       if (attack) return `${nameOf(c.unit)} ordered to attack ${nameOf(attack.target)}`;
       if (c.orders.some((o) => o.kind === "patrol")) return `${nameOf(c.unit)} ordered to patrol`;
       if (c.orders.some((o) => o.kind === "layMines")) return `${nameOf(c.unit)} ordered to lay mines`;
+      const pickup = c.orders.find((o) => o.kind === "pickup");
+      if (pickup) return `${nameOf(c.unit)} ordered to pick up ${nameOf(pickup.troops)}`;
       if (c.orders.some((o) => o.kind === "land")) return `${nameOf(c.unit)} ordered to land its troops`;
       const embark = c.orders.find((o) => o.kind === "embark");
       if (embark) return `${nameOf(c.unit)} ordered to embark on ${nameOf(embark.ship)}`;
@@ -72,12 +78,16 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       if (p.outcome === "lost") return `${nameOf(p.unit)} lost track of its target`;
       if (p.outcome === "noWeapons") return `${nameOf(p.unit)} has nothing left that can hurt its target`;
       if (p.outcome === "laid") return `${nameOf(p.unit)} laid ${plural(p.count, "mine")}`;
-      if (p.outcome === "landed") return `${nameOf(p.unit)} has put all its troops ashore`;
-      if (p.outcome === "nothingAboard") return `${nameOf(p.unit)} reached the beach with no troops left aboard`;
+      if (p.outcome === "landed") return isFlight(p.unit) ? `${nameOf(p.unit)} has set all its troops down` : `${nameOf(p.unit)} has put all its troops ashore`;
+      if (p.outcome === "nothingAboard")
+        return `${nameOf(p.unit)} reached the ${isFlight(p.unit) ? "landing zone" : "beach"} with no troops left aboard`;
       if (p.outcome === "noBeach") return `${nameOf(p.unit)} found no shore in reach to land on: its troops stay aboard`;
       if (p.outcome === "embarked") return `${nameOf(p.unit)} is aboard ${nameOf(p.ship)}`;
       if (p.outcome === "shipGone") return `${nameOf(p.unit)} cannot embark: ${nameOf(p.ship)} is gone`;
+      if (p.outcome === "noRoom" && p.troops) return `${nameOf(p.unit)} has no room left for ${nameOf(p.troops)}`;
       if (p.outcome === "noRoom") return `${nameOf(p.unit)} cannot embark: no room left aboard ${nameOf(p.ship)}`;
+      if (p.outcome === "pickedUp") return `${nameOf(p.unit)} picked up ${nameOf(p.troops)}`;
+      if (p.outcome === "troopsGone") return `${nameOf(p.unit)} cannot pick up ${nameOf(p.troops)}: it is gone`;
       if (p.outcome === "outOfReach") return `${nameOf(p.unit)} cannot get close enough to ${nameOf(p.ship)} to embark`;
       if (p.blocked) return `${nameOf(p.unit)} stopped at the closest point it can reach`;
       return p.remaining === 0 ? `${nameOf(p.unit)} reached its destination` : `${nameOf(p.unit)} reached a stop`;
@@ -126,7 +136,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: unknown) => string, opti
       return `${nameOf(p.unit)} lost ${lost.join(", ")}${p.aboard ? ` aboard ${nameOf(p.aboard)}` : ""}`;
     }
     case "unitLanded":
-      return `${nameOf(p.unit)} came ashore from ${nameOf(p.ship)}`;
+      return isFlight(p.ship) ? `${nameOf(p.unit)} was set down by ${nameOf(p.ship)}` : `${nameOf(p.unit)} came ashore from ${nameOf(p.ship)}`;
     case "unitBroken":
       return `${nameOf(p.unit)} is no longer combat effective`;
     case "unitDestroyed":

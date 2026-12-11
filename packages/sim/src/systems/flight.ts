@@ -3,11 +3,12 @@ import { attackRangeM } from "../combat/strength";
 import { distanceM, interpolateGreatCircle } from "../core/geo";
 import type { AttackOrder, FlightState, GeoPoint, Order, ReturnReason, SimContext, System, UnitState, WorldState } from "../core/types";
 import { emit } from "../core/world";
+import { shipCarrying } from "../naval/amphibious";
 
 /**
  * Flights: aircraft take off, fly their orders, turn for home and are turned
  * around on the ground. Aircraft fly straight lines at their cruise speed and
- * the cruise altitude; land units move in the `movement` system.
+ * altitude (helicopters fly low); land units move in the `movement` system.
  *
  * - A flight "ready" at its base takes off as soon as it has an order.
  * - In the air it burns one second of fuel per second and flies its first order:
@@ -17,8 +18,15 @@ import { emit } from "../core/world";
  *     the side's picture of it moves, and ends like a land unit's attack:
  *     "destroyed", "lost" or "noWeapons".
  *   - patrol: to the station, then holds over it (`onStation`). It never ends.
+ *   - land (transport helicopters with troops aboard): to the point, then
+ *     holds over it while the `amphibious` system sets the troops down, which
+ *     ends the order.
+ *   - pickup (transport helicopters): to its side's land unit, following it
+ *     as it moves, then holds over it while the `amphibious` system takes it
+ *     aboard, which ends the order.
  * - It turns for home ("returning") when it has no orders left, when every
- *   weapon with a load is empty, or when its fuel is down to
+ *   weapon with a load is empty (unless it has troops aboard or is picking
+ *   them up: its weapons are not what it is there for), or when its fuel is down to
  *   (1 + `fuelReserve`) × the time it needs to fly home. Its orders stay
  *   queued; one with no orders left turns back as soon as it is given some.
  * - Home again it lands, is refuelled and rearmed for `turnaroundSeconds`, and
@@ -77,6 +85,17 @@ function flyOrders(world: WorldState, ctx: SimContext, unit: UnitState, f: Fligh
   // Move orders are for land units: applyCommand never gives one to a flight.
   if (order.kind === "attack") {
     if (!order.engaged && flyToward(unit, order.to, f.cruiseKph, world.tickSeconds)) order.next = order.path.length;
+  } else if (order.kind === "land") {
+    if (order.next < order.path.length && flyToward(unit, order.to, f.cruiseKph, world.tickSeconds)) order.next = order.path.length;
+  } else if (order.kind === "pickup") {
+    // Its own side's troops: it knows where they are, and follows them.
+    const troops = world.units.find((u) => u.id === order.troops);
+    if (troops && distanceM(order.to, troops.position) > 0) {
+      order.to = copy(troops.position);
+      order.path = [copy(unit.position), copy(order.to)];
+      order.next = 1;
+    }
+    if (order.next < order.path.length && flyToward(unit, order.to, f.cruiseKph, world.tickSeconds)) order.next = order.path.length;
   } else if (order.kind === "patrol" && !order.onStation && flyToward(unit, order.to, f.cruiseKph, world.tickSeconds)) {
     order.onStation = true;
     order.next = order.path.length;
@@ -86,7 +105,7 @@ function flyOrders(world: WorldState, ctx: SimContext, unit: UnitState, f: Fligh
 
 /** Why the flight must turn for home now, or null to fly on. */
 function returnReason(world: WorldState, unit: UnitState, f: FlightState, ctx: SimContext): ReturnReason | null {
-  if (outOfWeapons(unit)) return "weapons";
+  if (outOfWeapons(unit) && unit.embarked.length === 0 && unit.orders[0]?.kind !== "pickup") return "weapons";
   if (unit.orders.length === 0) return "orders";
   // After one more tick of flying away it must still have the fuel to get home with the reserve.
   if (f.fuelSeconds - world.tickSeconds <= (1 + ctx.air.fuelReserve) * secondsHome(unit, f)) return "fuel";
@@ -109,7 +128,7 @@ function flyHome(world: WorldState, ctx: SimContext, unit: UnitState, f: FlightS
  */
 function attackOutcome(world: WorldState, ctx: SimContext, unit: UnitState, order: AttackOrder): "destroyed" | "lost" | "noWeapons" | null {
   const target = world.units.find((u) => u.id === order.target);
-  if (!target) return "destroyed";
+  if (!target) return shipCarrying(world, order.target) ? "lost" : "destroyed";
   const contact = world.contacts[unit.side].find((c) => c.unit === order.target);
   if (!contact) return "lost";
   const reachM = attackRangeM(ctx, unit, target);

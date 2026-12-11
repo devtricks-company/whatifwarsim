@@ -34,8 +34,9 @@ const LAST_KNOWN_TEXT = Color.fromCssColorString("#b8c0cc");
 
 /**
  * Draws the current run's units, interpolated smoothly between simulation
- * ticks: land units as dots, flights as a delta wing pointing where they fly,
- * ships as a hull pointing where they sail, installations as squares.
+ * ticks: land units as dots, flights as a delta wing (helicopters as a
+ * helicopter) pointing where they fly, ships as a hull pointing where they
+ * sail, installations as squares.
  * The selected unit is drawn larger with a white outline. Flights on the
  * ground are not drawn (the airbase layer marks their base).
  *
@@ -60,7 +61,7 @@ export function UnitLayer({ viewer }: { viewer: Viewer }) {
         name: u.name,
         position: new CallbackPositionProperty((_time, result) => displayPosition(u.id, result), false),
         ...(u.flight
-          ? { billboard: headingBillboard(u, aircraftIcon) }
+          ? { billboard: headingBillboard(u, u.targetClass === "rotary-wing" ? helicopterIcon : aircraftIcon) }
           : u.mobility === "sea"
             ? { billboard: headingBillboard(u, shipIcon) }
             : isFixed(u)
@@ -164,6 +165,24 @@ export function aircraftIcon(side: SideId, selected: boolean, faded: boolean): s
       `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">` +
       `<path d="M12 2 L21 20 L12 16 L3 20 Z" fill="${SIDE_COLORS[side].toCssHexString()}" fill-opacity="${faded ? LAST_KNOWN_ALPHA : 1}" ` +
       `stroke="${selected ? "#ffffff" : "#000000"}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    iconCache.set(key, url);
+  }
+  return url;
+}
+
+/** A helicopter seen from above, nose up, under its rotor, in the side's colour; larger with a white outline when selected, faded at a last known position. */
+export function helicopterIcon(side: SideId, selected: boolean, faded: boolean): string {
+  const key = `helicopter:${side}:${selected}:${faded}`;
+  let url = iconCache.get(key);
+  if (!url) {
+    const size = selected ? 30 : 24;
+    const outline = selected ? "#ffffff" : "#000000";
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">` +
+      `<path d="M12 3 C15 3 16 6 16 9 C16 12 14.5 13.5 13 14 L13 22 L11 22 L11 14 C9.5 13.5 8 12 8 9 C8 6 9 3 12 3 Z" ` +
+      `fill="${SIDE_COLORS[side].toCssHexString()}" fill-opacity="${faded ? LAST_KNOWN_ALPHA : 1}" stroke="${outline}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<path d="M3 3 L21 15 M21 3 L3 15" stroke="${outline}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     iconCache.set(key, url);
   }

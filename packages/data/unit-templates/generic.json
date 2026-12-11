@@ -202,5 +202,38 @@
     "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
     "confidence": "unverified",
     "review": "draft"
+  },
+  {
+    "id": "generic-transport-helicopter-flight",
+    "name": "Generic transport helicopter flight",
+    "echelon": "flight",
+    "domain": "air",
+    "composition": [{ "platformId": "generic-transport-helicopter", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-attack-helicopter-flight",
+    "name": "Generic attack helicopter flight",
+    "echelon": "flight",
+    "domain": "air",
+    "composition": [{ "platformId": "generic-attack-helicopter", "count": 4 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "id": "generic-air-assault-company",
+    "name": "Generic air assault infantry company",
+    "echelon": "company",
+    "domain": "land",
+    "composition": [{ "platformId": "generic-infantry-squad", "count": 9 }],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world organisation." }],
+    "confidence": "unverified",
+    "review": "draft"
   }
 ]

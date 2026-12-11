@@ -192,12 +192,20 @@ export const Platform = z
      * that its side knows of.
      */
     sweepRatePerHour: sourced(z.number().positive()).optional(),
-    /** Land platforms that move: combat weight, tonnes (soldiers with their kit for a squad): what a landing ship has to lift. */
+    /** Land platforms that move: combat weight, tonnes (soldiers with their kit for a squad): what a landing ship or helicopter has to lift. */
     weightT: sourced(z.number().positive()).optional(),
-    /** Landing ships: tonnes of land units (troops and vehicles with their kit) one of them carries. */
+    /** Landing ships and transport helicopters: tonnes of land units (troops and vehicles with their kit) one of them carries. */
     liftCapacityT: sourced(z.number().positive()).optional(),
-    /** Landing ships: tonnes of land units one of them puts ashore, or takes aboard, per hour (by landing craft or over a bow ramp). */
+    /**
+     * Landing ships and transport helicopters: tonnes of land units one of them puts ashore, or takes aboard, per hour
+     * (by landing craft or over a bow ramp; for a helicopter, troops jumping out on the ground).
+     */
     landingRateTPerHour: sourced(z.number().positive()).optional(),
+    /**
+     * Aircraft that fly low on a mission (helicopters): height above the ground, metres. Others fly at the air model's
+     * cruise altitude.
+     */
+    flightAltitudeM: sourced(z.number().positive()).optional(),
     crew: z.number().int().nonnegative().optional(),
     weapons: z
       .array(
@@ -253,12 +261,20 @@ export const Platform = z
     path: ["weightT"],
   })
   .refine((p) => (p.liftCapacityT === undefined) === (p.landingRateTPerHour === undefined), {
-    message: "a landing ship needs both liftCapacityT and landingRateTPerHour",
+    message: "a landing ship or transport helicopter needs both liftCapacityT and landingRateTPerHour",
     path: ["landingRateTPerHour"],
   })
-  .refine((p) => p.domain === "sea" || p.liftCapacityT === undefined, {
-    message: "only ships carry troops (liftCapacityT)",
+  .refine((p) => p.domain === "sea" || (p.domain === "air" && p.targetClass === "rotary-wing") || p.liftCapacityT === undefined, {
+    message: "only ships and helicopters carry troops (liftCapacityT)",
     path: ["liftCapacityT"],
+  })
+  .refine((p) => p.domain === "air" || p.flightAltitudeM === undefined, {
+    message: "only aircraft have a flightAltitudeM",
+    path: ["flightAltitudeM"],
+  })
+  .refine((p) => p.domain !== "air" || p.targetClass !== "rotary-wing" || p.flightAltitudeM !== undefined, {
+    message: "helicopters need a flightAltitudeM (they fly low, under radar and behind hills)",
+    path: ["flightAltitudeM"],
   });
 export type Platform = z.infer<typeof Platform>;
 

@@ -31,8 +31,8 @@ describe("demo scenario", () => {
   it("places every land unit and every destination on land, and ships on the water, when there is a grid", () => {
     const grid = coastalGrid();
     const world = createDemoWorld({ grid, ...SIM_RULES });
-    // The landing force's marines and tanks are aboard its ships, not among the units.
-    expect(world.units).toHaveLength(23);
+    // The landing force's marines and tanks are aboard its ships, and the air assault infantry aboard its helicopters, not among the units.
+    expect(world.units).toHaveLength(25);
     const bases = world.units.filter((u) => u.id.endsWith("naval-base")).map((u) => u.position);
     const alongside = (p: { lon: number; lat: number }) => bases.some((b) => b.lon === p.lon && b.lat === p.lat);
     for (const u of world.units) {
@@ -176,7 +176,7 @@ describe("demo scenario", () => {
     expect(onLand(grid, p)).toBe(false);
     const dry = { ...grid, terrain: grid.terrain.map((t, i) => (i === 0 ? t : TerrainClass.Open)) };
     expect(largestSea(dry)).toBeNull();
-    expect(createDemoWorld({ grid: dry, ...SIM_RULES }).units).toHaveLength(14);
+    expect(createDemoWorld({ grid: dry, ...SIM_RULES }).units).toHaveLength(16);
   });
 
   it("starts the attackers with orders, both fighter flights on patrol, and leaves the rest waiting", () => {
@@ -196,6 +196,8 @@ describe("demo scenario", () => {
       "d-depot": "",
       "a-fighters": "patrol",
       "a-strike": "",
+      "a-helos": "",
+      "a-gunships": "",
       "d-fighters": "patrol",
     });
     expect(new Set(world.units.map((u) => u.mobility))).toEqual(new Set(["tracked", "wheeled", null]));
@@ -205,6 +207,8 @@ describe("demo scenario", () => {
     const world = createDemoWorld({ grid: null, ...SIM_RULES });
     const bases = Object.fromEntries(world.units.filter((u) => u.flight).map((u) => [u.id, u.flight!.base.lon]));
     expect(bases["a-fighters"]).toBe(bases["a-strike"]);
+    expect(bases["a-helos"]).toBe(bases["a-strike"]);
+    expect(bases["a-gunships"]).toBe(bases["a-strike"]);
     expect(bases["a-fighters"]!).toBeLessThan(DEFAULT_DEMO_AREA.west);
     expect(bases["d-fighters"]!).toBeGreaterThan(DEFAULT_DEMO_AREA.east);
     for (const u of world.units) if (u.flight) expect(u.position).toEqual(u.flight.base);
@@ -218,6 +222,18 @@ describe("demo scenario", () => {
     const count = (id: string) => world.units.find((u) => u.id === id)!.elements.reduce((n, e) => n + e.count, 0);
     expect([count("a-armour"), count("a-recon"), count("a-infantry"), count("a-artillery"), count("d-armour"), count("d-infantry")]).toEqual([14, 4, 23, 6, 4, 23]);
     expect([count("d-sam"), count("a-fighters"), count("a-strike"), count("d-fighters")]).toEqual([4, 4, 4, 4]);
+  });
+
+  it("waits with an air assault company aboard the attacker's transport helicopters, flying low", () => {
+    const world = createDemoWorld({ grid: null, ...SIM_RULES });
+    const helos = world.units.find((u) => u.id === "a-helos")!;
+    expect(helos.orders).toEqual([]);
+    expect(helos.flight).toMatchObject({ status: "ready", altitudeM: 50 });
+    expect(helos.embarked.map((u) => u.id)).toEqual(["a-air-assault"]);
+    // Nine squads of 1.2 t: 10.8 t of the four helicopters' 16 t.
+    expect(helos.embarked[0]!.elements).toEqual([expect.objectContaining({ count: 9, weightT: 1.2 })]);
+    expect(world.units.find((u) => u.id === "a-gunships")!.flight).toMatchObject({ status: "ready", altitudeM: 50 });
+    expect(world.units.find((u) => u.id === "a-strike")!.flight!.altitudeM).toBeNull();
   });
 
   it("parks each side's supply platoon within reach of its rearmost unit, and its depot near its own edge", () => {

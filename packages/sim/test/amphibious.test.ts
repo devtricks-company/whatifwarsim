@@ -156,12 +156,12 @@ describe("landing", () => {
     expect(order(w, ctx, "empty", [{ kind: "land", to: km(1) }])).toBe(false);
     expect(rejection(w)).toBe("empty has no troops aboard");
     expect(order(w, ctx, "f", [{ kind: "land", to: km(1) }])).toBe(false);
-    expect(rejection(w)).toBe("only landing ships land troops");
+    expect(rejection(w)).toBe("only landing ships and transport helicopters land troops");
     expect(order(w, ctx, "t", [{ kind: "land", to: km(1) }])).toBe(false);
-    expect(rejection(w)).toBe("only landing ships land troops");
+    expect(rejection(w)).toBe("only landing ships and transport helicopters land troops");
     // Troops aboard take no orders of their own.
     expect(order(w, ctx, "m", [{ kind: "move", to: km(1) }])).toBe(false);
-    expect(rejection(w)).toBe("m is aboard s: order the ship to land it first");
+    expect(rejection(w)).toBe("m is aboard s: order s to land it first");
   });
 });
 
@@ -256,7 +256,7 @@ describe("embarking", () => {
     expect(embark("big", "s")).toBe(false);
     expect(rejection(w)).toBe("big (350 t) does not fit: s has room for 300 t");
     expect(embark("light", "s")).toBe(false);
-    expect(rejection(w)).toBe("light's weight is not known, so no ship can lift it");
+    expect(rejection(w)).toBe("light's weight is not known, so it cannot be lifted");
     expect(order(w, ctx, "t", [{ kind: "embark", ship: "s" }, { kind: "move", to: km(1) }])).toBe(false);
     expect(rejection(w)).toBe("embarking has to be t's last order");
     expect(embark("t", "s")).toBe(true);

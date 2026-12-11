@@ -12,6 +12,7 @@ const flightState = (status: FlightState["status"], extra: Partial<FlightState> 
   fuelSeconds: 10000,
   returnReason: null,
   readyAt: 0,
+  altitudeM: null,
   ...extra,
 });
 const order = (kind: OrderView["kind"], extra: Partial<OrderView> = {}): OrderView => ({
@@ -23,6 +24,7 @@ const order = (kind: OrderView["kind"], extra: Partial<OrderView> = {}): OrderVi
   laying: false,
   landing: false,
   ship: null,
+  troops: null,
   boarding: false,
   to: base,
   blocked: false,
@@ -49,6 +51,10 @@ describe("flights in the UI", () => {
     expect(text(flightState("airborne"), [order("patrol")])).toBe("Flying to its patrol station");
     expect(text(flightState("airborne"), [order("patrol", { onStation: true })])).toBe("On its patrol station");
     expect(text(flightState("airborne"), [order("attack")])).toBe("Flying to its target");
+    expect(text(flightState("airborne"), [order("land")])).toBe("Flying to the landing zone");
+    expect(text(flightState("airborne"), [order("land", { landing: true })])).toBe("Setting troops down");
+    expect(text(flightState("airborne"), [order("pickup")])).toBe("Flying to pick up troops");
+    expect(text(flightState("airborne"), [order("pickup", { boarding: true })])).toBe("Taking troops aboard");
     expect(text(flightState("airborne"), [order("attack", { engaged: true })])).toBe("Attacking");
     expect(text(flightState("returning", { returnReason: "fuel" }))).toBe("Returning to base: low on fuel");
     expect(text(flightState("returning", { returnReason: "weapons" }))).toBe("Returning to base: weapons used up");

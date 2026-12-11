@@ -4,8 +4,9 @@ import type { GeoPoint, SimContext, UnitState, WorldState } from "../core/types"
 import { isShip } from "./status";
 
 /**
- * Weight of a land unit, tonnes: what a landing ship has to lift. Null when
- * the weight of any of its platforms is not known (it cannot embark).
+ * Weight of a land unit, tonnes: what a landing ship or helicopters have to
+ * lift. Null when the weight of any of its platforms is not known (it cannot
+ * embark).
  */
 export function unitWeightT(unit: Pick<UnitState, "elements">): number | null {
   let t = 0;
@@ -17,14 +18,28 @@ export function unitWeightT(unit: Pick<UnitState, "elements">): number | null {
   return t;
 }
 
-/** Tonnes of land units the unit's ships can carry (for the platforms it has left). */
+/** The weight of the unit's heaviest platform left, tonnes (0 for none, or one whose weight is not known). */
+export function heaviestPlatformT(unit: Pick<UnitState, "elements">): number {
+  let t = 0;
+  for (const e of unit.elements) if (e.count > 0) t = Math.max(t, e.weightT ?? 0);
+  return t;
+}
+
+/** What one of the carrier's ships or helicopters can lift on its own, tonnes: the most any of its platforms left can (a platform is never split between two). */
+export function craftLiftT(unit: Pick<UnitState, "elements">): number {
+  let t = 0;
+  for (const e of unit.elements) if (e.count > 0) t = Math.max(t, e.liftT ?? 0);
+  return t;
+}
+
+/** Tonnes of land units the unit's ships (or helicopters) can carry (for the platforms it has left). */
 export function liftCapacityT(unit: Pick<UnitState, "elements">): number {
   let t = 0;
   for (const e of unit.elements) t += e.count * (e.liftT ?? 0);
   return t;
 }
 
-/** Tonnes of land units the unit's ships put ashore, or take aboard, per hour (for the platforms it has left). */
+/** Tonnes of land units the unit's ships (or helicopters) put ashore, or take aboard, per hour (for the platforms it has left). */
 export function landingRateTPerHour(unit: Pick<UnitState, "elements">): number {
   let t = 0;
   for (const e of unit.elements) t += e.count * (e.landingTPerHour ?? 0);
@@ -34,6 +49,11 @@ export function landingRateTPerHour(unit: Pick<UnitState, "elements">): number {
 /** A ship unit that can carry troops: it has landing ships left. */
 export function isLandingShip(unit: Pick<UnitState, "mobility" | "elements">): boolean {
   return isShip(unit) && liftCapacityT(unit) > 0;
+}
+
+/** A unit that can carry troops: a landing ship, or a transport helicopter flight, with platforms left that lift. */
+export function isCarrier(unit: Pick<UnitState, "mobility" | "elements" | "flight">): boolean {
+  return (isShip(unit) || unit.flight !== null) && liftCapacityT(unit) > 0;
 }
 
 /** Tonnes of the units aboard. */
@@ -48,7 +68,7 @@ export function roomAboardT(ship: Pick<UnitState, "elements" | "embarked">): num
   return Math.max(0, liftCapacityT(ship) - embarkedWeightT(ship));
 }
 
-/** The ship that has the unit aboard, or null if it is not aboard one. */
+/** The ship (or flight) that has the unit aboard, or null if it is not aboard one. */
 export function shipCarrying(world: Pick<WorldState, "units">, unitId: string): UnitState | null {
   return world.units.find((s) => s.embarked.some((u) => u.id === unitId)) ?? null;
 }

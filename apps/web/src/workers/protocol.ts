@@ -37,8 +37,11 @@ export type UiToSim =
 /** What the UI needs to show one order. Its route arrives separately (`SimSnapshot.paths`). */
 export interface OrderView {
   id: string;
-  /** move and attack for land units and ships, embark for land units, layMines and land for ships; attack and patrol for flights. */
-  kind: "move" | "attack" | "patrol" | "layMines" | "land" | "embark";
+  /**
+   * move and attack for land units and ships, embark for land units, layMines and land for ships; attack and patrol
+   * for flights, and pickup and land for transport helicopters.
+   */
+  kind: "move" | "attack" | "patrol" | "layMines" | "land" | "embark" | "pickup";
   /** Attack orders: the enemy unit's id; null for other orders. */
   target: string | null;
   /** Attack orders: in range of the target, halted and firing. */
@@ -47,11 +50,13 @@ export interface OrderView {
   onStation: boolean;
   /** Lay-mines orders: arrived, and laying. */
   laying: boolean;
-  /** Land orders: arrived, and putting troops ashore. */
+  /** Land orders: arrived, and putting troops ashore (helicopters: setting them down). */
   landing: boolean;
   /** Embark orders: the landing ship's id; null for other orders. */
   ship: string | null;
-  /** Embark orders: going aboard. */
+  /** Pickup orders: the land unit's id; null for other orders. */
+  troops: string | null;
+  /** Embark orders: going aboard; pickup orders: taking the troops aboard. */
   boarding: boolean;
   /** Where the unit was sent (attack orders: where the target was last seen; patrols: the station). */
   to: GeoPoint;
@@ -90,9 +95,12 @@ export interface UnitView {
   sweepPerHour: number;
   /** Land units: weight, tonnes (what a landing ship has to lift); null if not known, and for anything else. */
   weightT: number | null;
-  /** Landing ships: tonnes of land units they carry, tonnes aboard, and tonnes they land or take aboard per hour; null for anything else. */
-  lift: { capacityT: number; usedT: number; ratePerHour: number } | null;
-  /** Landing ships: the land units aboard, in the order they will land (at the ship's position). */
+  /**
+   * Landing ships and transport helicopters: tonnes of land units they carry, tonnes aboard, tonnes they land or take
+   * aboard per hour, and the most one of them lifts (no heavier vehicle fits); null for anything else.
+   */
+  lift: { capacityT: number; usedT: number; ratePerHour: number; craftT: number } | null;
+  /** Landing ships and transport helicopters: the land units aboard, in the order they will land (at the carrier's position). */
   embarked: UnitView[];
   /** Its sensors, with their range against a large target in the open, metres. */
   sensors: { name: string; rangeM: number }[];

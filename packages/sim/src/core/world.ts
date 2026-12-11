@@ -36,7 +36,9 @@ export function createWorld({ seed, tickSeconds = DEFAULT_TICK_SECONDS, units = 
 /** A unit as it starts: full loads, no orders; the units aboard a landing ship start where it is. */
 function startUnit(u: UnitSpec): UnitState {
   for (const e of u.elements) for (const m of e.weapons) if (m.load !== undefined) m.rounds = m.load * m.count * e.count;
-  const flight: FlightState | null = u.flight ? { ...u.flight, status: "ready", fuelSeconds: u.flight.enduranceSeconds, returnReason: null, readyAt: 0 } : null;
+  const flight: FlightState | null = u.flight
+    ? { ...u.flight, status: "ready", fuelSeconds: u.flight.enduranceSeconds, returnReason: null, readyAt: 0, altitudeM: u.flight.altitudeM ?? null }
+    : null;
   const position = flight ? { lon: flight.base.lon, lat: flight.base.lat } : u.position;
   const fuelRangeKm = flight ? null : (u.fuelRangeKm ?? null);
   const cargo = cargoCapacityT(u);

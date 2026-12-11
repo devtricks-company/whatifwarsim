@@ -1,9 +1,13 @@
+import { cellCenter, cellIndexAt, TerrainClass } from "@whatifsim/geo/grid";
 import { strength } from "../combat/strength";
 import { distanceM, interpolateGreatCircle } from "../core/geo";
 import type { Contact, GeoPoint, SideAi, SideId, SimContext, UnitState, WorldState } from "../core/types";
+import { isCarrier } from "../naval/amphibious";
+import { inMinefield, isSweeper, minefieldsToAvoid } from "../naval/mines";
 import { isShip } from "../naval/status";
 import { applyCommand, orderProblem, plannedEnd, type AiReason, type OrderSpec } from "../orders/commands";
 import { cargoCapacityT, isFixed, isShort, lowestLevel } from "../supply/levels";
+import { planRoute } from "../terrain/route";
 
 /**
  * One review of a side by the computer, playing a basic defence. Each unit
@@ -11,7 +15,9 @@ import { cargoCapacityT, isFixed, isShort, lowestLevel } from "../supply/levels"
  * for a flight, the point it patrols. Units are reviewed in the order they
  * are listed, and each gets at most one new order:
  *
- * 1. A broken unit falls back to the nearest friendly depot.
+ * 1. A broken unit falls back to the nearest friendly depot; a broken ship to
+ *    the nearest harbour (a naval base or depot its ships can sail to within
+ *    the supply range of).
  * 2. A unit attacking an enemy that is now further than `pursuitM` from its
  *    post breaks off and goes back. Other units with orders carry on.
  * 3. A supply unit (one that carries cargo) reloads at the nearest depot when
@@ -19,6 +25,11 @@ import { cargoCapacityT, isFixed, isShort, lowestLevel } from "../supply/levels"
  *    whose fuel or any ammunition is below `resupplyLevel` and that no supply
  *    source can reach (stopping half its reach short), and otherwise goes back
  *    to its post once no unit within reach is short of anything.
+ *    A ship (which only a naval base or depot can rearm) waits at a harbour
+ *    with stock until it is full, and sails to the nearest one when any of its
+ *    ammunition (or mines) is below `resupplyLevel`. A mine countermeasures
+ *    ship sails into the nearest enemy minefield its side has found within
+ *    `engageRadiusM` of its post, and stays there while it clears it.
  * 4. A unit that is not firing, strong enough (`minAttackStrength`), not held
  *    down (`maxAttackSuppression`) and not low on fuel goes after the nearest
  *    enemy its side can see within `engageRadiusM` of its post, if its weapons
@@ -26,7 +37,8 @@ import { cargoCapacityT, isFixed, isShort, lowestLevel } from "../supply/levels"
  *    flight (coastal missile batteries, missile ships) never move out: they
  *    fire from where they are.
  * 5. An idle unit more than `postToleranceM` from its post goes back to it.
- * 6. An idle flight patrols over its post.
+ * 6. An idle flight patrols over its post; transport helicopters wait at
+ *    their base (the computer does not plan air assaults).
  *
  * It knows only what its side has seen (its contacts) and gives only orders a
  * player could give, through `applyCommand`, marked as its own.
@@ -47,14 +59,16 @@ export function reviewDefence(world: WorldState, ctx: SimContext, side: SideId, 
     if (isFixed(unit)) continue;
     const post = state.posts[unit.id]!;
     if (unit.flight) {
-      if (!unit.broken && unit.orders.length === 0) order(unit, [{ kind: "patrol", to: post }], "patrol");
+      if (!unit.broken && unit.orders.length === 0 && !isCarrier(unit)) order(unit, [{ kind: "patrol", to: post }], "patrol");
       continue;
     }
-    // 1. Fall back once, to the nearest depot; that becomes its post.
+    // 1. Fall back once, to the nearest depot (a ship: harbour); that becomes its post.
     if (unit.broken) {
-      const depot = nearest(own.filter(isFixed), unit.position);
-      if (depot && distanceM(post, depot.position) > ctx.ai.postToleranceM && order(unit, [{ kind: "move", to: depot.position }], "withdraw", depot.id)) {
-        state.posts[unit.id] = { ...depot.position };
+      // A ship on its way, or already in a harbour, is left alone: finding a harbour means planning routes.
+      if (isShip(unit) && (unit.orders.length > 0 || own.some((d) => isFixed(d) && distanceM(unit.position, d.position) <= ctx.supply.rangeM))) continue;
+      const refuge = isShip(unit) ? harbourFor(world, ctx, unit, own.filter(isFixed)) : nearestDepot(own, unit.position);
+      if (refuge && distanceM(post, refuge.at) > ctx.ai.postToleranceM && order(unit, [{ kind: "move", to: refuge.at }], "withdraw", refuge.depot.id)) {
+        state.posts[unit.id] = { ...refuge.at };
       }
       continue;
     }
@@ -71,6 +85,7 @@ export function reviewDefence(world: WorldState, ctx: SimContext, side: SideId, 
       reviewSupplyUnit(world, ctx, unit, post, own, needy, served, order);
       continue;
     }
+    if (isShip(unit) && (reviewShipSupply(world, ctx, unit, own, order) || reviewSweeper(world, ctx, unit, post, order))) continue;
     // 4. Go after an enemy near the post that it cannot reach from where it is.
     if (unit.firing.length > 0) continue;
     if (canAttack(ctx, unit)) {
@@ -117,6 +132,69 @@ function reviewSupplyUnit(
   }
   const busy = own.some((u) => u !== unit && !u.flight && !isFixed(u) && !isShip(u) && isShort(u) && distanceM(u.position, unit.position) <= ctx.supply.rangeM);
   if (!busy && distanceM(unit.position, post) > ctx.ai.postToleranceM) order(unit, [{ kind: "move", to: post }], "return");
+}
+
+/**
+ * A ship's rearming: true if it waits at a harbour to fill up, or has been
+ * sent to one.
+ */
+function reviewShipSupply(world: WorldState, ctx: SimContext, ship: UnitState, own: readonly UnitState[], order: Order): boolean {
+  const stocked = own.filter((u) => isFixed(u) && u.cargo !== null && u.cargo > 0);
+  if (isShort(ship) && stocked.some((d) => distanceM(ship.position, d.position) <= ctx.supply.rangeM)) return true;
+  if (lowestLevel(ship) >= ctx.ai.resupplyLevel) return false;
+  const harbour = harbourFor(world, ctx, ship, stocked);
+  return harbour !== null && order(ship, [{ kind: "move", to: harbour.at }], "rearm", harbour.depot.id);
+}
+
+/**
+ * A mine countermeasures ship's sweeping: true if it stays in an enemy
+ * minefield to clear it, or has been sent into one.
+ */
+function reviewSweeper(world: WorldState, ctx: SimContext, ship: UnitState, post: GeoPoint, order: Order): boolean {
+  if (!isSweeper(ship)) return false;
+  const found = world.minefields.filter((f) => f.side !== ship.side && f.discovered && f.mines > 0);
+  if (found.some((f) => inMinefield(f, ship.position))) return true;
+  const field = found.filter((f) => distanceM(post, f.position) <= ctx.ai.engageRadiusM).sort(byDistanceFrom(ship.position))[0];
+  return field !== undefined && order(ship, [{ kind: "move", to: field.position }], "sweep");
+}
+
+/**
+ * The nearest of `depots` a ship can sail to within the supply range of, and
+ * where its route there ends (on the water; with no grid, at the depot).
+ * Depots are tried nearest first, as the crow flies; those with no water
+ * within the supply range are not tried.
+ */
+function harbourFor(world: WorldState, ctx: SimContext, ship: UnitState, depots: readonly UnitState[]): { depot: UnitState; at: GeoPoint } | null {
+  const avoid = minefieldsToAvoid(world, ship);
+  for (const depot of [...depots].sort(byDistanceFrom(ship.position))) {
+    if (!waterNear(ctx, depot.position, ctx.supply.rangeM)) continue;
+    const path = planRoute(ctx, ship, ship.position, depot.position, avoid).path;
+    const at = path[path.length - 1]!;
+    if (distanceM(at, depot.position) <= ctx.supply.rangeM) return { depot, at: { lon: at.lon, lat: at.lat } };
+  }
+  return null;
+}
+
+/** Some water cell's centre lies within `radiusM` of `p` (or `p`'s own cell is water); always true without a grid or outside it. */
+function waterNear(ctx: SimContext, p: GeoPoint, radiusM: number): boolean {
+  const grid = ctx.grid;
+  const here = grid ? cellIndexAt(grid, p) : -1;
+  if (!grid || here < 0) return true;
+  const col = here % grid.cols;
+  const row = (here - col) / grid.cols;
+  const r = Math.ceil(radiusM / grid.cellSizeM);
+  for (let y = Math.max(0, row - r); y <= Math.min(grid.rows - 1, row + r); y++) {
+    for (let x = Math.max(0, col - r); x <= Math.min(grid.cols - 1, col + r); x++) {
+      const i = y * grid.cols + x;
+      if (grid.terrain[i] === TerrainClass.Water && (i === here || distanceM(p, cellCenter(grid, x, y)) <= radiusM)) return true;
+    }
+  }
+  return false;
+}
+
+function nearestDepot(own: readonly UnitState[], from: GeoPoint): { depot: UnitState; at: GeoPoint } | null {
+  const depot = nearest(own.filter(isFixed), from);
+  return depot ? { depot, at: { ...depot.position } } : null;
 }
 
 /**

@@ -162,6 +162,7 @@ const KIND_LABELS: Partial<Record<OrderView["kind"], string>> = {
   layMines: "lay mines",
   land: "land troops",
   embark: "embark",
+  pickup: "pick up",
 };
 
 function routeLabel(o: Pick<OrderView, "kind" | "blocked">, k: number): string {

@@ -194,7 +194,7 @@ const NEEDS_LINE_OF_SIGHT: Record<SensorKind, boolean> = {
 export type PlatformProfile = Pick<UnitSpec, "mobility" | "maxSpeedKph" | "targetClass" | "signature" | "sensors"> & {
   name: string;
   weapons: ElementState["weapons"];
-  /** Aircraft only (`mobility` is then null): cruise speed and flying time on full tanks. */
+  /** Aircraft only (`mobility` is then null): cruise speed, flying time on full tanks and, for helicopters, the height they fly at. */
   flight: Omit<FlightSpec, "base"> | null;
   /** Land vehicles: distance on full tanks, km, and the fuel that takes, tonnes. Null for anything that burns none moving. */
   fuel: { rangeKm: number; tonnes: number } | null;
@@ -245,7 +245,13 @@ export function platformProfilesFromRecords(input: PlatformData): Map<string, Pl
       signature: p.signature,
       sensors: specs,
       weapons: p.weapons.map((w) => (w.load === undefined ? { weapon: w.weaponId, count: w.count } : { weapon: w.weaponId, count: w.count, load: w.load })),
-      flight: air ? { cruiseKph: p.cruiseSpeedKph!.value, enduranceSeconds: (p.rangeKm!.value / p.cruiseSpeedKph!.value) * 3600 } : null,
+      flight: air
+        ? {
+            cruiseKph: p.cruiseSpeedKph!.value,
+            enduranceSeconds: (p.rangeKm!.value / p.cruiseSpeedKph!.value) * 3600,
+            ...(p.flightAltitudeM ? { altitudeM: p.flightAltitudeM.value } : {}),
+          }
+        : null,
       fuel:
         vehicle && p.rangeKm && p.fuelCapacityL
           ? { rangeKm: p.rangeKm.value, tonnes: (p.fuelCapacityL.value * input.fuelDensityKgPerL) / 1000 }
@@ -331,6 +337,8 @@ export function unitFromTemplate(composition: readonly { platformId: string; cou
       ? {
           cruiseKph: Math.min(...aircraft.map((x) => x.p.flight!.cruiseKph)),
           enduranceSeconds: Math.min(...aircraft.map((x) => x.p.flight!.enduranceSeconds)),
+          // A flight keeps to its lowest aircraft's height; with any at the cruise altitude, all fly there.
+          ...(aircraft.every((x) => x.p.flight!.altitudeM !== undefined) ? { altitudeM: Math.min(...aircraft.map((x) => x.p.flight!.altitudeM!)) } : {}),
         }
       : null;
   const tanks = parts.filter((x) => x.p.fuel !== null).map((x) => x.p.fuel!.rangeKm);

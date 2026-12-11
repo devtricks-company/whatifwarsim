@@ -369,19 +369,21 @@ export interface LayMinesOrder {
 }
 
 /**
- * Landing ships only: sail to the water nearest a point and put the units
- * aboard ashore there, one after another at the ship's landing rate; each
- * then moves on to the point. Ends once none are left aboard.
+ * Carriers with troops aboard only. A landing ship sails to the water nearest
+ * a point and puts the units aboard ashore there, one after another at its
+ * landing rate; each then moves on to the point. A transport helicopter
+ * flight flies to the point (on land) and sets them down on it. Ends once
+ * none are left aboard.
  */
 export interface LandOrder {
   kind: "land";
   id: string;
-  /** Where the troops are to go: normally a point on land; the ship's route ends on the water nearest it. */
+  /** Where the troops are to go: normally a point on land; a ship's route ends on the water nearest it. */
   to: GeoPoint;
   path: GeoPoint[];
   blocked: boolean;
   next: number;
-  /** Where the troops come ashore: the land within the naval model's `shoreRangeM` of the ship nearest `to`. Null until it arrives. */
+  /** Where the troops come ashore: the land within the naval model's `shoreRangeM` of the ship nearest `to` (for helicopters, `to` itself). Null until it arrives. */
   beach: GeoPoint | null;
   /** Tonnes landed toward the next unit (units go ashore whole). */
   carry: number;
@@ -390,11 +392,11 @@ export interface LandOrder {
 }
 
 /**
- * Land units only: go to a friendly landing ship and board it. Its route
+ * Land units only: go to a friendly landing ship and board it. The route
  * leads to where the ship will be once its orders are done (on the water: to
- * the closest point on land); it boards once within the naval model's
- * `shoreRangeM` of the ship while the ship is at a halt, at the ship's
- * landing rate. Always a unit's last order.
+ * the closest point on land), and the unit boards once within the naval
+ * model's `shoreRangeM` of the ship while the ship is at a halt, at the
+ * ship's landing rate. Always a unit's last order.
  */
 export interface EmbarkOrder {
   kind: "embark";
@@ -411,13 +413,35 @@ export interface EmbarkOrder {
 }
 
 /**
+ * Transport helicopter flights only: fly to a friendly land unit and take it
+ * aboard. The flight follows the unit, and the unit boards once the flight is
+ * over it (within the naval model's `shoreRangeM`), at the flight's landing
+ * rate; it then leaves the world's unit list, its orders cleared. Ends once
+ * it is aboard, or without it when it is gone or there is no room for it.
+ */
+export interface PickupOrder {
+  kind: "pickup";
+  id: string;
+  /** The land unit's id. */
+  troops: string;
+  /** Where the flight is heading: where the unit was last tick. */
+  to: GeoPoint;
+  path: GeoPoint[];
+  blocked: boolean;
+  next: number;
+  /** Tonnes of it taken aboard so far. */
+  carry: number;
+}
+
+/**
  * Orders. Land units take move and attack orders and follow routes over the
  * terrain, and embark on landing ships; ships take the same orders, lay
  * mines and land troops, and follow routes over the water. Aircraft take
  * attack orders (a strike on a ground unit or a ship, or an intercept of an
- * enemy flight) and patrol orders, and fly straight lines.
+ * enemy flight) and patrol orders, and fly straight lines; transport
+ * helicopters also pick troops up and land them.
  */
-export type Order = MoveOrder | AttackOrder | PatrolOrder | LayMinesOrder | LandOrder | EmbarkOrder;
+export type Order = MoveOrder | AttackOrder | PatrolOrder | LayMinesOrder | LandOrder | EmbarkOrder | PickupOrder;
 
 /** One kind of weapon on a platform. */
 export interface WeaponMount {
@@ -494,10 +518,12 @@ export interface FlightState {
   returnReason: ReturnReason | null;
   /** While turning around: when it is ready to fly again, simulated seconds since H-hour. */
   readyAt: number;
+  /** Height above the ground it flies at, metres (helicopters fly low); null: the air model's `cruiseAltitudeM`. */
+  altitudeM: number | null;
 }
 
 /** A flight as given to `createWorld`: it starts on the ground at its base, fuelled and armed. */
-export type FlightSpec = Pick<FlightState, "base" | "cruiseKph" | "enduranceSeconds">;
+export type FlightSpec = Pick<FlightState, "base" | "cruiseKph" | "enduranceSeconds"> & Partial<Pick<FlightState, "altitudeM">>;
 
 /**
  * A unit: an aggregate of platforms. A land unit moves over the terrain; a

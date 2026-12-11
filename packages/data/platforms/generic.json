@@ -368,5 +368,50 @@
     "confidence": "unverified",
     "review": "draft",
     "notes": "A landing ship of about 6,000 t that carries a reinforced company: about 600 t of vehicles and troops (ten tanks and a few hundred soldiers, or twenty light armoured vehicles). It puts them ashore with its own landing craft and boats, about 250 t an hour, so a company comes ashore over one to two hours. Top speed about 18 kn. A gun and a close-in weapon for self-defence, with an air-search radar that cues the close-in weapon onto incoming missiles; it relies on escorts for the rest."
+  },
+  {
+    "id": "generic-transport-helicopter",
+    "name": "Generic medium transport helicopter",
+    "domain": "air",
+    "category": "transport-helicopter",
+    "targetClass": "rotary-wing",
+    "signature": "medium",
+    "maxSpeedKph": { "value": 290, "confidence": "unverified" },
+    "cruiseSpeedKph": { "value": 250, "confidence": "unverified" },
+    "rangeKm": { "value": 550, "confidence": "unverified" },
+    "flightAltitudeM": { "value": 50, "confidence": "unverified" },
+    "liftCapacityT": { "value": 4, "confidence": "unverified" },
+    "landingRateTPerHour": { "value": 120, "confidence": "unverified" },
+    "crew": 4,
+    "weapons": [{ "weaponId": "generic-machine-gun", "count": 2, "load": 200 }],
+    "sensors": ["generic-visual"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A medium transport helicopter of about 10 t that carries about 4 t inside: a couple of dozen soldiers with their kit (three squads), but no vehicle heavier than that. Troops jump out in a minute or two once it is down (about 120 t an hour). It flies low, about 50 m above the ground, to stay under radar and behind hills, and has two door guns."
+  },
+  {
+    "id": "generic-attack-helicopter",
+    "name": "Generic attack helicopter",
+    "domain": "air",
+    "category": "attack-helicopter",
+    "targetClass": "rotary-wing",
+    "signature": "medium",
+    "maxSpeedKph": { "value": 290, "confidence": "unverified" },
+    "cruiseSpeedKph": { "value": 250, "confidence": "unverified" },
+    "rangeKm": { "value": 450, "confidence": "unverified" },
+    "flightAltitudeM": { "value": 50, "confidence": "unverified" },
+    "crew": 2,
+    "weapons": [
+      { "weaponId": "generic-atgm", "count": 1, "load": 8 },
+      { "weaponId": "generic-autocannon", "count": 1, "load": 60 }
+    ],
+    "sensors": ["generic-targeting-pod"],
+    "generic": true,
+    "sources": [{ "citation": "Generic placeholder for development; not a specific real-world system." }],
+    "confidence": "unverified",
+    "review": "draft",
+    "notes": "A two-seat attack helicopter with eight anti-tank missiles and a cannon, and a stabilised sight that finds vehicles some 20 km off. It flies low, about 50 m above the ground, and attacks from behind cover where it can."
   }
 ]

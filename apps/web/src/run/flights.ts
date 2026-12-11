@@ -24,6 +24,8 @@ export function flightStatusText(unit: Pick<UnitView, "flight" | "orders">): str
       const o = unit.orders[0];
       if (o?.kind === "patrol") return o.onStation ? "On its patrol station" : "Flying to its patrol station";
       if (o?.kind === "attack") return o.engaged ? "Attacking" : "Flying to its target";
+      if (o?.kind === "land") return o.landing ? "Setting troops down" : "Flying to the landing zone";
+      if (o?.kind === "pickup") return o.boarding ? "Taking troops aboard" : "Flying to pick up troops";
       return "Airborne";
     }
     case "returning":

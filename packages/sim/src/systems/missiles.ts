@@ -1,4 +1,4 @@
-import { inPlay, inTheAir, roundsLeft } from "../air/status";
+import { altitudeM, inPlay, inTheAir, roundsLeft } from "../air/status";
 import { applyLosses, randomElement, removeUnits } from "../combat/losses";
 import { distanceM, interpolateGreatCircle } from "../core/geo";
 import { chance } from "../core/rng";
@@ -150,7 +150,7 @@ function strike(world: WorldState, ctx: SimContext, m: MissileState, w: WeaponSp
  */
 export function seesMissile(ctx: SimContext, unit: UnitState, at: { position: GeoPoint; flight: null; heightM: number }, spec: MissileSpec): boolean {
   const ground = distanceM(unit.position, at.position);
-  const d = inTheAir(unit) ? Math.hypot(ground, ctx.air.cruiseAltitudeM - spec.heightM) : ground;
+  const d = inTheAir(unit) ? Math.hypot(ground, altitudeM(ctx, unit) - spec.heightM) : ground;
   const factor = ctx.detection.signatureFactor[spec.signature];
   let clear: boolean | null = null;
   for (const sensor of unit.sensors) {

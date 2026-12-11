@@ -17,34 +17,39 @@ export function inPlay(unit: Pick<UnitState, "flight">): boolean {
   return unit.flight === null || inTheAir(unit);
 }
 
-/** Height above the ground: the cruise altitude for a flight in the air, 0 otherwise. */
+/** Height above the ground a flight flies at: its own (helicopters fly low), or the air model's cruise altitude. */
+export function flightAltitudeM(ctx: SimContext, flight: Pick<FlightState, "altitudeM">): number {
+  return flight.altitudeM ?? ctx.air.cruiseAltitudeM;
+}
+
+/** Height above the ground: a flight's altitude while it is in the air, 0 otherwise. */
 export function altitudeM(ctx: SimContext, unit: Pick<UnitState, "flight">): number {
-  return inTheAir(unit) ? ctx.air.cruiseAltitudeM : 0;
+  return inTheAir(unit) ? flightAltitudeM(ctx, unit.flight!) : 0;
 }
 
 /**
  * Height of a unit's eyes and sensors above the ground (or the sea), metres:
- * the cruise altitude in the air, a ship's mast height, otherwise the
- * detection model's observer height.
+ * its altitude in the air, a ship's mast height, otherwise the detection
+ * model's observer height.
  */
 export function eyeHeightM(ctx: SimContext, unit: Pick<UnitState, "flight" | "heightM">): number {
-  if (inTheAir(unit)) return ctx.air.cruiseAltitudeM;
+  if (inTheAir(unit)) return altitudeM(ctx, unit);
   return unit.heightM ?? ctx.detection.observerHeightM;
 }
 
 /**
  * Height above the ground (or the sea) of what has to be visible to see a
- * unit, metres: the cruise altitude in the air, a ship's mast height,
- * otherwise the detection model's target height.
+ * unit, metres: its altitude in the air, a ship's mast height, otherwise the
+ * detection model's target height.
  */
 export function bodyHeightM(ctx: SimContext, unit: Pick<UnitState, "flight" | "heightM">): number {
-  if (inTheAir(unit)) return ctx.air.cruiseAltitudeM;
+  if (inTheAir(unit)) return altitudeM(ctx, unit);
   return unit.heightM ?? ctx.detection.targetHeightM;
 }
 
 /**
  * Distance between two units counting the height between them (aircraft fly
- * at the cruise altitude), metres. Only √ is added to the great-circle distance.
+ * at their altitude), metres. Only √ is added to the great-circle distance.
  */
 export function rangeBetweenM(ctx: SimContext, a: Pick<UnitState, "position" | "flight">, b: Pick<UnitState, "position" | "flight">): number {
   const d = distanceM(a.position, b.position);

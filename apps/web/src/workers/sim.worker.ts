@@ -5,6 +5,7 @@
 import {
   applyCommand,
   cargoCapacityT,
+  craftLiftT,
   embarkedWeightT,
   fullRounds,
   isShip,
@@ -211,7 +212,8 @@ function unitView(u: UnitState): UnitView {
     signature: u.signature,
     sweepPerHour: sweepRatePerHour(u),
     weightT: u.mobility !== null && !isShip(u) ? unitWeightT(u) : null,
-    lift: lift > 0 || u.embarked.length > 0 ? { capacityT: lift, usedT: embarkedWeightT(u), ratePerHour: landingRateTPerHour(u) } : null,
+    lift:
+      lift > 0 || u.embarked.length > 0 ? { capacityT: lift, usedT: embarkedWeightT(u), ratePerHour: landingRateTPerHour(u), craftT: craftLiftT(u) } : null,
     embarked: u.embarked.map(unitView),
     sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
     elements: u.elements.map((e) => ({ platform: e.platform, name: e.name, count: e.count, initial: e.initial })),
@@ -230,7 +232,8 @@ function unitView(u: UnitState): UnitView {
       laying: o.kind === "layMines" && o.next > 0 && o.next >= o.path.length,
       landing: o.kind === "land" && o.next > 0 && o.next >= o.path.length,
       ship: o.kind === "embark" ? o.ship : null,
-      boarding: o.kind === "embark" && o.carry > 0,
+      troops: o.kind === "pickup" ? o.troops : null,
+      boarding: (o.kind === "embark" || o.kind === "pickup") && o.carry > 0,
       to: { lon: o.to.lon, lat: o.to.lat },
       blocked: o.blocked,
       next: o.next,
