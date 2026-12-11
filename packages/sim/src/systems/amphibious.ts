@@ -55,7 +55,8 @@ export const amphibious: System = (world, ctx) => {
   const boarded = new Set<string>();
   for (const unit of world.units) {
     const order = unit.orders[0];
-    if (order?.kind === "embark") board(world, ctx, unit, order, room, boarded);
+    // A unit not ready yet holds where it is: it boards nothing, even with the ship alongside.
+    if (order?.kind === "embark" && unit.readyAt === null) board(world, ctx, unit, order, room, boarded);
   }
   // After embarking: a unit that boarded a ship this tick is gone for a helicopter coming for it.
   for (const helo of world.units) {

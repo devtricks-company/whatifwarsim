@@ -32,7 +32,7 @@ export const STAGES: readonly StageInfo[] = [
     label: "Planner",
     title: "Operation planner",
     description:
-      "Give units orders (move, attack, defend, strike, air patrol, landing…) and arrange them into phases on a timeline. Until then, give move orders in the Run stage: paused at H-hour, that is your plan.",
+      "Give each side's units their opening orders, then phases that start at a set time or when something happens, each with new orders for some of its units.",
     milestone: "Milestone 4",
   },
   {

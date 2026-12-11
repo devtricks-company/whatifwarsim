@@ -90,6 +90,13 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - Events: as for landings (`unitLanded` with the flight as `ship` and the point as `at`; `orderCompleted` with "landed" or "nothingAboard"); for a pickup order, `orderCompleted` with "pickedUp", "troopsGone" or "noRoom" (with the `troops`).
 - Known limits: a flight that breaks drops its orders and flies home with any troops still aboard, and they stay aboard (a broken flight cannot be sent out again); helicopters do not sling loads or carry anything but whole units; there is no paradrop; the pickup and landing zones are not checked for slope, trees or buildings; helicopters fly at one height above the ground (no terrain-following, pop-up or masking tactics beyond that).
 
+## Readiness and reinforcements
+
+- **Not ready.** A unit given to `createWorld` with a `readyAt` after H-hour starts **not ready**: it holds where it is until then (a flight stays on the ground, fuelled and armed), and orders given meanwhile wait in its queue. It still sees, is seen, fires back, takes on supplies and can be hit. Once the clock reaches its time the `arrivals` system (first in the tick) clears `readyAt` and it carries out its orders. A unit that is not ready does not board a ship either.
+- **Reinforcements.** `createWorld({ reinforcements })` takes units that are not in the theater yet, each with its `arrivesAt` and the orders it gets on arrival. They wait in `world.reinforcements`, earliest first, out of play: nothing sees them, and no order can name them. At their time they join the end of the unit list where they stand (a flight at its base, ready), with any units aboard, and are given their orders with origin `{ by: "plan" }`; orders that no longer fit (an attack on a unit not spotted) are rejected as a player's would be. The computer takes over units that arrive for a side it plays at its next review.
+- Replays: commands with an origin (the computer's and the plan's) are left out by `commandsFromEvents`; replaying from the start state gives them again.
+- Events: `unitReady` and `arrived` (with the `unit` and its `side`).
+
 ## Supply model
 
 - Weapons with a counted **load** (shots as `ratePerMin` counts them) fire only what they have left, on land as in the air. Weapons without one never run dry.
@@ -99,18 +106,39 @@ The simulation engine. Pure TypeScript with no DOM or Node APIs, so the same cod
 - A unit reports running **low** (below `lowLevel` of a full load) and running **out**, of fuel or of each weapon's ammunition, once per dip: it reports again only after it has been back above the low mark.
 - Events: `ammoLow` / `ammoOut` (with the `weapon`), `fuelLow` / `fuelOut`, `resupplyStarted` and `resupplied` (with the source, `by`; drawing on its own cargo is not reported), `supplyExhausted` (a source has handed out its last tonne).
 
+## Plans and phases
+
+- A side's **plan** is its units' opening orders (given before H-hour, or on arrival) and then its **phases** (`createWorld({ phases })`), each a set of orders for some of its units, given together when the phase starts. A phase starts at a set time (`{ kind: "at", at }`), `delay` seconds after another phase starts or ends (`{ kind: "phase", phase, when, delay }`), or `delay` seconds after the attacker comes to hold an objective (`{ kind: "objectiveTaken", objective, delay }`).
+- The `phases` system runs right after `arrivals`, so units that join this tick can be given a phase's orders, and before the computer reviews its units. Phases are looked at in the order given, so one that follows a phase listed before it can start in the same tick.
+- When a phase starts, each of its units is given the phase's orders, replacing the ones it has, as a command with origin `{ by: "plan", phase }`; a replay leaves it out, and the phase gives it again. A unit still to arrive gets them as its orders on arrival. Orders that no longer fit (the unit is aboard a carrier or gone, an attack on a unit its side has not spotted) are rejected, as a player's would be.
+- A phase **ends** once none of its units is still carrying out orders: each has run out of orders (whoever gave them), is aboard a carrier, is gone, or had the phase's orders rejected. A unit on patrol never runs out of orders, so a phase with a patrol in it does not end.
+- The plan applies whoever plays the side: on a side the computer plays, the computer also gives its own orders as it reviews its units.
+- Events: `phaseStarted` and `phaseEnded` (the `phase`, its `name` and its `side`).
+
+## Objectives and victory
+
+- **Objectives** are circles on the ground (`createWorld({ objectives })`: an id, a name, a position and a radius), held by the defender at H-hour unless given a `holder`. Each tick, last of all, the `victory` system looks at who is inside each one. Only land units that can still fight hold ground: not broken, with platforms left. Flights, ships, fixed installations (depots, naval bases) and units aboard a carrier do not count. An objective passes to a side whose units are inside it while the enemy has none there. With both sides inside it is **contested** and stays with its holder; with neither, it stays too. Both sides always know where the objectives are and who holds them.
+- **Victory** (`createWorld({ victory: { needed, holdFor, timeLimit } })`): the attacker wins once it has held at least `needed` objectives for `holdFor` seconds without a break (losing one it needs starts the count again). Otherwise the defender wins when the clock reaches `timeLimit`. The outcome is set once, in `world.victory.outcome`, and stands: the run can go on, but nothing changes it. With no victory rules a run is never decided.
+- Events: `objectiveTaken` (the `objective`, its `name`, the `side` that took it and the side it was taken `from`), `objectiveContested` (when both sides come to be inside it), `outcome` (the `winner`, the `reason`, `held` or `timeLimit`, and how many objectives the attacker `held`).
+- Known limits: control is all or nothing, with no share by strength or by time spent inside; only the attacker can win by taking objectives.
+
 ## AI model
 
-- A side is handed to the computer with the command `{ kind: "setAi", side, enabled }` (logged and replayed like any other) and taken back the same way. Its state, `world.ai[side]`, holds each unit's **post** and when it next thinks.
-- Every `thinkSeconds` the `ai` system (first in the tick) reviews each unit of the sides it plays, in list order, giving at most one new order each. It plays a **basic defence**:
+- A side is handed to the computer with the command `{ kind: "setAi", side, enabled, doctrine }` (logged and replayed like any other) and taken back the same way; the same command with another `doctrine` for a side it plays changes how it plays it. A **doctrine** (`AiModel`) is a set of plain numbers with a `posture`, `defence` or `attack`; without one the command takes the context's `ai`. A doctrine with a bad number is rejected. Its state, `world.ai[side]`, holds the doctrine, each unit's **post** and when it next thinks.
+- Every `thinkSeconds` of its doctrine the `ai` system (after `arrivals` and `phases`) reviews each unit of the sides it plays, in list order, giving at most one new order each. Both postures share these rules:
   1. a broken unit falls back to the nearest friendly depot (once; that becomes its post); a broken ship to the nearest **harbour**, a depot or naval base with water within the supply range that its route reaches within that range;
   2. a unit attacking an enemy now more than `pursuitM` from its post breaks off and goes back; other units with orders carry on;
   3. a supply unit reloads at the nearest depot when its cargo is low and waits there until full; otherwise it drives to the nearest unit whose fuel or any ammunition is below `resupplyLevel` and that no supply source reaches (stopping half its reach short; one supply unit per unit), and goes back to its post once no unit near it is short of anything; a ship waits at a harbour with stock until it is full, and sails to the nearest one when any of its ammunition (mines included) is below `resupplyLevel`; a mine countermeasures ship sails into the nearest enemy minefield its side has found within `engageRadiusM` of its post, and stays in it while it clears it;
   4. a unit that is not firing, has at least `minAttackStrength` of its platforms, is not suppressed beyond `maxAttackSuppression` and is not low on fuel goes after the nearest enemy its side sees within `engageRadiusM` of its post that its weapons can hurt. Units with indirect-fire weapons (artillery) or missiles in flight (coastal missile batteries, missile ships) never move out: they fire from where they are;
   5. an idle unit more than `postToleranceM` from its post goes back to it;
-  6. an idle flight patrols over its post (its patrol point when taken over, or the middle of the side's land posts); transport helicopters wait at their base: the computer plans no air assaults or landings.
-- Posts are where each unit stood, or where its orders ended, when the computer took it over. The computer knows only its side's contacts, gives only orders a player could give, and draws no random numbers.
-- Events: its orders are `command` events with `by: "ai"`, a `reason` (`withdraw`, `breakOff`, `engage`, `resupply`, `reload`, `rearm`, `sweep`, `return`, `patrol`) and, where there is one, the unit it is `about` (the depot or harbour, the unit to resupply, the target).
+  6. an idle flight patrols over its post (its patrol point when taken over, or the middle of the side's land posts); on the attack, over the target. Transport helicopters wait at their base: the computer plans no air assaults or landings (the plan's phases do).
+- Posts are where each unit stood, or where its orders ended, when the computer took it over. The computer knows only its side's contacts, gives only orders a player could give, and draws no random numbers. It gives orders only to units that have none left (rule 2 aside), so a player's orders and the plan's phases are carried out first.
+- **Defence.** Posts stay put. With a `counterattackM` above 0, a **manoeuvre unit** (one that can hold ground, carries no cargo, and has no artillery or missiles) whose post is not on an objective its side holds, and is within `counterattackM` of objectives the enemy holds, is posted to the nearest of them: going back to its post (rule 5) is then a counterattack, and it goes after the enemies it sees there (rule 4).
+- **Attack.** At each review the side has a **target**: the objective it does not hold (or holds but is contested) nearest the middle of its **force** (its manoeuvre units, less the garrisons); with none left to take, the last known position of the enemy land unit nearest that middle; none once the attacker holds `needed` objectives, or when it knows of no enemy: it then holds where it stands. On each objective it holds, the manoeuvre unit nearest the centre, if one is inside, is its **garrison**: posted there. Its other manoeuvre units and its artillery are posted where they stand whenever they have nothing to do, so they go after enemies they see near them (rule 4), and otherwise move forward:
+  - a manoeuvre unit fit to attack (as in rule 4) **advances** one `boundM` toward the target, then halts and looks again at the next review; it stops once inside the inner half of the objective (near an enemy's last known position: within `engageRadiusM`), and waits while it is more than `cohesionM` nearer the target than the force's median unit, so the force arrives together;
+  - artillery **moves up** once the target is beyond 80% of its reach: a bound toward it, to 60% of its reach, never nearer the target than the force's median unit.
+- Events: its orders are `command` events with `by: "ai"`, a `reason` (`withdraw`, `breakOff`, `engage`, `resupply`, `reload`, `rearm`, `sweep`, `return`, `patrol`, `counterattack`, `advance`, `moveUp`) and, where there is one, what it is `about`: the depot or harbour, the unit to resupply, the target, the objective to take (back), or the enemy unit it advances on.
+- Known limits: the force goes for one target at a time, by the shortest way, without flanking or a reserve; it does not weigh odds before it attacks; the computer plans no landings or air assaults; doctrines are generic, not any country's.
 
 ## Layout
 
@@ -125,14 +153,14 @@ src/combat/    unit strength and weapon reach, applying losses
 src/terrain/   march rate per grid cell (land cover, roads, slope; water for ships), A* route planning,
                line of sight (terrain, forest and buildings, Earth curvature), the horizon
 src/orders/    orders (move, attack, patrol, lay mines, land, embark, pickup) and commands (setOrders / addOrders / setAi), replay from the event log
-src/systems/   ai (the computer's orders for the sides it plays), movement (land units and ships along
+src/systems/   arrivals (units becoming ready, reinforcements arriving), phases (each side's plan, phase by phase), ai (the computer's orders for the sides it plays), movement (land units and ships along
                planned routes, closing on attack targets), mines (laying, strikes, finding fields,
                rerouting, sweeping), amphibious (landing troops from ships and helicopters, embarking them, pickups), flight (take-off, patrols, strikes, air assault, fuel,
                landing and turnaround), sensors and fog of war (each side's contacts), combat (direct
                and indirect fire, air-to-air, air-to-ground and air defence, suppression, breaking,
                missile launches), missiles (salvos in flight, shot at by defences on the way),
-               supply (fuel and ammunition from supply units and depots); then area control,
-               victory check (later milestones)
-src/ai/        the computer opponent: a basic defence (milestone 2); attacker and defender doctrines (milestone 4)
+               supply (fuel and ammunition from supply units and depots), victory (who holds each
+               objective, and the outcome)
+src/ai/        the computer player: the review both postures share, defence with counterattacks, the attack (milestone 4)
 test/          Vitest tests (determinism, maths, scenario regressions)
 ```

@@ -172,6 +172,21 @@ body {
   accent-color: var(--accent);
 }
 
+.field select {
+  width: 100%;
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 4px 6px;
+  font: inherit;
+}
+
+.field select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .facts {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -323,6 +338,325 @@ body {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
+}
+
+.choices.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* Editor: sides and forces ------------------------------------------------- */
+
+.side-fields + .side-fields {
+  margin-top: 12px;
+}
+
+.side-fields .field {
+  margin-bottom: 6px;
+}
+
+.panel h3 {
+  font-size: 13px;
+  margin: 12px 0 4px;
+}
+
+.force-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+}
+
+.force-list li {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.force-list .template {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.side-forces {
+  margin-top: 16px;
+}
+
+.side-forces h3 {
+  margin-top: 0;
+}
+
+.side-forces h4 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+select.inline,
+input.inline {
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 2px 4px;
+  font: inherit;
+}
+
+input.inline {
+  width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+
+select.inline:focus-visible,
+input.inline:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.force-list .template select.inline {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.victory-rules {
+  margin-top: 12px;
+}
+
+.victory-rules p {
+  line-height: 2;
+}
+
+.objectives {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.objectives li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.objectives .holder.attacker {
+  color: #e8743b;
+}
+
+.objectives .holder.defender {
+  color: #3fa7d6;
+}
+
+.objectives .holder.contested {
+  color: var(--text);
+  font-style: italic;
+}
+
+.outcome {
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-weight: 600;
+  border: 1px solid;
+}
+
+.outcome.attacker {
+  border-color: #e8743b;
+  background: rgb(232 116 59 / 12%);
+}
+
+.outcome.defender {
+  border-color: #3fa7d6;
+  background: rgb(63 167 214 / 12%);
+}
+
+.timing {
+  margin: 6px 0 2px 12px;
+  font-size: 12px;
+}
+
+.timing select,
+.timing input {
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 3px 4px;
+  font: inherit;
+}
+
+.timing select:focus-visible,
+.timing input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.timing .time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.timing input {
+  width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timing .hint {
+  margin: 4px 0 0;
+}
+
+.add-unit {
+  flex: 1;
+  min-width: 0;
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 6px;
+  font: inherit;
+}
+
+.add-unit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.arrivals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+}
+
+.arrivals li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.arrivals .status {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.arrivals .time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.force-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.force-row.aboard {
+  margin: 4px 0 0 12px;
+  font-size: 12px;
+}
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.forces-status {
+  position: sticky;
+  top: -20px;
+  z-index: 1;
+  background: var(--panel);
+}
+
+.forces-status:empty {
+  display: none;
+}
+
+.forces-status .warning {
+  margin: 0;
+  padding: 6px 0;
+}
+
+.placing {
+  margin: 12px 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(212, 167, 44, 0.35);
+  border-radius: 4px;
+  background: var(--accent-soft);
+}
+
+.placing p {
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.problems {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 12px;
+  color: #ff8a80;
+}
+
+.inventory {
+  margin: 8px 0;
+  font-size: 12px;
+}
+
+.inventory summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.inventory table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 4px;
+}
+
+.inventory td {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.inventory .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding-left: 8px;
+  white-space: nowrap;
+}
+
+.inventory tr.over td {
+  color: #ff8a80;
 }
 
 .speed,
@@ -504,4 +838,188 @@ body {
     border-bottom: 1px solid var(--border);
     max-height: 30vh;
   }
+}
+
+/* Planner ------------------------------------------------------------------- */
+
+.timeline {
+  position: relative;
+  height: 64px;
+  margin: 8px 6px 4px;
+}
+
+.timeline .track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28px;
+  height: 2px;
+  background: var(--border);
+}
+
+.timeline .mark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.timeline .mark .tick {
+  order: 1;
+  width: 10px;
+  height: 10px;
+  margin-top: 23px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+}
+
+.timeline .mark .name {
+  position: absolute;
+  top: 6px;
+}
+
+.timeline .mark.below .name {
+  top: 38px;
+}
+
+.timeline .mark.opening .name {
+  left: 0;
+}
+
+.timeline .mark.limit .tick {
+  background: #3fa7d6;
+  border-radius: 2px;
+}
+
+.timeline .mark.limit .name {
+  right: 0;
+  color: var(--muted);
+}
+
+.timeline .axis-end {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.triggered {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.triggered li::before {
+  content: "↳ ";
+}
+
+.triggered strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.phases {
+  list-style: none;
+  margin: 8px 0 10px;
+  padding: 0;
+}
+
+.phase {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.phase.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.phase-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phase-head .when {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.phase-pick {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.phase-pick[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.phase-pick:focus-visible,
+.task-unit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.phase-name {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text);
+  padding: 2px 4px;
+  font: inherit;
+  font-weight: 600;
+}
+
+.phase-name:hover {
+  border-color: var(--border);
+}
+
+.phase-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.phase .timing {
+  margin-left: 0;
+}
+
+.phase .tasks {
+  margin-top: 6px;
+}
+
+.tasks-empty {
+  margin: 6px 0 0;
+}
+
+.task-unit {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.force-list li.selected .task-unit {
+  color: var(--accent);
 }

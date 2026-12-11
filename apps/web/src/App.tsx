@@ -2,6 +2,7 @@ import { ENGINE_VERSION } from "@whatifsim/sim";
 import { GlobeView } from "./globe/GlobeView";
 import { getMapMode } from "./globe/createViewer";
 import { EditorPanel } from "./editor/EditorPanel";
+import { PlannerPanel } from "./planner/PlannerPanel";
 import { RunPanel } from "./run/RunPanel";
 import { STAGES, useAppStore, type Stage } from "./state/appStore";
 
@@ -42,7 +43,7 @@ function StagePanel() {
   const stage = useAppStore((s) => s.stage);
   return (
     <aside className="panel">
-      {stage === "editor" ? <EditorPanel /> : stage === "run" ? <RunPanel /> : <PlaceholderPanel stage={stage} />}
+      {stage === "editor" ? <EditorPanel /> : stage === "planner" ? <PlannerPanel /> : stage === "run" ? <RunPanel /> : <PlaceholderPanel stage={stage} />}
     </aside>
   );
 }

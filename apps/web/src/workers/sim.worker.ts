@@ -117,16 +117,32 @@ function frame(): void {
     const budget = ticksDue({ carrySeconds, elapsedMs, speed, tickSeconds: world!.tickSeconds, maxTicks: MAX_TICKS_PER_FRAME });
     carrySeconds = budget.carrySeconds;
     advance(budget.ticks);
+    if (!running) {
+      // The run was decided during these ticks: it pauses there, on the exact tick.
+      carrySeconds = 0;
+      post();
+      return;
+    }
     if (now - lastSnapshotMs >= SNAPSHOT_MS) post();
     schedule();
   });
 }
 
+/**
+ * Run `ticks` ticks. A run that is playing pauses on the tick it is decided
+ * on (the outcome is set): the player sees it happen, and can play on.
+ */
 function advance(ticks: number): void {
   if (!world || !ctx) return;
   for (let i = 0; i < ticks; i++) {
+    const undecided = world.victory !== null && world.victory.outcome === null;
     if (i === ticks - 1) rememberPositions();
     step(world, SYSTEMS, ctx);
+    if (running && undecided && world.victory?.outcome) {
+      stop();
+      rememberPositions();
+      return;
+    }
   }
 }
 
@@ -185,10 +201,28 @@ function post(): void {
       units,
       missiles,
       minefields: world.minefields.map(({ swept: _swept, ...f }) => ({ ...f, position: { lon: f.position.lon, lat: f.position.lat } })),
+      objectives: world.objectives.map((o) => ({ ...o, position: { lon: o.position.lon, lat: o.position.lat } })),
+      phases: world.phases.map((p) => ({
+        id: p.id,
+        side: p.side,
+        name: p.name,
+        startedAt: p.startedAt,
+        endedAt: p.endedAt,
+        startsAt: p.start.kind === "at" ? p.start.at : p.armedAt === null ? null : p.armedAt + p.start.delay,
+      })),
+      victory: world.victory && { rules: { ...world.victory.rules }, holdingSince: world.victory.holdingSince, outcome: world.victory.outcome && { ...world.victory.outcome } },
+      reinforcements: world.reinforcements.map((r) => ({
+        id: r.unit.id,
+        side: r.unit.side,
+        name: r.unit.name,
+        arrivesAt: r.arrivesAt,
+        flight: r.unit.flight !== null,
+        aboard: r.unit.embarked.length,
+      })),
       newEvents,
       paths,
       contacts: world.contacts,
-      ai: { attacker: world.ai.attacker !== null, defender: world.ai.defender !== null },
+      ai: { attacker: world.ai.attacker?.doctrine.name ?? null, defender: world.ai.defender?.doctrine.name ?? null },
     },
   });
 }
@@ -215,6 +249,7 @@ function unitView(u: UnitState): UnitView {
     lift:
       lift > 0 || u.embarked.length > 0 ? { capacityT: lift, usedT: embarkedWeightT(u), ratePerHour: landingRateTPerHour(u), craftT: craftLiftT(u) } : null,
     embarked: u.embarked.map(unitView),
+    readyAt: u.readyAt,
     sensors: u.sensors.map((s) => ({ name: s.name, rangeM: s.rangeM })),
     elements: u.elements.map((e) => ({ platform: e.platform, name: e.name, count: e.count, initial: e.initial })),
     strength: strength(u),

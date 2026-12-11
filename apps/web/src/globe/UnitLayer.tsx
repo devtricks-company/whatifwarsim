@@ -13,7 +13,7 @@ import {
   type Viewer,
 } from "cesium";
 import type { GeoPoint, SideId } from "@whatifsim/sim";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { flightLabelSuffix } from "../run/flights";
 import { SIM_RULES } from "../run/simRules";
 import { isFixed, supplyLabelSuffix } from "../run/supply";
@@ -32,6 +32,9 @@ export const SIDE_COLORS: Record<SideId, Color> = {
 const LAST_KNOWN_ALPHA = 0.45;
 const LAST_KNOWN_TEXT = Color.fromCssColorString("#b8c0cc");
 
+/** The run the camera last flew to; kept outside the layer, which is taken down while the Editor is open, so coming back does not fly again. */
+let flownRunId: number | null = null;
+
 /**
  * Draws the current run's units, interpolated smoothly between simulation
  * ticks: land units as dots, flights as a delta wing (helicopters as a
@@ -48,7 +51,6 @@ export function UnitLayer({ viewer }: { viewer: Viewer }) {
   const runId = useRunStore((s) => s.runId);
   // Changes only when units appear or disappear, not on every snapshot.
   const unitKey = useRunStore((s) => (s.snapshot ? s.snapshot.units.map((u) => `${u.id}:${u.side}:${u.name}`).join("|") : ""));
-  const flownRunId = useRef<number | null>(null);
 
   useEffect(() => {
     const snapshot = useRunStore.getState().snapshot;
@@ -85,8 +87,8 @@ export function UnitLayer({ viewer }: { viewer: Viewer }) {
       }),
     );
 
-    if (runId !== null && flownRunId.current !== runId) {
-      flownRunId.current = runId;
+    if (runId !== null && flownRunId !== runId) {
+      flownRunId = runId;
       viewer.camera.flyTo({ destination: Rectangle.fromDegrees(area.west, area.south, area.east, area.north), duration: 1.5 });
     }
 
@@ -241,7 +243,8 @@ function labelText(u: UnitView, sight: UnitSight): string {
       // Strength is read from the latest snapshot: the label updates as the unit takes losses.
       const now = currentUnit(u.id) ?? u;
       if (now.elements.length === 0) return u.name;
-      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}${flightLabelSuffix(now)}${supplyLabelSuffix(now, SIM_RULES.supply.lowLevel)}`;
+      const notReady = now.readyAt !== null ? " (not ready)" : "";
+      return `${u.name} ${Math.round(now.strength * 100)}%${now.broken ? " (broken)" : ""}${notReady}${flightLabelSuffix(now)}${supplyLabelSuffix(now, SIM_RULES.supply.lowLevel)}`;
     }
   }
 }

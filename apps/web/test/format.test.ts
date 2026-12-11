@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { formatLatLon, formatMissiles, formatMobility, formatSimTime, formatSpeed } from "../src/run/format";
+import { formatHOffset, formatLatLon, formatMissiles, formatMobility, formatSimTime, formatSpeed } from "../src/run/format";
 import { WEAPONS } from "../src/run/simRules";
+
+describe("formatHOffset", () => {
+  it("gives a time after H-hour to the minute", () => {
+    expect(formatHOffset(0)).toBe("H+0:00");
+    expect(formatHOffset(300)).toBe("H+0:05");
+    expect(formatHOffset(9000)).toBe("H+2:30");
+    expect(formatHOffset(36 * 3600 + 29)).toBe("H+36:00");
+  });
+});
 
 describe("formatSimTime", () => {
   it("formats time since H-hour", () => {

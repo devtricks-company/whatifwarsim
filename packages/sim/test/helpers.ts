@@ -94,6 +94,8 @@ export const TEST_SUPPLY: SupplyModel = {
 
 /** Round numbers: think every minute, a 3 km zone, a 5 km leash, supplies sent below half. */
 export const TEST_AI: AiModel = {
+  name: "Test defence",
+  posture: "defence",
   thinkSeconds: 60,
   engageRadiusM: 3000,
   pursuitM: 5000,
@@ -101,6 +103,9 @@ export const TEST_AI: AiModel = {
   maxAttackSuppression: 0.25,
   resupplyLevel: 0.5,
   postToleranceM: 200,
+  counterattackM: 0,
+  boundM: 2000,
+  cohesionM: 2000,
 };
 
 /** Round numbers: aircraft at 5 km, 10 min turnarounds, every shot aimed. */
@@ -324,6 +329,7 @@ export function live(spec: UnitSpec): UnitState {
   return {
     ...spec,
     heightM: spec.heightM ?? null,
+    readyAt: spec.readyAt ?? null,
     orders: [],
     suppression: 0,
     broken: false,

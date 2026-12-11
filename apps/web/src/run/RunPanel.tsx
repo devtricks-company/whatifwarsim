@@ -1,18 +1,21 @@
-import { horizonM, type FlightState } from "@whatifsim/sim";
-import { useEffect } from "react";
+import { horizonM, SIDES, type FlightState } from "@whatifsim/sim";
+import { Fragment, useEffect } from "react";
 import { unitIndex } from "../globe/UnitLayer";
 import { useRunStore, type ViewMode } from "../state/runStore";
-import { currentGrid, useScenarioStore } from "../state/scenarioStore";
-import { createDemoWorld } from "./demoScenario";
+import { buildWorld } from "../scenario/buildWorld";
+import { SIDE_ROLE, sideLabel } from "../scenario/countries";
+import { currentGrid, scenarioOf, useForceProblems, usePlanProblems, useScenarioStore } from "../state/scenarioStore";
 import { describeEvent } from "./describeEvent";
 import { atBase, flightStatusText, formatDuration, formatStores } from "./flights";
 import { eventInView, nameInView } from "./fogView";
 import { formatSensors } from "./sensorView";
-import { formatLatLon, formatMissiles, formatMobility, formatSimTime } from "./format";
+import { formatHOffset, formatLatLon, formatMissiles, formatMobility, formatSimTime } from "./format";
+import { holderText, outcomeText, victoryProgress } from "./objectives";
 import { formatCargo, formatFuel, isFixed, resupplyText } from "./supply";
-import { PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
+import { AI_DOCTRINES, doctrineFor, PLATFORM_PROFILES, SIM_RULES, WEAPONS } from "./simRules";
 import { simClient } from "./simClient";
 import { TimeControls } from "./TimeControls";
+import type { PhaseView } from "../workers/protocol";
 
 export function RunPanel() {
   const hasRun = useRunStore((s) => s.snapshot !== null);
@@ -21,24 +24,36 @@ export function RunPanel() {
   const runHasTheater = useRunStore((s) => s.theater !== null);
   const targetArea = useScenarioStore((s) => s.targetArea);
   const gridReady = useScenarioStore((s) => currentGrid(s) !== null);
+  const problems = useForceProblems().length;
+  const planProblems = usePlanProblems().length;
   useSpaceToPlay();
 
   const start = () => {
-    const grid = currentGrid(useScenarioStore.getState());
-    simClient.start(createDemoWorld({ grid, ...SIM_RULES }, targetArea ?? undefined), grid, SIM_RULES);
+    const scenario = useScenarioStore.getState();
+    const grid = currentGrid(scenario);
+    simClient.start(buildWorld(scenarioOf(scenario), { grid, ...SIM_RULES }), grid, SIM_RULES, scenario.sides, scenario.airbases);
   };
 
   return (
     <>
       <h1>Live run</h1>
       <p>Watch the operation play out at sped-up time. Pause at any moment; the outcome does not depend on speed or pauses.</p>
-      <button type="button" className="btn" onClick={start}>
-        {hasRun ? "Restart demo run" : "Start demo run"}
+      <button type="button" className="btn" onClick={start} disabled={problems + planProblems > 0}>
+        {hasRun ? "Restart run" : "Start run"}
       </button>
       <p className="hint">
-        Demo units only{targetArea ? ", placed in your target area" : " (draw a target area in the Editor to place them there)"}. Real forces arrive with the
-        full editor in milestone 4.
+        Sides and forces come from the Editor{targetArea ? "" : ": central Crete until you draw a target area there"}, and the plans from the Planner.
       </p>
+      {problems > 0 && (
+        <p className="warning">
+          The forces have {problems === 1 ? "a problem" : `${problems} problems`} to fix in the Editor before a run can start.
+        </p>
+      )}
+      {planProblems > 0 && (
+        <p className="warning">
+          The plans have {planProblems === 1 ? "a problem" : `${planProblems} problems`} to fix in the Planner before a run can start.
+        </p>
+      )}
       {(hasRun ? !runHasTheater : !gridReady) && (
         <p className="warning">
           {hasRun ? "This run has" : "There is"} no baked theater, so units move in straight lines at their open-ground rate. Bake the theater in the Editor
@@ -51,10 +66,13 @@ export function RunPanel() {
         </p>
       )}
       <TimeControls />
+      {hasRun && <Objectives />}
+      {hasRun && <Phases />}
       {hasRun && <Sides />}
       {hasRun && <ViewPicker />}
       {hasRun && <Losses />}
       {hasRun && <Flights />}
+      {hasRun && <Reinforcements />}
       {hasRun && <SelectedUnit />}
       {notice && (
         <p className="warning" role="status">
@@ -66,36 +84,58 @@ export function RunPanel() {
   );
 }
 
-/** Who plays each side; the defender can be handed to the computer and taken back at any time. */
+/** "Deliberate attack. The force advances …": the doctrine the computer plays a side by, from its name. */
+function doctrineSummary(name: string): string {
+  const d = AI_DOCTRINES.find((x) => x.name === name);
+  return d ? `${d.name}. ${d.summary}` : name;
+}
+
+/** Who plays each side; either side can be handed to the computer and taken back at any time. */
 function Sides() {
-  const defenderAi = useRunStore((s) => s.snapshot?.ai.defender ?? false);
-  const toggle = () => simClient.command({ kind: "setAi", side: "defender", enabled: !defenderAi });
+  const ai = useRunStore((s) => s.snapshot?.ai);
+  const sides = useRunStore((s) => s.sides);
   return (
     <section aria-label="Sides">
       <h2>Sides</h2>
       <dl className="facts">
-        <dt>Attacker</dt>
-        <dd>You</dd>
-        <dt>Defender</dt>
-        <dd>{defenderAi ? "The computer (basic defence)" : "You"}</dd>
+        {SIDES.map((side) => (
+          <Fragment key={side}>
+            <dt>{sideLabel(side, sides[side])}</dt>
+            <dd>{ai?.[side] ? `The computer (${ai[side]})` : "You"}</dd>
+          </Fragment>
+        ))}
       </dl>
       <div className="row">
-        <button
-          type="button"
-          className="btn"
-          onClick={toggle}
-          title={defenderAi ? "Give the defender's orders yourself from now on" : "Let the computer give the defender's orders from now on"}
-        >
-          {defenderAi ? "Take over the defender" : "Hand the defender to the computer"}
-        </button>
+        {SIDES.map((side) => {
+          const byComputer = Boolean(ai?.[side]);
+          const role = SIDE_ROLE[side].toLowerCase();
+          const doctrine = doctrineFor(side, sides[side].doctrine);
+          return (
+            <button
+              key={side}
+              type="button"
+              className="btn"
+              onClick={() => simClient.command(byComputer ? { kind: "setAi", side, enabled: false } : { kind: "setAi", side, enabled: true, doctrine: doctrine.model })}
+              title={byComputer ? `Give the ${role}'s orders yourself from now on` : `Let the computer give the ${role}'s orders from now on (${doctrine.name})`}
+            >
+              {byComputer ? `Take over the ${role}` : `Hand the ${role} to the computer`}
+            </button>
+          );
+        })}
       </div>
-      {defenderAi && (
-        <p className="hint">
-          Each defending unit holds its position and fires on what the defender sees. One that cannot reach an attacker it sees within{" "}
-          {SIM_RULES.ai.engageRadiusM / 1000} km of its position moves out to engage it, but never chases beyond {SIM_RULES.ai.pursuitM / 1000} km; artillery
-          stays put. Broken units fall back to a depot, and supply units are sent to units running short. The computer knows only what the defender has
-          spotted, and reviews its units every {Math.round(SIM_RULES.ai.thinkSeconds)} s.
-        </p>
+      {ai && SIDES.some((side) => ai[side]) && (
+        <div className="hint">
+          {SIDES.filter((side) => ai[side]).map((side) => (
+            <p key={side}>
+              {SIDE_ROLE[side]}: {doctrineSummary(ai[side]!)}
+            </p>
+          ))}
+          <p>
+            Either way, broken units fall back to a depot, supply units are sent to units running short, and artillery and air defence fire from where they
+            stand. The computer knows only what its side has spotted, and gives orders only to units that have none left, so the plan&apos;s phases still
+            apply.
+          </p>
+        </div>
       )}
     </section>
   );
@@ -166,12 +206,102 @@ function Flights() {
   );
 }
 
+/**
+ * Who holds each objective and where the attacker stands, or how the run was
+ * decided. Both sides know where the objectives are and who holds them.
+ */
+function Objectives() {
+  const objectives = useRunStore((s) => s.snapshot?.objectives);
+  const victory = useRunStore((s) => s.snapshot?.victory ?? null);
+  const time = useRunStore((s) => s.snapshot?.time ?? 0);
+  if (!objectives || objectives.length === 0) return null;
+  return (
+    <section aria-label="Objectives">
+      <h2>Objectives</h2>
+      {victory?.outcome && (
+        <p className={`outcome ${victory.outcome.winner}`} role="status">
+          {outcomeText(victory.outcome, victory.rules)}
+        </p>
+      )}
+      <ul className="objectives">
+        {objectives.map((o) => (
+          <li key={o.id}>
+            <span>{o.name}</span>
+            <span className={`holder ${o.contested ? "contested" : o.holder}`}>{holderText(o)}</span>
+          </li>
+        ))}
+      </ul>
+      {victory && !victory.outcome && <p className="hint">{victoryProgress(victory, objectives, time)}</p>}
+      {victory?.outcome && <p className="hint">You can play on to see what happens next; the outcome stands.</p>}
+    </section>
+  );
+}
+
+/** How far each side's plan has got: a side sees only its own. */
+function Phases() {
+  const view = useRunStore((s) => s.view);
+  const all = useRunStore((s) => s.snapshot?.phases);
+  const time = useRunStore((s) => s.snapshot?.time ?? 0);
+  const shown = all?.filter((p) => view === "all" || p.side === view) ?? [];
+  if (shown.length === 0) return null;
+  return (
+    <section aria-label="Phases">
+      <h2>Phases</h2>
+      <ul className="arrivals">
+        {shown.map((p) => (
+          <li key={p.id}>
+            <span>
+              {p.name}
+              {view === "all" && <span className="status"> ({p.side})</span>}
+            </span>
+            <span className="time">{phaseStatus(p, time)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** "ended H+2:10", "since H+1:00", "at H+3:00", "waiting". */
+function phaseStatus(p: PhaseView, time: number): string {
+  if (p.endedAt !== null) return `over at ${formatHOffset(p.endedAt)}`;
+  if (p.startedAt !== null) return `since ${formatHOffset(p.startedAt)}`;
+  if (p.startsAt !== null && p.startsAt >= time) return `at ${formatHOffset(p.startsAt)}`;
+  return "waiting";
+}
+
+/** The units still to arrive, and when: a side sees only its own. */
+function Reinforcements() {
+  const view = useRunStore((s) => s.view);
+  const all = useRunStore((s) => s.snapshot?.reinforcements);
+  const coming = all?.filter((r) => view === "all" || r.side === view) ?? [];
+  if (coming.length === 0) return null;
+  return (
+    <section aria-label="Arriving later">
+      <h2>Arriving later</h2>
+      <ul className="arrivals">
+        {coming.map((r) => (
+          <li key={r.id}>
+            <span>
+              {r.name}
+              {r.aboard > 0 && <span className="status"> with {r.aboard} aboard</span>}
+              {r.flight && <span className="status"> at its airbase</span>}
+            </span>
+            <span className="time">{formatSimTime(r.arrivesAt)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Orders of the selected unit, or how to select one. */
 function SelectedUnit() {
   const unit = useRunStore((s) => (s.snapshot && s.selectedUnitId ? unitIndex(s.snapshot).get(s.selectedUnitId) : undefined));
   const known = useRunStore((s) => s.knownUnits);
   const view = useRunStore((s) => s.view);
   const ai = useRunStore((s) => s.snapshot?.ai);
+  const sides = useRunStore((s) => s.sides);
   if (!unit) {
     return (
       <section aria-label="Orders">
@@ -189,8 +319,8 @@ function SelectedUnit() {
   const f = unit.flight;
   const fixed = isFixed(unit);
   const ship = unit.mobility === "sea";
-  const byComputer = ai?.[unit.side] ?? false;
-  const sideName = unit.side === "attacker" ? "attacker" : "defender";
+  const byComputer = Boolean(ai?.[unit.side]);
+  const sideName = SIDE_ROLE[unit.side].toLowerCase();
   const fuel = formatFuel(unit);
   const cargo = formatCargo(unit);
   const missiles = formatMissiles(unit, SIM_RULES.weapons);
@@ -222,7 +352,13 @@ function SelectedUnit() {
       <h2>{unit.name}</h2>
       <dl className="facts">
         <dt>Side</dt>
-        <dd>{unit.side === "attacker" ? "Attacker" : "Defender"}</dd>
+        <dd>{sideLabel(unit.side, sides[unit.side])}</dd>
+        {unit.readyAt !== null && !f && (
+          <>
+            <dt>Ready</dt>
+            <dd>Not until {formatSimTime(unit.readyAt)}: it holds where it is, and its orders wait until then</dd>
+          </>
+        )}
         {f ? (
           <>
             <dt>Flies</dt>
@@ -508,11 +644,13 @@ function EventLog() {
   const allEvents = useRunStore((s) => s.log);
   const known = useRunStore((s) => s.knownUnits);
   const view = useRunStore((s) => s.view);
+  const objectives = useRunStore((s) => s.snapshot?.objectives);
   const log = view === "all" ? allEvents : allEvents.filter((e) => eventInView(e, view, (id) => known[String(id)]?.side));
   if (allEvents.length === 0) return null;
+  // Units, and the objectives the computer's orders can be about.
   const nameOf = (id: unknown) => {
     const u = known[String(id)];
-    return u ? nameInView(view, u) : String(id);
+    return u ? nameInView(view, u) : (objectives?.find((o) => o.id === id)?.name ?? String(id));
   };
   // A side's log does not name the enemy unit that fired on it: it may never have been seen.
   const shooterKnown = (id: unknown) => view === "all" || known[String(id)]?.side === view;

@@ -15,7 +15,7 @@ A web platform for real-world military **what-if** scenarios. Pick a region on a
 
 1. **Editor:** draw the target area, adjust the wider theater, choose sides, allocate forces (with arrival times), set objectives.
 2. **Planner:** give orders and arrange them into phases.
-3. **Run:** watch at sped-up time; pause at any moment to change orders. A computer opponent plays the other side.
+3. **Run:** watch at sped-up time; pause at any moment to change orders. The computer can play either side, or both, by an attack or a defence doctrine.
 4. **Report:** losses, area control over time, and odds across many runs.
 
 ## Project layout
@@ -53,7 +53,7 @@ The globe uses free Esri World Imagery satellite tiles (no key needed). Optional
 0. **Scaffold** – monorepo, globe, engine core, data schemas, geo maths. ✅
 1. **Foundation** – draw target area + theater, theater baking, engine wired to a Web Worker with play/pause/speed. ✅
 2. **Land & air** – movement, sensors and fog of war, direct/indirect fire, air strikes, air patrols, SAMs, ground combat, supply, orders, basic defender AI. ✅
-3. **Sea & amphibious** – ships, anti-ship and SAM missiles with interception, coastal missiles, fast attack craft, mines, landings, air assault.
+3. **Sea & amphibious** – ships, anti-ship and SAM missiles with interception, coastal missiles, fast attack craft, mines, landings, air assault. ✅
 4. **Full editor & AI** – inventories, availability and arrival times, bases, objectives, phases timeline, attacker and defender doctrine AI.
 5. **Odds & report** – many-runs odds, after-action report, assumptions panel, save/load, more countries.
 6. **Later** – accounts and share links, online 2-player, community data corrections, 3D models, historical calibration.

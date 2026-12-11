@@ -1,13 +1,16 @@
 import type { System } from "../core/types";
 import { ai } from "./ai";
 import { amphibious } from "./amphibious";
+import { arrivals } from "./arrivals";
 import { flight } from "./flight";
 import { movement } from "./movement";
 import { combat } from "./combat";
 import { mines } from "./mines";
 import { missiles } from "./missiles";
 import { sensors } from "./sensors";
+import { phases } from "./phases";
 import { supply } from "./supply";
+import { victory } from "./victory";
 
 /**
  * Simulation systems, run in this order every tick:
@@ -38,12 +41,20 @@ import { supply } from "./supply";
  * Slice 5: amphibious landings (`amphibious`, right after `mines`): land units
  * embark on landing ships, which carry them out of play and put them ashore
  * at a beach, one unit after another; they share their ship's losses.
+ * Milestone 4 slice 3: units that are not ready at H-hour hold until their
+ * time, and reinforcements arrive later (`arrivals`, first of all, so the
+ * computer and the movement see them in the tick they join).
+ * Slice 4: objectives change hands as land units take them, and the run is
+ * decided by holding them or holding out (`victory`, last of all).
+ * Slice 5: each side's plan, phase by phase (`phases`, right after
+ * arrivals), started at set times or on triggers.
  * The rest arrive in later slices.
  * Each system is a `System` from ../core/types.
  */
-export const SYSTEMS: readonly System[] = [ai, movement, mines, amphibious, flight, sensors, missiles, combat, supply];
+export const SYSTEMS: readonly System[] = [arrivals, phases, ai, movement, mines, amphibious, flight, sensors, missiles, combat, supply, victory];
 
-export { ai, amphibious, combat, flight, mines, missiles, movement, sensors, supply };
+export { ai, amphibious, arrivals, combat, flight, mines, missiles, movement, phases, sensors, supply, victory };
+export { holdsGround, sidesInside } from "./victory";
 export { secondsInBand, seesMissile } from "./missiles";
 export { isMoving } from "./combat";
 export { sightChance } from "./sensors";

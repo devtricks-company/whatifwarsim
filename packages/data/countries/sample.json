@@ -1,0 +1,60 @@
+[
+  {
+    "country": "XSA",
+    "name": "Sample Country A",
+    "asOf": 2026,
+    "entries": [
+      { "platformId": "generic-mbt", "count": { "value": 120, "confidence": "unverified" } },
+      { "platformId": "generic-ifv", "count": { "value": 160, "confidence": "unverified" } },
+      { "platformId": "generic-infantry-squad", "count": { "value": 300, "confidence": "unverified" } },
+      { "platformId": "generic-recon-vehicle", "count": { "value": 40, "confidence": "unverified" } },
+      { "platformId": "generic-sp-howitzer", "count": { "value": 36, "confidence": "unverified" } },
+      { "platformId": "generic-sam-launcher", "count": { "value": 16, "confidence": "unverified" } },
+      { "platformId": "generic-fighter", "count": { "value": 24, "confidence": "unverified" } },
+      { "platformId": "generic-attack-aircraft", "count": { "value": 16, "confidence": "unverified" } },
+      { "platformId": "generic-transport-helicopter", "count": { "value": 16, "confidence": "unverified" } },
+      { "platformId": "generic-attack-helicopter", "count": { "value": 12, "confidence": "unverified" } },
+      { "platformId": "generic-supply-truck", "count": { "value": 120, "confidence": "unverified" } },
+      { "platformId": "generic-supply-depot", "count": { "value": 12, "confidence": "unverified" } },
+      { "platformId": "generic-frigate", "count": { "value": 6, "confidence": "unverified" } },
+      { "platformId": "generic-fast-attack-craft", "count": { "value": 6, "confidence": "unverified" } },
+      { "platformId": "generic-minelayer", "count": { "value": 1, "confidence": "unverified" } },
+      { "platformId": "generic-mcm-vessel", "count": { "value": 4, "confidence": "unverified" } },
+      { "platformId": "generic-landing-ship", "count": { "value": 4, "confidence": "unverified" } },
+      { "platformId": "generic-naval-base", "count": { "value": 4, "confidence": "unverified" } }
+    ],
+    "generic": true,
+    "sources": [{ "citation": "Made-up sample inventory for trying out the editor: a larger country with armour, air power and an amphibious fleet. It describes no real country." }],
+    "confidence": "unverified",
+    "review": "draft"
+  },
+  {
+    "country": "XSB",
+    "name": "Sample Country B",
+    "asOf": 2026,
+    "entries": [
+      { "platformId": "generic-mbt", "count": { "value": 40, "confidence": "unverified" } },
+      { "platformId": "generic-ifv", "count": { "value": 60, "confidence": "unverified" } },
+      { "platformId": "generic-infantry-squad", "count": { "value": 150, "confidence": "unverified" } },
+      { "platformId": "generic-recon-vehicle", "count": { "value": 16, "confidence": "unverified" } },
+      { "platformId": "generic-sp-howitzer", "count": { "value": 18, "confidence": "unverified" } },
+      { "platformId": "generic-sam-launcher", "count": { "value": 24, "confidence": "unverified" } },
+      { "platformId": "generic-fighter", "count": { "value": 12, "confidence": "unverified" } },
+      { "platformId": "generic-transport-helicopter", "count": { "value": 8, "confidence": "unverified" } },
+      { "platformId": "generic-attack-helicopter", "count": { "value": 4, "confidence": "unverified" } },
+      { "platformId": "generic-supply-truck", "count": { "value": 60, "confidence": "unverified" } },
+      { "platformId": "generic-supply-depot", "count": { "value": 8, "confidence": "unverified" } },
+      { "platformId": "generic-frigate", "count": { "value": 2, "confidence": "unverified" } },
+      { "platformId": "generic-fast-attack-craft", "count": { "value": 9, "confidence": "unverified" } },
+      { "platformId": "generic-minelayer", "count": { "value": 3, "confidence": "unverified" } },
+      { "platformId": "generic-mcm-vessel", "count": { "value": 2, "confidence": "unverified" } },
+      { "platformId": "generic-coastal-missile-launcher", "count": { "value": 16, "confidence": "unverified" } },
+      { "platformId": "generic-coastal-radar", "count": { "value": 4, "confidence": "unverified" } },
+      { "platformId": "generic-naval-base", "count": { "value": 2, "confidence": "unverified" } }
+    ],
+    "generic": true,
+    "sources": [{ "citation": "Made-up sample inventory for trying out the editor: a smaller country built for defence, with more air defence, coastal missiles and mines, and no landing ships. It describes no real country." }],
+    "confidence": "unverified",
+    "review": "draft"
+  }
+]

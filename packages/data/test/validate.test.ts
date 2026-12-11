@@ -64,6 +64,18 @@ describe("data validation", () => {
     expect(issues[0]?.message).toContain('unknown weapon "w1"');
   });
 
+  it("checks a country's inventory: known platforms, each listed once", () => {
+    const raw = emptyDb();
+    raw.weapons.push({ file: "w.json", data: [weapon] });
+    raw.platforms.push({ file: "p.json", data: [platform] });
+    const count = { value: 10, confidence: "low" };
+    const inventory = { country: "XSA", name: "Sample", asOf: 2026, entries: [{ platformId: "p1", count }], sources: SOURCE, confidence: "low", review: "draft" };
+    raw.countries.push({ file: "c.json", data: [inventory] });
+    expect(validateDatabase(raw).issues).toEqual([]);
+    inventory.entries.push({ platformId: "p1", count }, { platformId: "p2", count });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual(['platform "p1" is listed more than once', 'unknown platform "p2"']);
+  });
+
   it("reports duplicate ids", () => {
     const raw = emptyDb();
     raw.weapons.push({ file: "a.json", data: [weapon] }, { file: "b.json", data: [weapon] });
@@ -91,14 +103,40 @@ describe("data validation", () => {
     expect(db.mobility.map((m) => m.id).sort()).toEqual([...MobilityClass.options].sort());
   });
 
-  it("has the standard detection, combat, air, naval, supply and AI models", () => {
+  it("has the standard detection, combat, air, naval and supply models, and doctrines for defence and attack", () => {
     const { db } = validateDatabase(loadRawDatabase());
     expect(db.detection.map((d) => d.id)).toContain("standard");
     expect(db.combat.map((d) => d.id)).toContain("standard");
     expect(db.air.map((d) => d.id)).toContain("standard");
     expect(db.naval.map((d) => d.id)).toContain("standard");
     expect(db.supply.map((d) => d.id)).toContain("standard");
-    expect(db.ai.map((d) => d.id)).toContain("standard");
+    expect(db.ai.map((d) => [d.id, d.posture])).toEqual([
+      ["positional-defence", "defence"],
+      ["mobile-defence", "defence"],
+      ["deliberate-attack", "attack"],
+      ["rapid-advance", "attack"],
+    ]);
+  });
+
+  it("asks of a doctrine the numbers its posture uses, and only those", () => {
+    const raw = emptyDb();
+    const [defence, , attack] = loadRawDatabase().ai[0]!.data as Record<string, unknown>[];
+    const { counterattackKm, ...noCounterattack } = defence!;
+    raw.ai.push({
+      file: "ai.json",
+      data: [
+        { ...noCounterattack, id: "d1" },
+        { ...defence, id: "d2", boundKm: attack!.boundKm },
+        { ...attack, id: "a1", counterattackKm },
+        { ...attack, id: "a2", cohesionKm: undefined },
+      ],
+    });
+    expect(validateDatabase(raw).issues.map((i) => i.message)).toEqual([
+      "counterattackKm: a doctrine in defence needs counterattackKm",
+      "boundKm: boundKm is only for doctrines in attack",
+      "counterattackKm: counterattackKm is only for doctrines in defence",
+      "cohesionKm: a doctrine in attack needs cohesionKm",
+    ]);
   });
 
   it("refuses an AI doctrine that gives up the chase before it reaches the edge of its zone", () => {

@@ -167,6 +167,9 @@ describe("event log wording", () => {
 
   it("describes who plays a side, and the computer's orders with their reasons", () => {
     expect(describeEvent(ev("command", { command: { kind: "setAi", side: "defender", enabled: true } }), name)).toBe("Defender handed to the computer");
+    expect(describeEvent(ev("command", { command: { kind: "setAi", side: "attacker", enabled: true, doctrine: { name: "Rapid advance" } } }), name)).toBe(
+      "Attacker handed to the computer (Rapid advance)",
+    );
     expect(describeEvent(ev("command", { command: { kind: "setAi", side: "defender", enabled: false } }), name)).toBe("Defender taken over by the player");
     const ai = (reason: string, about?: string) =>
       describeEvent(ev("command", { command: { kind: "setOrders", unit: "d", orders: [] }, by: "ai", reason, about }), name);
@@ -179,6 +182,9 @@ describe("event log wording", () => {
     expect(ai("sweep")).toBe("Unit d sent to clear an enemy minefield");
     expect(ai("return")).toBe("Unit d returns to its position");
     expect(ai("patrol")).toBe("Unit d sent on patrol");
+    expect(ai("advance", "obj")).toBe("Unit d advances on Unit obj");
+    expect(ai("moveUp", "obj")).toBe("Unit d moves up to keep Unit obj in range");
+    expect(ai("counterattack", "obj")).toBe("Unit d counterattacks to take back Unit obj");
   });
 
   it("describes supplies running short and being refilled", () => {

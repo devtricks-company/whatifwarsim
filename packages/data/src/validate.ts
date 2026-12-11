@@ -130,8 +130,12 @@ export function validateDatabase(raw: RawDatabase): ValidationResult {
     }
   }
   for (const { file, record } of countries) {
+    const listed = new Set<string>();
     for (const e of record.entries) {
       if (!platformIds.has(e.platformId)) issues.push({ file, record: record.country, message: `unknown platform "${e.platformId}"` });
+      // A second entry would be counted twice: write the total once.
+      if (listed.has(e.platformId)) issues.push({ file, record: record.country, message: `platform "${e.platformId}" is listed more than once` });
+      listed.add(e.platformId);
     }
   }
 

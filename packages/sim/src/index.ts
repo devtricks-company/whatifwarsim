@@ -1,4 +1,4 @@
-export const ENGINE_VERSION = "0.13.0";
+export const ENGINE_VERSION = "0.17.0";
 
 export * from "./core/types";
 export * from "./core/rng";

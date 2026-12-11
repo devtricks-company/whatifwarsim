@@ -32,7 +32,7 @@ const order = (kind: OrderView["kind"], extra: Partial<OrderView> = {}): OrderVi
   ...extra,
 });
 const flight = (id: string, side: UnitView["side"], f: FlightState | null, orders: OrderView[] = []) =>
-  ({ id, side, name: id.toUpperCase(), flight: f, orders, stores: [] }) as unknown as UnitView;
+  ({ id, side, name: id.toUpperCase(), flight: f, orders, stores: [], readyAt: null }) as unknown as UnitView;
 
 describe("flights in the UI", () => {
   it("knows when a flight is on the ground", () => {
@@ -47,6 +47,7 @@ describe("flights in the UI", () => {
   it("says where a flight is in its sortie", () => {
     const text = (f: FlightState, orders: OrderView[] = []) => flightStatusText(flight("f", "attacker", f, orders));
     expect(text(flightState("ready"))).toBe("On the ground, ready to fly");
+    expect(flightStatusText({ ...flight("f", "attacker", flightState("ready")), readyAt: 5400 })).toBe("On the ground, not ready until H+01:30:00");
     expect(text(flightState("turnaround", { readyAt: 7200 }))).toBe("Being refuelled and rearmed, ready at H+02:00:00");
     expect(text(flightState("airborne"), [order("patrol")])).toBe("Flying to its patrol station");
     expect(text(flightState("airborne"), [order("patrol", { onStation: true })])).toBe("On its patrol station");
@@ -78,15 +79,28 @@ describe("flights in the UI", () => {
       flight("a1", "attacker", flightState("ready")),
       flight("a2", "attacker", flightState("turnaround", { readyAt: 3600 })),
       flight("a3", "attacker", flightState("airborne")),
+      { ...flight("a4", "attacker", flightState("ready")), readyAt: 1800 },
       flight("d1", "defender", flightState("ready", { base: other })),
       { ...flight("tank", "attacker", null) },
     ];
     const bases = airbasesOf({ units });
     expect(bases).toEqual([
-      { side: "attacker", position: base, flights: ["a1", "a2", "a3"] },
-      { side: "defender", position: other, flights: ["d1"] },
+      { side: "attacker", name: "Attacker airbase", position: base, flights: ["a1", "a2", "a3", "a4"] },
+      { side: "defender", name: "Defender airbase", position: other, flights: ["d1"] },
     ]);
-    expect(airbaseLabel(bases[0]!, { units })).toBe("Attacker airbase\nA1: ready\nA2: ready at H+01:00:00");
+    expect(airbaseLabel(bases[0]!, { units })).toBe("Attacker airbase\nA1: ready\nA2: ready at H+01:00:00\nA4: not ready until H+00:30:00");
     expect(airbaseLabel(bases[1]!, { units: [] })).toBe("Defender airbase");
+  });
+
+  it("names the scenario's airbases, also those with no flight there yet", () => {
+    const units = [flight("a1", "attacker", flightState("ready"))];
+    const known = [
+      { side: "attacker" as const, name: "Souda", position: base },
+      { side: "defender" as const, name: "Kastelli", position: { lon: 25.3, lat: 35.2 } },
+    ];
+    expect(airbasesOf({ units }, known)).toEqual([
+      { side: "attacker", name: "Souda", position: base, flights: ["a1"] },
+      { side: "defender", name: "Kastelli", position: { lon: 25.3, lat: 35.2 }, flights: [] },
+    ]);
   });
 });

@@ -15,16 +15,16 @@ export function AirbaseLayer({ viewer }: { viewer: Viewer }) {
   // Changes only when bases appear or disappear, not on every snapshot.
   const basesKey = useRunStore((s) =>
     s.snapshot
-      ? airbasesOf(s.snapshot)
+      ? airbasesOf(s.snapshot, s.airbases)
           .map((b) => `${b.side}:${b.position.lon}:${b.position.lat}:${b.flights.join(",")}`)
           .join("|")
       : "",
   );
 
   useEffect(() => {
-    const snapshot = useRunStore.getState().snapshot;
+    const { snapshot, airbases } = useRunStore.getState();
     if (!snapshot) return;
-    const entities: Entity[] = airbasesOf(snapshot).map((base, k) => {
+    const entities: Entity[] = airbasesOf(snapshot, airbases).map((base, k) => {
       const show = new CallbackProperty(() => {
         const view = useRunStore.getState().view;
         return view === "all" || view === base.side;
@@ -67,11 +67,12 @@ export function AirbaseLayer({ viewer }: { viewer: Viewer }) {
   return null;
 }
 
-/** A dark square with a runway across it, edged in the side's colour. */
-function airbaseIcon(side: SideId): string {
+/** A dark square with a runway across it, edged in the side's colour (in white, larger, when selected). */
+export function airbaseIcon(side: SideId, selected = false): string {
+  const size = selected ? ICON_SIZE + 6 : ICON_SIZE;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_SIZE}" height="${ICON_SIZE}" viewBox="0 0 16 16">` +
-    `<rect x="1" y="1" width="14" height="14" rx="2" fill="#1b2330" stroke="${SIDE_COLORS[side].toCssHexString()}" stroke-width="2"/>` +
-    `<path d="M4 12 L12 4" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 16 16">` +
+    `<rect x="1" y="1" width="14" height="14" rx="2" fill="#1b2330" stroke="${selected ? "#ffffff" : SIDE_COLORS[side].toCssHexString()}" stroke-width="2"/>` +
+    `<path d="M4 12 L12 4" stroke="${selected ? SIDE_COLORS[side].toCssHexString() : "#ffffff"}" stroke-width="2" stroke-linecap="round"/></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

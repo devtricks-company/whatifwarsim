@@ -9,6 +9,12 @@ export function formatSimTime(seconds: number): string {
   return days > 0 ? `H+${days}d ${hms}` : `H+${hms}`;
 }
 
+/** A time after H-hour to the minute: `H+2:30`, `H+0:05`, `H+36:00`. */
+export function formatHOffset(seconds: number): string {
+  const minutes = Math.max(0, Math.round(seconds / 60));
+  return `H+${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
 export function formatSpeed(speed: number): string {
   return `${speed.toLocaleString("en-US")}×`;
 }
